@@ -365,7 +365,7 @@
     </div>
 
     <div class="card">
-      <div class="card-label"><span>수면 · 컨디션 · 걸음 수(NEAT)</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">숫자 입력 + 원탭</span></div>
+      <div class="card-label"><span>수면 · 컨디션 · 걸음 수 · 칼로리</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">숫자 입력 + 원탭</span></div>
       <div class="chips" id="m-sleep-chips">
         <button class="chip" type="button" data-sleep="5h 이하">5h 이하</button>
         <button class="chip" type="button" data-sleep="6h">6h</button>
@@ -390,6 +390,12 @@
         <button class="chip" type="button" data-neat="8천보" data-steps="8000">8천보</button>
         <button class="chip" type="button" data-neat="1만보+" data-steps="10000">1만보+</button>
       </div>
+      <div class="sub-title" style="margin-top:14px"><span>오늘 섭취 칼로리 (선택)</span><span class="hint" id="m-kcal-goal" style="font-size:11px;color:var(--muted);font-weight:700">목표 1,750kcal</span></div>
+      <div class="steps-row">
+        <input class="steps-input" id="m-kcal-input" type="number" inputmode="numeric" min="0" max="15000" step="10" placeholder="예: 1850" aria-label="오늘 섭취 칼로리 직접 입력">
+        <span class="unit">kcal</span>
+      </div>
+      <div class="steps-note" id="m-kcal-note">숫자만 입력하면 돼요. 비워 두면 오늘 칼로리는 기록하지 않아요.</div>
     </div>
 
     <div class="card">
@@ -577,6 +583,40 @@
     sIn.value = draft.steps === '' || draft.steps === null || draft.steps === undefined ? '' : String(draft.steps);
   }
 
+  // 섭취 칼로리: 0~15,000 정수만 기록 (빈칸/범위 밖은 null)
+  function logKcal(l) {
+    if (!l) return null;
+    var k = num(l.kcal);
+    if (k === null) return null;
+    k = Math.round(k);
+    return k >= 0 && k <= 15000 ? k : null;
+  }
+
+  // 클라우드 row.kcal 이 있으면 그 값을, 없으면 이 기기 기록을 유지
+  function kcalFromRow(row, exist) {
+    var k = num(row && row.kcal);
+    if (k !== null) return Math.max(0, Math.min(15000, Math.round(k)));
+    var e = exist ? num(exist.kcal) : null;
+    return e === null ? null : Math.round(e);
+  }
+
+  // 직접 입력: 숫자를 정수로 보관한다
+  function setKcalFromInput(raw) {
+    var s = String(raw === null || raw === undefined ? '' : raw).replace(/,/g, '').trim();
+    if (s === '') {
+      draft.kcal = '';
+      return;
+    }
+    var n = Number(s);
+    draft.kcal = isNaN(n) ? '' : Math.round(n);
+  }
+
+  function showKcalInputValue() {
+    var kIn = el('m-kcal-input');
+    if (!kIn || document.activeElement === kIn) return;
+    kIn.value = draft.kcal === '' || draft.kcal === null || draft.kcal === undefined ? '' : String(draft.kcal);
+  }
+
   function uuidV4() {
     try {
       if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
@@ -636,7 +676,7 @@
   // 1. 상태
   // =========================================================================
   var appState = null;
-  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', memo: '', intent: '' };
+  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '' };
   var draftDate = todayISO();
   var draftExisting = false;
   var toastTimer = null;
@@ -821,7 +861,7 @@
       log_date: rec.date,
       weight: num(rec.weight),
       steps: steps === null ? null : Math.round(steps),
-      kcal: null,
+      kcal: logKcal(rec),
       carbs: null,
       protein: null,
       fat: null,
@@ -904,6 +944,7 @@
         steps: steps === null
           ? ((exist && num(exist.steps) !== null) ? Math.round(num(exist.steps)) : null)
           : Math.round(steps),
+        kcal: kcalFromRow(row, exist),
         neat: stepsToNeat(steps) || (exist && exist.neat) || '',
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
@@ -912,9 +953,9 @@
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -1045,7 +1086,7 @@
   function syncDraft() {
     var m = curMember();
     if (!m) {
-      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', memo: '', intent: '' };
+      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '' };
       return;
     }
     var today = todayISO();
@@ -1062,6 +1103,7 @@
       cond: (base && base.cond) || '',
       neat: baseSteps === null ? '' : stepsLabel(baseSteps),
       steps: baseSteps === null ? '' : baseSteps,
+      kcal: t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : '',
       memo: (t && t.memo) || '',
       intent: (t && t.renewalIntent) || m.renewalIntent || ''
     };
@@ -1102,6 +1144,9 @@
     toggleChipGroup('m-sleep-chips', 'data-sleep', draft.sleep);
     toggleCondChips('m-cond-chips', draft.cond);
     if (document.activeElement !== el('m-steps-input')) showStepsInputValue();
+    showKcalInputValue();
+    var kGoal = el('m-kcal-goal');
+    if (kGoal) kGoal.textContent = num(m.kcal) !== null ? ('목표 ' + fmtInt(m.kcal) + 'kcal') : '';
     toggleStepChips();
 
     var saveBtn = el('m-save');
@@ -1295,6 +1340,12 @@
       showToast('걸음 수는 0 ~ 100,000 사이 숫자로 입력해 주세요.');
       return { ok: false, reason: 'steps' };
     }
+    var kcalNum = num(draft.kcal);
+    if (kcalNum !== null) kcalNum = Math.round(kcalNum);
+    if (kcalNum !== null && (kcalNum < 0 || kcalNum > 15000)) {
+      showToast('칼로리는 0 ~ 15,000 사이 숫자로 입력해 주세요.');
+      return { ok: false, reason: 'kcal' };
+    }
     var existed = !!logOf(m, date);
     var rec = {
       date: date,
@@ -1303,6 +1354,7 @@
       cond: draft.cond || '',
       neat: stepsNum === null ? '' : stepsLabel(stepsNum),
       steps: stepsNum,
+      kcal: kcalNum,
       memo: String(draft.memo || '').trim(),
       renewalIntent: draft.intent || m.renewalIntent || '',
       savedAt: Date.now(),
@@ -1475,6 +1527,7 @@
     });
     on('m-memo', 'input', function (e) { draft.memo = e.target.value; });
     on('m-steps-input', 'input', function (e) { setStepsFromInput(e.target.value); });
+    on('m-kcal-input', 'input', function (e) { setKcalFromInput(e.target.value); });
     on('m-save', 'click', function () { saveCheckin(); });
 
     var intentBox = el('m-intent-chips');

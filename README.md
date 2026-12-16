@@ -7,8 +7,8 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 기본 주소(`/`)로 접속했을 때 열리는 트레이너 페이지 (`trainer.html`과 동일) |
-| `trainer.html` | 국문 트레이너 페이지 — 회원 관리, 운동/식단 코칭, 체형평가, 클라우드 동기화 설정 |
-| `checkin.html` | 국문 회원 체크인 페이지 — 체중·걸음수·열량·컨디션·메모 입력 |
+| `trainer.html` | 국문 트레이너 페이지 — 회원 관리, 운동/식단 코칭, 체중·걸음수·섭취 칼로리 7일 추이 그래프, 체형평가, 클라우드 동기화 설정 |
+| `checkin.html` | 국문 회원 체크인 페이지 — 체중·걸음수·섭취 칼로리·컨디션·메모 입력 |
 | `trainer-en.html` | 영문 트레이너 페이지 (English trainer page) |
 | `checkin-en.html` | 영문 회원 체크인 페이지 (English check-in page) |
 | `supabase-schema.sql` | Supabase SQL Editor에서 1회 실행하는 체크인 동기화 스키마 (테이블·RLS 정책·트리거) |

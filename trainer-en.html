@@ -391,7 +391,7 @@
     </div>
 
     <div class="card" id="t-trends-card">
-      <div class="card-label"><span>Weight · Steps · Volume Trends</span><span class="badge muted">Last 7 days</span></div>
+      <div class="card-label"><span>Weight · Steps · Calories · Volume Trends</span><span class="badge muted">Last 7 days</span></div>
       <div class="trend-block" id="t-weight-block">
         <div class="trend-head"><span>Weight Trend</span><span class="trend-stats" id="t-weight-stats">Avg — · Change —</span></div>
         <svg class="chart" id="t-weight-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="Last 7 days weight trend chart"></svg>
@@ -399,6 +399,11 @@
       <div class="trend-block" id="t-steps-block">
         <div class="trend-head"><span>Steps (NEAT)</span><span class="trend-stats" id="t-steps-stats">Daily avg —</span></div>
         <svg class="chart" id="t-steps-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="Last 7 days steps bar chart"></svg>
+      </div>
+      <div class="trend-block" id="t-kcal-block">
+        <div class="trend-head"><span>Calorie Intake Trend</span><span class="trend-stats" id="t-kcal-stats">Daily avg —</span></div>
+        <svg class="chart" id="t-kcal-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="Last 7 days calorie intake bar chart"></svg>
+        <div class="trend-note" id="t-kcal-note">Shows the calories the member logged at check-in against the calorie goal (dashed line).</div>
       </div>
       <div class="trend-block" id="t-volume-block">
         <div class="trend-head"><span>Workout Volume (kg)</span><span class="trend-stats" id="t-volume-stats">Today —</span></div>
@@ -672,6 +677,110 @@
     return fmtInt(v);
   }
 
+  // Calories: keep only integers from 0 to 15,000 (blank / out of range -> null)
+  function logKcal(l) {
+    if (!l) return null;
+    var k = num(l.kcal);
+    if (k === null) return null;
+    k = Math.round(k);
+    return k >= 0 && k <= 15000 ? k : null;
+  }
+
+  // Use cloud row.kcal when present, otherwise keep the value on this device
+  function kcalFromRow(row, exist) {
+    var k = num(row && row.kcal);
+    if (k !== null) return Math.max(0, Math.min(15000, Math.round(k)));
+    var e = exist ? num(exist.kcal) : null;
+    return e === null ? null : Math.round(e);
+  }
+
+  // 7-day calorie intake data plus the calorie goal
+  function kcalTrendData(m) {
+    var byDate = {};
+    (m.logs || []).forEach(function (l) {
+      var k = logKcal(l);
+      if (k !== null) byDate[l.date] = k;
+    });
+    var goal = num(m.kcal);
+    goal = goal !== null && goal > 0 ? Math.round(goal) : null;
+    var days = last7Days().map(function (date, idx) {
+      var d = parseISO(date);
+      return {
+        date: date,
+        kcal: byDate[date] === undefined ? null : byDate[date],
+        label: d ? WEEKDAY[d.getDay()] : '',
+        isToday: idx === 6
+      };
+    });
+    var recorded = days.filter(function (x) { return x.kcal !== null; });
+    var avg = recorded.length
+      ? Math.round(recorded.reduce(function (a, b) { return a + b.kcal; }, 0) / recorded.length)
+      : null;
+    return { days: days, avg: avg, goal: goal };
+  }
+
+  // Daily average intake and how far it sits from the goal
+  function kcalStatsText(data) {
+    if (data.avg === null) return 'Daily avg —';
+    var head = 'Daily avg ' + fmtInt(data.avg) + 'kcal';
+    if (data.goal === null) return head;
+    head += ' · Goal ' + fmtInt(data.goal) + 'kcal';
+    var diff = data.avg - data.goal;
+    if (diff === 0) return head + ' · on goal';
+    return head + (diff > 0 ? ' · +' : ' · −') + fmtInt(Math.abs(diff)) + 'kcal';
+  }
+
+  // Calorie bars with the goal as a dashed baseline
+  function renderKcalTrend(m) {
+    var svg = el('t-kcal-chart');
+    var stats = el('t-kcal-stats');
+    if (!svg) return;
+    svg.innerHTML = '';
+    var data = kcalTrendData(m);
+    if (stats) stats.textContent = kcalStatsText(data);
+    var days = data.days;
+    var slot = 300 / 7;
+    var top = 18, base = 82, plotH = base - top;
+    var max = Math.max.apply(null, days.map(function (d) { return d.kcal || 0; }).concat([data.goal || 0, 1])) * 1.12;
+    var gy = data.goal === null ? null : base - (data.goal / max) * plotH;
+    svg.appendChild(svgNode('line', { x1: '10', y1: base, x2: '310', y2: base, stroke: 'currentColor', 'stroke-opacity': '0.18', 'stroke-width': '1' }));
+    if (gy !== null) {
+      svg.appendChild(svgNode('line', {
+        x1: '10', y1: gy.toFixed(1), x2: '310', y2: gy.toFixed(1),
+        stroke: '#f59e0b', 'stroke-opacity': '0.8', 'stroke-width': '1.4', 'stroke-dasharray': '4 3',
+        'data-kcal-goal': String(data.goal)
+      }));
+      svg.appendChild(svgNode('text', {
+        x: '310', y: '11', 'text-anchor': 'end',
+        'font-size': '8.5', 'font-weight': '800', fill: '#b45309'
+      }, 'Goal ' + fmtInt(data.goal)));
+    }
+    days.forEach(function (d, i) {
+      var cx = 10 + slot * (i + 0.5);
+      var x = cx - 12;
+      svg.appendChild(svgNode('rect', { x: x.toFixed(1), y: top, width: '24', height: plotH, rx: '5', fill: 'currentColor', 'fill-opacity': '0.07' }));
+      if (d.kcal !== null && d.kcal > 0) {
+        var h = Math.max(4, (d.kcal / max) * plotH);
+        var y = base - h;
+        svg.appendChild(svgNode('rect', {
+          x: x.toFixed(1), y: y.toFixed(1), width: '24', height: h.toFixed(1), rx: '5',
+          fill: d.isToday ? '#f59e0b' : '#fcd34d', 'data-date': d.date, 'data-kcal': String(d.kcal)
+        }));
+        svg.appendChild(svgNode('text', {
+          x: cx.toFixed(1), y: Math.max(top - 3, y - 4).toFixed(1), 'text-anchor': 'middle',
+          'font-size': '8.5', 'font-weight': d.isToday ? '800' : '700', fill: d.isToday ? '#b45309' : 'currentColor'
+        }, fmtInt(d.kcal)));
+      }
+      svg.appendChild(svgNode('text', {
+        x: cx.toFixed(1), y: '103', 'text-anchor': 'middle', 'font-size': '9.5',
+        'font-weight': d.isToday ? '800' : '600', fill: d.isToday ? '#16a34a' : 'currentColor'
+      }, d.label));
+    });
+    if (data.avg === null) {
+      svg.appendChild(svgNode('text', { x: '160', y: '54', 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700', fill: 'currentColor' }, 'No calorie records in the last 7 days'));
+    }
+  }
+
   function uuidV4() {
     try {
       if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
@@ -772,9 +881,9 @@
     m.ptTotal = 20;
     m.renewalIntent = '';
     m.logs = [
-      { date: addDaysISO(todayISO(), -5), weight: 64.4, sleep: '6h', cond: 'Normal', neat: '6k', memo: '', renewalIntent: '', savedAt: Date.now() - 500000 },
-      { date: addDaysISO(todayISO(), -4), weight: 64.3, sleep: '7h', cond: 'Light', neat: '8k', memo: '', renewalIntent: '', savedAt: Date.now() - 400000 },
-      { date: addDaysISO(todayISO(), -2), weight: 64.1, sleep: '7h', cond: 'Normal', neat: '8k', memo: 'Team dinner', renewalIntent: '', savedAt: Date.now() - 300000 }
+      { date: addDaysISO(todayISO(), -5), weight: 64.4, kcal: 1820, sleep: '6h', cond: 'Normal', neat: '6k', memo: '', renewalIntent: '', savedAt: Date.now() - 500000 },
+      { date: addDaysISO(todayISO(), -4), weight: 64.3, kcal: 1740, sleep: '7h', cond: 'Light', neat: '8k', memo: '', renewalIntent: '', savedAt: Date.now() - 400000 },
+      { date: addDaysISO(todayISO(), -2), weight: 64.1, kcal: 1690, sleep: '7h', cond: 'Normal', neat: '8k', memo: 'Team dinner', renewalIntent: '', savedAt: Date.now() - 300000 }
     ];
     m.workouts.two = [{ id: 'w1', text: 'Upper · Bench Press 60kg 10x4', date: todayISO() }];
     m.workouts.three = [{ id: 'w2', text: 'Lower · Hip Thrust 60kg 12x4', date: todayISO() }];
@@ -1153,6 +1262,7 @@
         steps: steps === null
           ? ((exist && num(exist.steps) !== null) ? Math.round(num(exist.steps)) : null)
           : Math.round(steps),
+        kcal: kcalFromRow(row, exist),
         neat: stepsToNeat(steps) || (exist && exist.neat) || '',
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
@@ -1161,9 +1271,9 @@
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -1641,6 +1751,7 @@
     if (!m) return;
     renderWeightTrend(m);
     renderStepsTrend(m);
+    renderKcalTrend(m);
     renderVolumeTrend(m);
   }
 

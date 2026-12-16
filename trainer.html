@@ -391,7 +391,7 @@
     </div>
 
     <div class="card" id="t-trends-card">
-      <div class="card-label"><span>체중 · 걸음 수 · 운동량 추이</span><span class="badge muted">최근 7일</span></div>
+      <div class="card-label"><span>체중 · 걸음 수 · 칼로리 · 운동량 추이</span><span class="badge muted">최근 7일</span></div>
       <div class="trend-block" id="t-weight-block">
         <div class="trend-head"><span>체중 추이</span><span class="trend-stats" id="t-weight-stats">평균 — · 변화 —</span></div>
         <svg class="chart" id="t-weight-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 체중 추이 그래프"></svg>
@@ -399,6 +399,11 @@
       <div class="trend-block" id="t-steps-block">
         <div class="trend-head"><span>걸음 수 (NEAT)</span><span class="trend-stats" id="t-steps-stats">일평균 —</span></div>
         <svg class="chart" id="t-steps-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 걸음 수 막대 그래프"></svg>
+      </div>
+      <div class="trend-block" id="t-kcal-block">
+        <div class="trend-head"><span>섭취 칼로리 추이</span><span class="trend-stats" id="t-kcal-stats">일평균 —</span></div>
+        <svg class="chart" id="t-kcal-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 섭취 칼로리 막대 그래프"></svg>
+        <div class="trend-note" id="t-kcal-note">회원이 체크인에 적은 섭취 칼로리와 목표 열량(점선)을 함께 보여줘요.</div>
       </div>
       <div class="trend-block" id="t-volume-block">
         <div class="trend-head"><span>운동량 (볼륨 · kg)</span><span class="trend-stats" id="t-volume-stats">오늘 —</span></div>
@@ -645,6 +650,110 @@
     return fmtInt(v) + '보';
   }
 
+  // 섭취 칼로리: 0~15,000 정수만 기록 (빈칸/범위 밖은 null)
+  function logKcal(l) {
+    if (!l) return null;
+    var k = num(l.kcal);
+    if (k === null) return null;
+    k = Math.round(k);
+    return k >= 0 && k <= 15000 ? k : null;
+  }
+
+  // 클라우드 row.kcal 이 있으면 그 값을, 없으면 이 기기 기록을 유지
+  function kcalFromRow(row, exist) {
+    var k = num(row && row.kcal);
+    if (k !== null) return Math.max(0, Math.min(15000, Math.round(k)));
+    var e = exist ? num(exist.kcal) : null;
+    return e === null ? null : Math.round(e);
+  }
+
+  // 7일 섭취 칼로리 데이터 + 목표 열량
+  function kcalTrendData(m) {
+    var byDate = {};
+    (m.logs || []).forEach(function (l) {
+      var k = logKcal(l);
+      if (k !== null) byDate[l.date] = k;
+    });
+    var goal = num(m.kcal);
+    goal = goal !== null && goal > 0 ? Math.round(goal) : null;
+    var days = last7Days().map(function (date, idx) {
+      var d = parseISO(date);
+      return {
+        date: date,
+        kcal: byDate[date] === undefined ? null : byDate[date],
+        label: d ? WEEKDAY[d.getDay()] : '',
+        isToday: idx === 6
+      };
+    });
+    var recorded = days.filter(function (x) { return x.kcal !== null; });
+    var avg = recorded.length
+      ? Math.round(recorded.reduce(function (a, b) { return a + b.kcal; }, 0) / recorded.length)
+      : null;
+    return { days: days, avg: avg, goal: goal };
+  }
+
+  // 일평균 섭취 kcal 와 목표 대비 차이 문구
+  function kcalStatsText(data) {
+    if (data.avg === null) return '일평균 —';
+    var head = '일평균 ' + fmtInt(data.avg) + 'kcal';
+    if (data.goal === null) return head;
+    head += ' · 목표 ' + fmtInt(data.goal) + 'kcal';
+    var diff = data.avg - data.goal;
+    if (diff === 0) return head + ' · 목표와 같아요';
+    return head + (diff > 0 ? ' · 목표보다 +' : ' · 목표보다 −') + fmtInt(Math.abs(diff)) + 'kcal';
+  }
+
+  // 섭취 칼로리 막대 + 목표 열량 점선 기준선
+  function renderKcalTrend(m) {
+    var svg = el('t-kcal-chart');
+    var stats = el('t-kcal-stats');
+    if (!svg) return;
+    svg.innerHTML = '';
+    var data = kcalTrendData(m);
+    if (stats) stats.textContent = kcalStatsText(data);
+    var days = data.days;
+    var slot = 300 / 7;
+    var top = 18, base = 82, plotH = base - top;
+    var max = Math.max.apply(null, days.map(function (d) { return d.kcal || 0; }).concat([data.goal || 0, 1])) * 1.12;
+    var gy = data.goal === null ? null : base - (data.goal / max) * plotH;
+    svg.appendChild(svgNode('line', { x1: '10', y1: base, x2: '310', y2: base, stroke: 'currentColor', 'stroke-opacity': '0.18', 'stroke-width': '1' }));
+    if (gy !== null) {
+      svg.appendChild(svgNode('line', {
+        x1: '10', y1: gy.toFixed(1), x2: '310', y2: gy.toFixed(1),
+        stroke: '#f59e0b', 'stroke-opacity': '0.8', 'stroke-width': '1.4', 'stroke-dasharray': '4 3',
+        'data-kcal-goal': String(data.goal)
+      }));
+      svg.appendChild(svgNode('text', {
+        x: '310', y: '11', 'text-anchor': 'end',
+        'font-size': '8.5', 'font-weight': '800', fill: '#b45309'
+      }, '목표 ' + fmtInt(data.goal)));
+    }
+    days.forEach(function (d, i) {
+      var cx = 10 + slot * (i + 0.5);
+      var x = cx - 12;
+      svg.appendChild(svgNode('rect', { x: x.toFixed(1), y: top, width: '24', height: plotH, rx: '5', fill: 'currentColor', 'fill-opacity': '0.07' }));
+      if (d.kcal !== null && d.kcal > 0) {
+        var h = Math.max(4, (d.kcal / max) * plotH);
+        var y = base - h;
+        svg.appendChild(svgNode('rect', {
+          x: x.toFixed(1), y: y.toFixed(1), width: '24', height: h.toFixed(1), rx: '5',
+          fill: d.isToday ? '#f59e0b' : '#fcd34d', 'data-date': d.date, 'data-kcal': String(d.kcal)
+        }));
+        svg.appendChild(svgNode('text', {
+          x: cx.toFixed(1), y: Math.max(top - 3, y - 4).toFixed(1), 'text-anchor': 'middle',
+          'font-size': '8.5', 'font-weight': d.isToday ? '800' : '700', fill: d.isToday ? '#b45309' : 'currentColor'
+        }, fmtInt(d.kcal)));
+      }
+      svg.appendChild(svgNode('text', {
+        x: cx.toFixed(1), y: '103', 'text-anchor': 'middle', 'font-size': '9.5',
+        'font-weight': d.isToday ? '800' : '600', fill: d.isToday ? '#16a34a' : 'currentColor'
+      }, d.label));
+    });
+    if (data.avg === null) {
+      svg.appendChild(svgNode('text', { x: '160', y: '54', 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700', fill: 'currentColor' }, '최근 7일 칼로리 기록이 없어요'));
+    }
+  }
+
   function uuidV4() {
     try {
       if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
@@ -745,9 +854,9 @@
     m.ptTotal = 20;
     m.renewalIntent = '';
     m.logs = [
-      { date: addDaysISO(todayISO(), -5), weight: 64.4, sleep: '6h', cond: '보통', neat: '6천보', memo: '', renewalIntent: '', savedAt: Date.now() - 500000 },
-      { date: addDaysISO(todayISO(), -4), weight: 64.3, sleep: '7h', cond: '좋음', neat: '8천보', memo: '', renewalIntent: '', savedAt: Date.now() - 400000 },
-      { date: addDaysISO(todayISO(), -2), weight: 64.1, sleep: '7h', cond: '보통', neat: '8천보', memo: '회식 있었음', renewalIntent: '', savedAt: Date.now() - 300000 }
+      { date: addDaysISO(todayISO(), -5), weight: 64.4, kcal: 1820, sleep: '6h', cond: '보통', neat: '6천보', memo: '', renewalIntent: '', savedAt: Date.now() - 500000 },
+      { date: addDaysISO(todayISO(), -4), weight: 64.3, kcal: 1740, sleep: '7h', cond: '좋음', neat: '8천보', memo: '', renewalIntent: '', savedAt: Date.now() - 400000 },
+      { date: addDaysISO(todayISO(), -2), weight: 64.1, kcal: 1690, sleep: '7h', cond: '보통', neat: '8천보', memo: '회식 있었음', renewalIntent: '', savedAt: Date.now() - 300000 }
     ];
     m.workouts.two = [{ id: 'w1', text: '상체 · 벤치프레스 60kg 10x4', date: todayISO() }];
     m.workouts.three = [{ id: 'w2', text: '하체 · 힙 쓰러스트 60kg 12x4', date: todayISO() }];
@@ -1120,6 +1229,7 @@
         steps: steps === null
           ? ((exist && num(exist.steps) !== null) ? Math.round(num(exist.steps)) : null)
           : Math.round(steps),
+        kcal: kcalFromRow(row, exist),
         neat: stepsToNeat(steps) || (exist && exist.neat) || '',
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
@@ -1128,9 +1238,9 @@
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -1608,6 +1718,7 @@
     if (!m) return;
     renderWeightTrend(m);
     renderStepsTrend(m);
+    renderKcalTrend(m);
     renderVolumeTrend(m);
   }
 
