@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101310" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MCT PRO · 트레이너</title>
+<style>
+  :root {
+    --bg: #f6f7f5;
+    --surface: #ffffff;
+    --surface-2: #eef1ec;
+    --ink: #171a16;
+    --muted: #667063;
+    --line: #dfe4dc;
+    --accent: #16a34a;
+    --accent-soft: #dcfce7;
+    --accent-ink: #14532d;
+    --warn: #ea580c;
+    --warn-soft: #ffedd5;
+    --warn-ink: #9a3412;
+    --danger: #dc2626;
+    --shadow: 0 2px 10px rgba(20, 26, 18, 0.05);
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101310;
+      --surface: #181c18;
+      --surface-2: #222822;
+      --ink: #eef2ec;
+      --muted: #9aa596;
+      --line: #2b332a;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-ink: #86efac;
+      --warn: #fb923c;
+      --warn-soft: rgba(251, 146, 60, 0.16);
+      --warn-ink: #fdba74;
+      --danger: #f87171;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16px 16px calc(40px + env(safe-area-inset-bottom));
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .brand small { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: var(--accent); }
+  .brand h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .head-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .member-select {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 999px; padding: 7px 12px; font-family: inherit;
+    font-size: 12px; font-weight: 700; outline: none; max-width: 44vw;
+  }
+  .who-badge {
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800;
+    max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cloud-dot {
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+    width: 34px; height: 34px; border-radius: 50%; font-size: 13px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .cloud-dot.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--surface-2); padding: 4px; border-radius: 14px;
+    border: 1px solid var(--line); margin-bottom: 14px;
+  }
+  .tabs button {
+    border: 0; background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 10px 4px; border-radius: 10px; cursor: pointer; line-height: 1.25;
+  }
+  .tabs button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 15px; margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card-label {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 10px;
+  }
+  .card-label > span:first-child { color: var(--muted); }
+  .badge {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink); font-weight: 800;
+    white-space: nowrap;
+  }
+  .badge.warn { background: var(--warn-soft); color: var(--warn-ink); }
+  .badge.muted { background: var(--surface-2); color: var(--muted); }
+  .alert-banner {
+    background: var(--warn-soft); border: 1px solid var(--warn);
+    color: var(--warn-ink); border-radius: 14px; padding: 11px 13px;
+    font-size: 13px; font-weight: 700; margin-bottom: 12px;
+  }
+  .weight-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .step-btn {
+    width: 48px; height: 48px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font-family: inherit; font-size: 20px; font-weight: 800;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .step-btn:active { background: var(--accent-soft); border-color: var(--accent); }
+  .weight-center { display: flex; align-items: baseline; justify-content: center; gap: 4px; flex: 1; }
+  .weight-input {
+    width: 120px; border: 0; background: transparent; color: var(--ink);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 34px; font-weight: 800;
+    text-align: center; outline: none; padding: 0;
+  }
+  .weight-input::-webkit-outer-spin-button,
+  .weight-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .unit { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .delta-note { margin-top: 7px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .chips.three { grid-template-columns: repeat(3, 1fr); }
+  .chip {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; padding: 11px 4px; text-align: center;
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    min-height: 42px;
+  }
+  .chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .chip:active { transform: scale(0.98); }
+  .sub-title { font-size: 12px; font-weight: 700; color: var(--muted); margin: 13px 0 7px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sub-title .hint { font-weight: 700; color: var(--muted); }
+  .input-box {
+    width: 100%; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); border-radius: 12px; padding: 11px 12px;
+    font-family: inherit; font-size: 14px; outline: none; min-width: 0;
+  }
+  .input-box:focus { border-color: var(--accent); }
+  .macro-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .macro-cell {
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 8px 6px; text-align: center;
+  }
+  .macro-cell small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .macro-cell input {
+    width: 100%; border: 0; background: transparent; color: var(--ink);
+    font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 16px; font-weight: 800;
+    text-align: center; outline: none; margin-top: 2px; padding: 0;
+  }
+  .bar-track { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
+  .bar-fill.warn { background: var(--warn); }
+  .primary-btn {
+    width: 100%; border: 0; border-radius: 15px; padding: 15px;
+    background: var(--accent); color: #ffffff;
+    font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 4px;
+  }
+  .primary-btn:active { opacity: 0.9; }
+  .primary-btn.sm { padding: 11px; font-size: 13px; }
+  .sec-btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; padding: 10px 12px;
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .sec-btn.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .sec-btn.danger-ghost {
+    border-color: rgba(220, 38, 38, 0.45); background: rgba(220, 38, 38, 0.07); color: var(--danger);
+  }
+  .sec-btn.danger-ghost:active { background: rgba(220, 38, 38, 0.16); }
+  .sec-btn.danger-solid { border-color: var(--danger); background: var(--danger); color: #ffffff; }
+  .sec-btn.danger-solid:active { filter: brightness(0.94); }
+  .sec-btn.is-off { opacity: 0.45; }
+  .sec-btn:active { transform: scale(0.98); }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row.wrap { flex-wrap: wrap; }
+  .row > .input-box { flex: 1; }
+  .row.tight { gap: 4px; }
+  .pt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .pt-big {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 26px; font-weight: 800; letter-spacing: -0.02em;
+  }
+  .pt-rem { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat {
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 9px 10px;
+  }
+  .stat small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .stat b { display: block; font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .stat b.accent { color: var(--accent-ink); }
+  .stat b.warn { color: var(--warn-ink); }
+  .report-box {
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px; font-size: 12.5px; line-height: 1.6;
+    white-space: pre-wrap; user-select: text; -webkit-user-select: text;
+    word-break: break-word;
+  }
+  .report-box.mini { font-size: 12px; }
+  .workout-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+  }
+  .workout-item:last-child { border-bottom: 0; }
+  .workout-item span { flex: 1; word-break: break-word; }
+  .workout-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+    width: 30px; height: 30px; border-radius: 9px; font-size: 13px; font-weight: 800;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .stamps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+  .stamp {
+    border-radius: 11px; padding: 8px 2px; text-align: center;
+    background: var(--surface-2); border: 1px solid var(--line);
+    font-size: 11px; color: var(--muted); font-weight: 700;
+  }
+  .stamp.done { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .stamp.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .stamp .dot { display: block; font-size: 14px; line-height: 1.1; }
+  svg.chart { width: 100%; height: 110px; display: block; overflow: visible; color: var(--muted); }
+  svg.chart.mini { height: 88px; }
+  .trend-block + .trend-block { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+  .trend-head > span:first-child { color: var(--ink); }
+  .trend-stats { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .trend-note { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .grid-6 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .grid-6.cols-3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid-6.cols-3 .photo-slot .empty-label { font-size: 11px; padding: 4px; }
+  .grid-6.cols-3 .photo-slot .slot-cap { font-size: 10px; padding: 3px 20px 3px 5px; }
+  .photo-slot {
+    position: relative; aspect-ratio: 3 / 4; border-radius: 14px;
+    border: 1.5px dashed var(--line); background: var(--surface-2);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+    text-align: center; cursor: pointer;
+  }
+  .photo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-slot .empty-label { font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px; }
+  .photo-slot .slot-cap {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(0, 0, 0, 0.58); color: #fff;
+    font-size: 11px; font-weight: 700; padding: 5px 26px 5px 7px;
+  }
+  .photo-slot .slot-del {
+    position: absolute; top: 5px; right: 5px; z-index: 4;
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 0; background: rgba(0, 0, 0, 0.55); color: #fff;
+    font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+  .grid-overlay {
+    position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    background-image:
+      linear-gradient(to right, rgba(34, 197, 94, 0.42) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(34, 197, 94, 0.42) 1px, transparent 1px);
+    background-size: 33.333% 25%;
+  }
+  .grid-overlay::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: var(--plumb-x, 50%);
+    width: 2px; background: rgba(239, 68, 68, 0.85); transform: translateX(-50%);
+  }
+  .grid-overlay::before {
+    content: ""; position: absolute; left: 0; right: 0; top: var(--level-y, 35%);
+    height: 2px; background: rgba(37, 99, 235, 0.85); transform: translateY(-50%);
+  }
+  .face-blur-mask {
+    position: absolute; top: 2%; left: 24%; width: 52%; height: 22%; z-index: 3;
+    border-radius: 10px; pointer-events: none;
+    background: rgba(23, 26, 22, 0.28);
+    backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
+  }
+  .range { width: 100%; margin: 2px 0 4px; accent-color: var(--accent); }
+  .toast-host { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; z-index: 60; }
+  .toast {
+    max-width: min(92vw, 520px); background: var(--ink); color: var(--bg);
+    border-radius: 13px; padding: 11px 16px; font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22); opacity: 0; transform: translateY(8px);
+    transition: opacity 0.18s, transform 0.18s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .cloud-status {
+    margin-top: 10px; border-radius: 12px; padding: 9px 12px;
+    font-size: 11.5px; font-weight: 700; line-height: 1.5;
+    background: var(--surface-2); color: var(--muted); border: 1px solid var(--line);
+    word-break: break-all;
+  }
+  .cloud-status.ok { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+  .cloud-status.warn { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(10, 14, 10, 0.45); padding: 0;
+  }
+  .modal {
+    width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto;
+    background: var(--surface); border-top-left-radius: 22px; border-top-right-radius: 22px;
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+    border: 1px solid var(--line);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .modal-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+  .modal-note { margin: 12px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+  .modal-note code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 4px; font-size: 11px; }
+  .member-mode .trainer-only { display: none !important; }
+  @media (max-width: 380px) {
+    .tabs button { font-size: 11px; }
+    .macro-grid { gap: 5px; }
+    .macro-cell input { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <small id="brand-line">MCT GYM · 신촌</small>
+      <h1 id="app-title">트레이너</h1>
+    </div>
+    <div class="head-right">
+      <select class="member-select trainer-only" id="member-select" aria-label="회원 선택"></select>
+      <button class="cloud-dot trainer-only" id="cloud-dot" type="button" title="클라우드 동기화 설정" aria-label="클라우드 동기화 설정">☁</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="main-tabs" role="tablist">
+    <button id="tab-trainer" class="active" type="button" role="tab">PT·매크로·일지</button>
+    <button id="tab-posture" type="button" role="tab">체형평가 6컷</button>
+  </nav>
+
+  <!-- ================= 트레이너 ================= -->
+  <section id="v-trainer">
+    <div class="card">
+      <div class="card-label"><span>회원</span><span class="hint" id="t-member-count" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="row">
+        <input class="input-box" id="t-new-name" type="text" placeholder="예: 이OO 회원" maxlength="30">
+        <button class="sec-btn" id="t-add-member" type="button">회원 추가</button>
+      </div>
+      <div class="row wrap" style="margin-top:8px">
+        <button class="sec-btn" id="t-copy-link" type="button">체크인 링크 복사</button>
+        <button class="sec-btn" id="t-cloud" type="button">클라우드 동기화</button>
+        <button class="sec-btn" id="t-backup" type="button">JSON 백업</button>
+        <button class="sec-btn" id="t-restore" type="button">JSON 복원</button>
+        <input type="file" id="t-restore-file" accept="application/json,.json" hidden>
+      </div>
+      <div class="row" style="margin-top:8px; justify-content:flex-end">
+        <button class="sec-btn danger-ghost" id="t-delete-member" type="button" title="현재 선택한 회원과 이 회원의 기록·사진을 삭제합니다">회원 삭제</button>
+      </div>
+      <div class="delta-note" id="t-link-note" style="text-align:left">회원 폰으로 링크를 보내면 PT 진행률·재등록 의사까지 함께 열려요. trainer.html과 checkin.html을 같은 폴더에 올리면 링크가 자동으로 checkin.html로 연결돼요.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>PT 회차 관리</span><span class="badge" id="t-pt-badge">0%</span></div>
+      <div class="pt-top">
+        <div class="pt-big" id="t-pt-count">0 / 0회</div>
+        <div class="pt-rem" id="t-pt-rem">잔여 0회</div>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="t-pt-bar" style="width:0%"></div></div>
+      <div class="row" style="margin-top:10px">
+        <button class="sec-btn" id="t-pt-minus" type="button">−1회</button>
+        <button class="sec-btn" id="t-pt-plus" type="button">+1회 진행</button>
+      </div>
+    </div>
+
+    <div class="card" id="t-renewal-card" hidden>
+      <div class="card-label"><span>재등록 상담 타이밍</span><span class="badge warn" id="t-renewal-badge">진행률 70%</span></div>
+      <div class="stat-grid">
+        <div class="stat"><small>잔여 회차</small><b id="t-rs-remain">0회</b></div>
+        <div class="stat"><small>체중 변화</small><b id="t-rs-weight">—</b></div>
+        <div class="stat"><small>평균 걸음수</small><b id="t-rs-steps">—</b></div>
+        <div class="stat"><small>회원 재등록 의사</small><b id="t-rs-intent" class="muted">미정</b></div>
+      </div>
+      <div class="sub-title"><span>카톡 안내 문구</span><span class="hint" style="font-size:11px;color:var(--muted)">길게 눌러 복사</span></div>
+      <div class="report-box mini" id="t-renewal-msg"></div>
+      <button class="sec-btn" id="t-renewal-copy" type="button" style="margin-top:8px">문구 복사</button>
+    </div>
+
+    <div class="card" id="t-trends-card">
+      <div class="card-label"><span>체중 · 걸음 수 · 운동량 추이</span><span class="badge muted">최근 7일</span></div>
+      <div class="trend-block" id="t-weight-block">
+        <div class="trend-head"><span>체중 추이</span><span class="trend-stats" id="t-weight-stats">평균 — · 변화 —</span></div>
+        <svg class="chart" id="t-weight-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 체중 추이 그래프"></svg>
+      </div>
+      <div class="trend-block" id="t-steps-block">
+        <div class="trend-head"><span>걸음 수 (NEAT)</span><span class="trend-stats" id="t-steps-stats">일평균 —</span></div>
+        <svg class="chart" id="t-steps-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 걸음 수 막대 그래프"></svg>
+      </div>
+      <div class="trend-block" id="t-volume-block">
+        <div class="trend-head"><span>운동량 (볼륨 · kg)</span><span class="trend-stats" id="t-volume-stats">오늘 —</span></div>
+        <svg class="chart" id="t-volume-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 운동 볼륨 추이 그래프"></svg>
+        <div class="trend-note" id="t-volume-note">운동일지에서 무게(kg) × 횟수 × 세트를 자동 합산해요.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>목표 열량 · 탄단지</span><span class="hint" id="t-macro-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="macro-grid">
+        <div class="macro-cell"><small>목표 kcal</small><input id="t-kcal" type="number" inputmode="numeric" aria-label="목표 열량"></div>
+        <div class="macro-cell"><small>탄수(g)</small><input id="t-carb" type="number" inputmode="numeric" aria-label="탄수화물"></div>
+        <div class="macro-cell"><small>단백질(g)</small><input id="t-pro" type="number" inputmode="numeric" aria-label="단백질"></div>
+        <div class="macro-cell"><small>지방(g)</small><input id="t-fat" type="number" inputmode="numeric" aria-label="지방"></div>
+      </div>
+      <button class="primary-btn sm" id="t-macro-save" type="button">목표 저장</button>
+    </div>
+
+    <div class="card">
+      <div class="card-label">
+        <span>운동일지 (2분할 / 3분할)</span>
+        <div class="row tight">
+          <button class="sec-btn" id="t-split-2" type="button">2분할</button>
+          <button class="sec-btn" id="t-split-3" type="button">3분할</button>
+        </div>
+      </div>
+      <div id="t-workout-list"></div>
+      <div class="row" style="margin-top:10px">
+        <input class="input-box" id="t-workout-input" type="text" placeholder="예: 힙 쓰러스트 60kg 12x4" maxlength="80">
+        <button class="sec-btn" id="t-workout-add" type="button">추가</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>카톡 피드백 리포트</span><button class="sec-btn" id="t-report-copy" type="button">복사</button></div>
+      <div class="report-box" id="t-report"></div>
+      <div class="delta-note" style="text-align:left">박스를 길게 눌러도 복사할 수 있어요.</div>
+    </div>
+  </section>
+
+  <!-- ================= 체형평가 6컷 ================= -->
+  <section id="v-posture" hidden>
+    <div class="card">
+      <div class="card-label"><span>정적 · OHSA 6컷</span><span class="badge muted" id="p-storage">IndexedDB</span></div>
+      <div class="row wrap">
+        <button class="sec-btn selected" id="p-grid-toggle" type="button">그리드 + 세로·가로선 ON</button>
+        <button class="sec-btn" id="p-blur-toggle" type="button">얼굴 블러 OFF</button>
+      </div>
+      <div class="row tight" style="margin-top:8px" role="group" aria-label="보기 방식">
+        <button class="sec-btn selected" id="p-cols-1" type="button">세로 크게(기본)</button>
+        <button class="sec-btn" id="p-cols-3" type="button">3열 한눈에</button>
+      </div>
+      <div class="sub-title"><span>세로선 위치 (Plumb X)</span><span class="hint" id="p-plumb-label" style="font-size:11px;font-weight:700">50%</span></div>
+      <input class="range" id="p-plumb" type="range" min="0" max="100" step="1" value="50" aria-label="세로선 위치 (Plumb X)">
+      <div class="sub-title"><span>가로선 위치 (Level Y)</span><span class="hint" id="p-level-label" style="font-size:11px;font-weight:700">35%</span></div>
+      <input class="range" id="p-level" type="range" min="0" max="100" step="1" value="35" aria-label="가로선 위치 (Level Y)">
+      <div class="grid-6" id="p-grid"></div>
+      <input type="file" id="p-file" accept="image/*" hidden>
+      <button class="primary-btn" id="p-export" type="button" style="margin-top:12px">비교 PNG 내보내기</button>
+      <div class="delta-note" style="text-align:left">칸을 누르면 사진을 올릴 수 있어요. 빨간 세로선은 좌우, 파란 가로선은 위아래로 움직여 어깨·골반 수평을 맞춰 보세요. 사진은 이 기기(IndexedDB)에만 저장되고 클라우드로 보내지 않아요.</div>
+    </div>
+  </section>
+</div>
+
+<div class="toast-host"><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
+
+<!-- 클라우드 동기화 모달 -->
+<div class="modal-backdrop" id="cloud-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
+    <div class="modal-head">
+      <h2 id="cloud-modal-title">클라우드 동기화</h2>
+      <button class="icon-btn" id="cloud-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="sub-title" style="margin-top:0"><span>Supabase Project URL</span></div>
+    <input class="input-box" id="cloud-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false">
+    <div class="sub-title"><span>Anon public key</span></div>
+    <input class="input-box" id="cloud-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." autocomplete="off" spellcheck="false">
+    <div class="cloud-status" id="cloud-modal-status">아직 설정되지 않았습니다 (로컬 모드)</div>
+    <div class="row" style="margin-top:10px">
+      <button class="sec-btn" id="cloud-test" type="button">연결 테스트</button>
+      <button class="sec-btn" id="cloud-save" type="button">저장</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="sec-btn" id="cloud-pull" type="button">지금 불러오기</button>
+      <button class="sec-btn" id="cloud-clear" type="button">해제</button>
+    </div>
+    <p class="modal-note">Supabase SQL Editor에서 <code>supabase-schema.sql</code>을 한 번 실행하면 <code>pt_checkins</code> 테이블이 만들어져요. 체중·걸음수·컨디션·메모·재등록 의사만 전송되고 사진과 코칭 노트는 이 기기에 남습니다.</p>
+  </div>
+</div>
+
+<!-- 백업 복원 모달 -->
+<div class="modal-backdrop" id="restore-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="restore-modal-title">
+    <div class="modal-head">
+      <h2 id="restore-modal-title">백업 복원</h2>
+      <button class="icon-btn" id="restore-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="cloud-status" id="restore-summary"></div>
+    <button class="primary-btn sm" id="restore-apply" type="button" style="margin-top:12px">복원 실행</button>
+    <p class="modal-note">지금 기기의 회원 데이터가 백업 내용으로 교체됩니다. 사진은 백업 파일 안에 함께 들어 있어요.</p>
+  </div>
+</div>
+
+<!-- 회원 삭제 확인 모달 -->
+<div class="modal-backdrop" id="delete-member-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-member-title">
+    <div class="modal-head">
+      <h2 id="delete-member-title">회원 삭제</h2>
+      <button class="icon-btn" id="delete-member-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="cloud-status warn" id="delete-member-summary"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="sec-btn" id="delete-member-cancel" type="button">취소</button>
+      <button class="sec-btn danger-solid" id="delete-member-confirm" type="button" style="flex:1">삭제</button>
+    </div>
+    <p class="modal-note">삭제한 내용은 되돌릴 수 없어요. 이미 클라우드에 올라간 체크인 기록은 Supabase에 남지만 다시 불러오지는 않아요.</p>
+  </div>
+</div>
+
+
+<script>
+(function () {
+  'use strict';
+
+  // =========================================================================
+  // MCT PRO · 트레이너 전용 (trainer.html)
+  // - 회원용 10초 체크인 입력 화면은 checkin.html 로 분리되어 이 파일에 없다.
+  // - [체크인 링크 복사]는 같은 폴더의 checkin.html 주소로 링크를 만든다.
+  // - 클라우드(pt_checkins)는 회원 체크인을 받아오는 읽기 경로로 쓴다.
+  // =========================================================================
+
+  // =========================================================================
+  // 0. 상수 · 유틸
+  // =========================================================================
+  var STATE_KEY = 'mct_pickle_state_v1';
+  var CLOUD_KEY = 'mct_pickle_cloud_v1';
+  var UI_KEY = 'mct_pickle_ui_v1';
+  var CLOUD_TABLE = 'pt_checkins';
+
+  var SLOTS = [
+    { id: 'static_front', group: '정적', label: '정적 · 정면' },
+    { id: 'static_side', group: '정적', label: '정적 · 측면' },
+    { id: 'static_back', group: '정적', label: '정적 · 후면' },
+    { id: 'ohsa_front', group: 'OHSA', label: 'OHSA · 정면' },
+    { id: 'ohsa_side', group: 'OHSA', label: 'OHSA · 측면' },
+    { id: 'ohsa_back', group: 'OHSA', label: 'OHSA · 후면' }
+  ];
+  var INTENTS = [
+    { key: 'will_renew', label: '재등록 예정' },
+    { key: 'considering', label: '고민 중' },
+    { key: 'until_this', label: '이번 회차까지' }
+  ];
+  var NEAT_STEPS = { '4천보': 4000, '6천보': 6000, '8천보': 8000, '1만보+': 10000 };
+  var SLEEPS = ['5h 이하', '6h', '7h', '8h+'];
+  var CONDS = ['가벼움', '보통', '피곤함'];
+  var NEATS = ['4천보', '6천보', '8천보', '1만보+'];
+  var WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function el(id) { return document.getElementById(id); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayISO(d) {
+    var x = d || new Date();
+    return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate());
+  }
+  function parseISO(iso) {
+    var p = String(iso || '').split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function addDaysISO(iso, n) {
+    var d = parseISO(iso) || new Date();
+    d.setDate(d.getDate() + n);
+    return todayISO(d);
+  }
+  function num(v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    return isNaN(n) ? null : n;
+  }
+  function round1(v) { return Math.round(Number(v) * 10) / 10; }
+  function fmt1(v) { var n = num(v); return n === null ? '—' : n.toFixed(1); }
+  function fmtInt(v) {
+    var n = num(v);
+    return n === null ? '—' : Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function normalizeIntent(key) {
+    var s = String(key === null || key === undefined ? '' : key).trim();
+    if (!s) return '';
+    if (s === 'will_renew' || s === '재등록 예정' || s === '재등록예정') return 'will_renew';
+    if (s === 'considering' || s === '고민 중' || s === '고민중') return 'considering';
+    if (s === 'until_this' || s === 'until_this_round' || s === 'cannot_renew' || s === 'not_renew' || s === '이번 회차까지') return 'until_this';
+    return '';
+  }
+  function intentLabel(key) {
+    var k = normalizeIntent(key);
+    for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i].key === k) return INTENTS[i].label;
+    return '미정';
+  }
+  // 영문본( Light / Good / Normal / Tired )과 기존 국문 값( 가벼움 등 )을 국문 표준 라벨로 통일
+  var COND_ALIAS = {
+    '좋음': '좋음', '가벼움': '좋음', 'light': '좋음', 'good': '좋음',
+    '보통': '보통', 'normal': '보통',
+    '피곤': '피곤', '피곤함': '피곤', 'tired': '피곤'
+  };
+  function normalizeCond(v) {
+    var s = String(v === null || v === undefined ? '' : v).trim();
+    if (!s) return '';
+    var k = s.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(COND_ALIAS, k)) return COND_ALIAS[k];
+    return s;
+  }
+  function neatToSteps(neat) {
+    if (!neat) return null;
+    if (NEAT_STEPS[neat]) return NEAT_STEPS[neat];
+    var m = String(neat).replace(/[^0-9]/g, '');
+    return m ? Number(m) : null;
+  }
+  // 칩 값(4000·6000·8000·10000)은 칩 라벨을, 그 밖의 값은 정확한 숫자를 그대로 쓴다
+  function stepsToNeat(steps) { return stepsLabel(steps); }
+
+  // 걸음 수: 로그에 저장된 정수(steps)를 라벨(NEAT)보다 먼저 쓴다 (예: 7420)
+  function logSteps(l) {
+    if (!l) return null;
+    var s = num(l.steps);
+    if (s !== null) return s > 0 ? Math.round(s) : null;
+    return neatToSteps(l.neat);
+  }
+
+  // 정수를 그대로 살린 걸음 수 라벨 (7420 -> '7,420보', 4000 -> '4천보')
+  function stepsLabel(n) {
+    var v = num(n);
+    if (v === null || v <= 0) return '';
+    v = Math.round(v);
+    for (var k in NEAT_STEPS) {
+      if (Object.prototype.hasOwnProperty.call(NEAT_STEPS, k) && NEAT_STEPS[k] === v) return k;
+    }
+    return fmtInt(v) + '보';
+  }
+
+  function uuidV4() {
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+    } catch (e) {}
+    var bytes = new Uint8Array(16);
+    var ok = false;
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
+        crypto.getRandomValues(bytes);
+        ok = true;
+      }
+    } catch (e) {}
+    if (!ok) {
+      for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    var hex = '';
+    for (var j = 0; j < 16; j++) hex += ('0' + bytes[j].toString(16)).slice(-2);
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+  }
+  function newToken() {
+    return uuidV4().replace(/-/g, '');
+  }
+
+  function utf8Bytes(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+    var s = unescape(encodeURIComponent(str));
+    var a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  function bytesToText(bytes) {
+    if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes);
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return decodeURIComponent(escape(s));
+  }
+  function b64urlEncode(str) {
+    var bytes = utf8Bytes(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlDecode(token) {
+    var b64 = String(token || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytesToText(bytes);
+  }
+
+  // =========================================================================
+  // 1. 상태
+  // =========================================================================
+  var appState = null;
+  var uiState = { tab: 'trainer', gridOn: true, blur: false, plumbX: 50, levelY: 35, cols: '1' };
+  var toastTimer = null;
+  var cloudBusy = false;
+  var photoCache = new Map();
+  var pendingRestore = null;
+  var pendingDeleteId = '';
+  var cloudCfg = { url: '', key: '' };
+
+  function emptyPosture() {
+    var o = {};
+    SLOTS.forEach(function (s) { o[s.id] = ''; });
+    return o;
+  }
+
+  function createMember(name) {
+    return {
+      id: uuidV4(),
+      name: (String(name || '').trim() || '새 회원'),
+      ptUsed: 0,
+      ptTotal: 20,
+      renewalIntent: '',
+      checkinToken: newToken(),
+      kcal: 1750,
+      carb: 180,
+      pro: 130,
+      fat: 55,
+      splitMode: '3',
+      coachNote: '',
+      logs: [],
+      workouts: { two: [], three: [] },
+      posture: emptyPosture(),
+      createdAt: Date.now()
+    };
+  }
+
+  function seedState() {
+    var m = createMember('김OO 회원');
+    m.ptUsed = 14;
+    m.ptTotal = 20;
+    m.renewalIntent = '';
+    m.logs = [
+      { date: addDaysISO(todayISO(), -5), weight: 64.4, sleep: '6h', cond: '보통', neat: '6천보', memo: '', renewalIntent: '', savedAt: Date.now() - 500000 },
+      { date: addDaysISO(todayISO(), -4), weight: 64.3, sleep: '7h', cond: '좋음', neat: '8천보', memo: '', renewalIntent: '', savedAt: Date.now() - 400000 },
+      { date: addDaysISO(todayISO(), -2), weight: 64.1, sleep: '7h', cond: '보통', neat: '8천보', memo: '회식 있었음', renewalIntent: '', savedAt: Date.now() - 300000 }
+    ];
+    m.workouts.two = [{ id: 'w1', text: '상체 · 벤치프레스 60kg 10x4', date: todayISO() }];
+    m.workouts.three = [{ id: 'w2', text: '하체 · 힙 쓰러스트 60kg 12x4', date: todayISO() }];
+    return { version: 1, activeId: m.id, members: [m] };
+  }
+
+  function normalizeMember(raw) {
+    var base = createMember(raw && raw.name ? raw.name : '회원');
+    var m = Object.assign(base, raw || {});
+    m.id = (raw && raw.id) ? String(raw.id) : base.id;
+    m.name = String(m.name || '회원');
+    m.ptTotal = Math.max(1, num(m.ptTotal) || 20);
+    m.ptUsed = Math.max(0, Math.min(m.ptTotal, num(m.ptUsed) || 0));
+    m.renewalIntent = normalizeIntent(m.renewalIntent);
+    if (!m.checkinToken) m.checkinToken = newToken();
+    m.kcal = num(m.kcal) || 1750;
+    m.carb = num(m.carb) || 180;
+    m.pro = num(m.pro) || 130;
+    m.fat = num(m.fat) || 55;
+    m.splitMode = m.splitMode === '2' ? '2' : '3';
+    m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
+    m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); });
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], three: [] };
+    if (!Array.isArray(m.workouts.two)) m.workouts.two = [];
+    if (!Array.isArray(m.workouts.three)) m.workouts.three = [];
+    var post = Object.assign(emptyPosture(), m.posture || {});
+    m.posture = post;
+    return m;
+  }
+
+  function loadState() {
+    var raw = null;
+    try { raw = localStorage.getItem(STATE_KEY); } catch (e) {}
+    if (!raw) return seedState();
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+    if (!parsed || !Array.isArray(parsed.members) || !parsed.members.length) return seedState();
+    var members = parsed.members.map(normalizeMember);
+    var activeId = parsed.activeId && members.some(function (m) { return m.id === parsed.activeId; })
+      ? parsed.activeId : members[0].id;
+    return { version: 1, activeId: activeId, members: members,
+      deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : [] };
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(appState)); } catch (e) {}
+  }
+
+  function loadUI() {
+    var raw = null;
+    try { raw = localStorage.getItem(UI_KEY); } catch (e) {}
+    if (!raw) return;
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) {}
+    if (!parsed || typeof parsed !== 'object') return;
+    if (parsed.gridOn === false) uiState.gridOn = false;
+    if (parsed.blur === true) uiState.blur = true;
+    if (num(parsed.plumbX) !== null) uiState.plumbX = Math.max(0, Math.min(100, Number(parsed.plumbX)));
+    if (num(parsed.levelY) !== null) uiState.levelY = Math.max(0, Math.min(100, Number(parsed.levelY)));
+    if (parsed.cols === '3' || parsed.cols === '1') uiState.cols = parsed.cols;
+    if (parsed.tab === 'posture') uiState.tab = 'posture';
+  }
+  function saveUI() {
+    try {
+      localStorage.setItem(UI_KEY, JSON.stringify({ gridOn: uiState.gridOn, blur: uiState.blur, plumbX: uiState.plumbX, levelY: uiState.levelY, cols: uiState.cols, tab: uiState.tab }));
+    } catch (e) {}
+  }
+
+  function curMember() {
+    if (!appState || !appState.members.length) return null;
+    for (var i = 0; i < appState.members.length; i++) {
+      if (appState.members[i].id === appState.activeId) return appState.members[i];
+    }
+    appState.activeId = appState.members[0].id;
+    return appState.members[0];
+  }
+  function findMember(id) {
+    if (!appState) return null;
+    for (var i = 0; i < appState.members.length; i++) if (appState.members[i].id === id) return appState.members[i];
+    return null;
+  }
+  function sortedLogs(m) {
+    return (m.logs || []).slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+  }
+  function logOf(m, date) {
+    for (var i = 0; i < (m.logs || []).length; i++) if (m.logs[i].date === date) return m.logs[i];
+    return null;
+  }
+  function ptPct(m) {
+    if (!m || !m.ptTotal) return 0;
+    return Math.max(0, Math.min(100, Math.round((m.ptUsed / m.ptTotal) * 100)));
+  }
+
+  // =========================================================================
+  // 2. 토스트 · 클립보드
+  // =========================================================================
+  function showToast(msg) {
+    var t = el('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function copyText(text) {
+    return new Promise(function (resolve) {
+      var done = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(function () { resolve(true); }, function () { fallback(); });
+          return;
+        }
+      } catch (e) {}
+      fallback();
+      function fallback() {
+        if (done) return;
+        done = true;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', 'readonly');
+          ta.style.position = 'fixed';
+          ta.style.top = '-1000px';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+          document.body.removeChild(ta);
+          resolve(!!ok);
+        } catch (e3) { resolve(false); }
+      }
+    });
+  }
+
+  // =========================================================================
+  // 3. IndexedDB 사진 저장소 (실패 시 메모리 폴백)
+  // =========================================================================
+  var PhotoDB = {
+    dbName: 'mct_pickle_photo_db',
+    storeName: 'posture_photos',
+    _db: undefined,
+    _failed: false,
+    open: function () {
+      var self = this;
+      if (self._db !== undefined) return Promise.resolve(self._db);
+      if (!window.indexedDB) {
+        self._failed = true;
+        self._db = null;
+        return Promise.resolve(null);
+      }
+      return new Promise(function (resolve) {
+        try {
+          var req = window.indexedDB.open(self.dbName, 1);
+          req.onupgradeneeded = function (e) {
+            var db = e.target.result;
+            if (!db.objectStoreNames.contains(self.storeName)) db.createObjectStore(self.storeName);
+          };
+          req.onsuccess = function (e) { self._db = e.target.result; resolve(self._db); };
+          req.onerror = function () { self._failed = true; self._db = null; resolve(null); };
+        } catch (err) {
+          self._failed = true; self._db = null; resolve(null);
+        }
+      });
+    },
+    set: function (key, value) {
+      var self = this;
+      photoCache.set(key, value);
+      return self.open().then(function (db) {
+        if (!db) return false;
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(self.storeName, 'readwrite');
+            tx.objectStore(self.storeName).put(value, key);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+          } catch (e) { resolve(false); }
+        });
+      });
+    },
+    del: function (key) {
+      var self = this;
+      photoCache.delete(key);
+      return self.open().then(function (db) {
+        if (!db) return false;
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(self.storeName, 'readwrite');
+            tx.objectStore(self.storeName).delete(key);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+          } catch (e) { resolve(false); }
+        });
+      });
+    },
+    all: function () {
+      var self = this;
+      return self.open().then(function (db) {
+        if (!db) return {};
+        return new Promise(function (resolve) {
+          var out = {};
+          try {
+            var tx = db.transaction(self.storeName, 'readonly');
+            var req = tx.objectStore(self.storeName).openCursor();
+            req.onsuccess = function (e) {
+              var cur = e.target.result;
+              if (cur) { out[cur.key] = cur.value; cur.continue(); }
+              else resolve(out);
+            };
+            req.onerror = function () { resolve(out); };
+          } catch (e) { resolve(out); }
+        });
+      });
+    }
+  };
+
+  function photoKey(memberId, slotId) { return 'photo:' + memberId + ':' + slotId; }
+
+  function resolvePhoto(ref) {
+    if (!ref) return '';
+    if (String(ref).indexOf('idb:') === 0) {
+      var key = String(ref).slice(4);
+      var cached = photoCache.get(key);
+      return cached || '';
+    }
+    return String(ref);
+  }
+
+  function preloadPhotos() {
+    return PhotoDB.all().then(function (all) {
+      Object.keys(all || {}).forEach(function (k) { photoCache.set(k, all[k]); });
+      renderPosture();
+      renderStorageBadge();
+    });
+  }
+
+  function renderStorageBadge() {
+    var b = el('p-storage');
+    if (!b) return;
+    if (PhotoDB._failed || !window.indexedDB) b.textContent = '메모리 저장 (' + photoCache.size + '장)';
+    else b.textContent = 'IndexedDB (' + photoCache.size + '장)';
+  }
+
+  // =========================================================================
+  // 4. Supabase 동기화 레이어
+  // =========================================================================
+  function normalizeCloudUrl(raw) {
+    var u = String(raw || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    u = u.replace(/\/+$/, '');
+    u = u.replace(/\/rest\/v1$/i, '');
+    return u;
+  }
+
+  function loadCloudConfig() {
+    var raw = null;
+    try { raw = localStorage.getItem(CLOUD_KEY); } catch (e) {}
+    if (!raw) { cloudCfg = { url: '', key: '' }; return cloudCfg; }
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) {}
+    cloudCfg = {
+      url: normalizeCloudUrl(parsed && parsed.url),
+      key: String((parsed && parsed.key) || '').trim()
+    };
+    return cloudCfg;
+  }
+  function cloudOn() { return !!(cloudCfg.url && cloudCfg.key); }
+  function saveCloudConfig(url, key, silent) {
+    cloudCfg = { url: normalizeCloudUrl(url), key: String(key || '').trim() };
+    try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
+    renderCloudBadges();
+    if (!silent) showToast(cloudOn() ? '클라우드 동기화를 켰어요.' : '클라우드 설정을 비웠어요 (로컬 모드).');
+    return cloudCfg;
+  }
+  function clearCloudConfig() {
+    cloudCfg = { url: '', key: '' };
+    try { localStorage.removeItem(CLOUD_KEY); } catch (e) {}
+    renderCloudBadges();
+  }
+
+  function cloudFetch(path, options) {
+    var opts = options || {};
+    if (!cloudOn()) return Promise.reject(new Error('SUPABASE 미설정'));
+    var key = String(cloudCfg.key || '').trim();
+    var headers = Object.assign({
+      'apikey': key,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    }, opts.headers || {});
+    // Supabase publishable keys (sb_publishable_...) are not JWTs, so only JWT-style keys (eyJ...) get an Authorization header
+    if (/^eyJ/i.test(key) && !headers['Authorization'] && !headers['authorization']) {
+      headers['Authorization'] = 'Bearer ' + key;
+    }
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body !== undefined) init.body = opts.body;
+    return fetch(cloudCfg.url + path, init).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
+        if (!res.ok) {
+          var msg = (data && (data.message || data.hint || data.details || data.error)) || (res.status + ' ' + res.statusText);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  function tokenHeaderFor(members) {
+    var tokens = [];
+    (members || appState.members).forEach(function (m) {
+      if (m.checkinToken && tokens.indexOf(m.checkinToken) < 0) tokens.push(m.checkinToken);
+    });
+    return tokens.join(',');
+  }
+
+  function cloudPullCheckins(memberId) {
+    if (!cloudOn()) return Promise.resolve([]);
+    var filter = memberId ? '&client_id=eq.' + encodeURIComponent(memberId) : '';
+    var header = memberId
+      ? ((findMember(memberId) && findMember(memberId).checkinToken) || '')
+      : tokenHeaderFor(appState.members);
+    var headers = header ? { 'x-checkin-token': header } : {};
+    return cloudFetch(
+      '/rest/v1/' + CLOUD_TABLE +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at' +
+      '&order=log_date.desc&limit=500' + filter,
+      { headers: headers }
+    ).then(function (data) { return Array.isArray(data) ? data : []; });
+  }
+
+  function tsOf(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var s = String(v).trim();
+    if (/^\d+$/.test(s)) return Number(s);
+    var t = Date.parse(s);
+    return isNaN(t) ? 0 : t;
+  }
+
+  function mergeCloudRows(rows) {
+    var added = 0, updated = 0;
+    (rows || []).forEach(function (row) {
+      if (!row || !row.client_id || !row.log_date) return;
+      if (isDeletedId(row.client_id)) return; // 삭제한 회원의 클라우드 기록은 다시 불러오지 않는다 (지운 회원이 되살아나지 않게)
+      var m = findMember(row.client_id);
+      if (!m) {
+        m = createMember(row.client_name || '체크인 회원');
+        m.id = row.client_id;
+        m.ptTotal = 20;
+        m.ptUsed = 0;
+        m.coachNote = '클라우드 체크인으로 자동 생성된 회원입니다.';
+        appState.members.push(m);
+      } else if (row.client_name && m.name === '체크인 회원') {
+        m.name = row.client_name;
+      }
+      var date = String(row.log_date).slice(0, 10);
+      var cloudTs = tsOf(row.updated_at);
+      var exist = logOf(m, date);
+      if (exist && tsOf(exist.savedAt) > cloudTs) return; // 로컬이 더 최신이면 되돌리지 않음
+      var weight = num(row.weight);
+      var steps = num(row.steps);
+      var patch = {
+        date: date,
+        weight: weight !== null ? round1(weight) : (exist ? exist.weight : ''),
+        sleep: (exist && exist.sleep) || '',
+        cond: normalizeCond(row.condition) || (exist && exist.cond) || '',
+        steps: steps === null
+          ? ((exist && num(exist.steps) !== null) ? Math.round(num(exist.steps)) : null)
+          : Math.round(steps),
+        neat: stepsToNeat(steps) || (exist && exist.neat) || '',
+        memo: row.memo || (exist && exist.memo) || '',
+        renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
+        savedAt: cloudTs || Date.now(),
+        source: row.source || 'member',
+        fromCloud: true
+      };
+      if (exist) {
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        Object.assign(exist, patch);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        if (before !== after) updated++;
+      } else {
+        m.logs.push(patch);
+        m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+        added++;
+      }
+      if (normalizeIntent(row.renewal_intent)) m.renewalIntent = normalizeIntent(row.renewal_intent);
+    });
+    if (!findMember(appState.activeId) && appState.members.length) appState.activeId = appState.members[0].id;
+    return { added: added, updated: updated };
+  }
+
+  function pullCloudNow(silent) {
+    if (!cloudOn()) {
+      if (!silent) showToast('먼저 클라우드 동기화를 설정해 주세요.');
+      return Promise.resolve({ ok: false, reason: 'not-configured' });
+    }
+    if (cloudBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    cloudBusy = true;
+    return cloudPullCheckins('').then(function (rows) {
+      var res = mergeCloudRows(rows);
+      saveState();
+      renderAll();
+      if (!silent) showToast('불러오기 완료 · 신규 ' + res.added + '건 / 갱신 ' + res.updated + '건');
+      return { ok: true, added: res.added, updated: res.updated, rows: rows.length };
+    }).catch(function (err) {
+      if (!silent) showToast('동기화 실패: ' + err.message);
+      return { ok: false, reason: err.message };
+    }).then(function (r) {
+      cloudBusy = false;
+      return r;
+    });
+  }
+
+  function testCloudConnection() {
+    var urlEl = el('cloud-url'), keyEl = el('cloud-key');
+    var url = urlEl ? urlEl.value : '';
+    var key = keyEl ? keyEl.value : '';
+    if (!normalizeCloudUrl(url) || !String(key || '').trim()) {
+      showToast('Project URL 과 anon key 를 모두 입력해 주세요.');
+      return Promise.resolve({ ok: false, reason: 'empty' });
+    }
+    saveCloudConfig(url, key, true);
+    var header = tokenHeaderFor(appState.members);
+    return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?select=client_id&limit=1', {
+      headers: header ? { 'x-checkin-token': header } : {}
+    }).then(function (data) {
+      var n = Array.isArray(data) ? data.length : 0;
+      setCloudModalStatus('연결 성공 · ' + CLOUD_TABLE + ' 응답 확인 (' + n + '건)', 'ok');
+      showToast('연결 성공 · pt_checkins 응답 확인');
+      return { ok: true, rows: n };
+    }).catch(function (err) {
+      setCloudModalStatus('연결 실패 · ' + err.message, 'warn');
+      showToast('연결 실패: ' + err.message);
+      return { ok: false, reason: err.message };
+    });
+  }
+
+  function setCloudModalStatus(text, kind) {
+    var s = el('cloud-modal-status');
+    if (!s) return;
+    s.textContent = text;
+    s.className = 'cloud-status' + (kind ? ' ' + kind : '');
+  }
+
+  function renderCloudBadges() {
+    var on = cloudOn();
+    var dot = el('cloud-dot');
+    if (dot) {
+      dot.classList.toggle('on', on);
+      dot.title = on ? '클라우드 연결됨 · 설정 열기' : '클라우드 동기화 설정';
+    }
+    var modal = el('cloud-modal-status');
+    if (modal && !modal.dataset.touched) {
+      modal.textContent = on ? ('연결됨 · ' + cloudCfg.url) : '아직 설정되지 않았습니다 (로컬 모드)';
+      modal.className = 'cloud-status' + (on ? ' ok' : '');
+    }
+  }
+
+  // =========================================================================
+  // 5. 체크인 링크 (ptUsed · ptTotal · renewalIntent 포함)
+  // =========================================================================
+
+  var CHECKIN_PAGE = 'checkin.html';
+
+  // 같은 폴더의 회원용 페이지로 연결 (trainer.html -> checkin.html, 로컬 파일도 같은 폴더 기준)
+  function checkinPageUrl() {
+    var path = String(location.href || '').split('#')[0].split('?')[0];
+    var i = path.lastIndexOf('/');
+    var dir = i >= 0 ? path.slice(0, i + 1) : './';
+    var file = i >= 0 ? path.slice(i + 1) : path;
+    if (/^checkin(-en)?\.html$/i.test(file)) return dir + file;
+    return dir + CHECKIN_PAGE;
+  }
+
+  function buildCheckinLink(m) {
+    if (!m.checkinToken) m.checkinToken = newToken();
+    var payload = {
+      cid: m.id,
+      cn: m.name,
+      ptUsed: m.ptUsed,
+      ptTotal: m.ptTotal,
+      renewalIntent: m.renewalIntent || '',
+      ctok: m.checkinToken,
+      macro: { kcal: m.kcal, carb: m.carb, pro: m.pro, fat: m.fat }
+    };
+    var token = b64urlEncode(JSON.stringify(payload));
+    var sb = cloudOn() ? ('&sb=' + b64urlEncode(cloudCfg.url + '|' + cloudCfg.key)) : '';
+    return checkinPageUrl() +
+      '?mode=checkin' +
+      '&cid=' + encodeURIComponent(m.id) +
+      '&cn=' + encodeURIComponent(m.name) +
+      '&ct=' + encodeURIComponent(m.checkinToken) +
+      '&token=' + encodeURIComponent(m.checkinToken) +
+      '&ptu=' + encodeURIComponent(m.ptUsed) +
+      '&ptt=' + encodeURIComponent(m.ptTotal) +
+      '&done=' + encodeURIComponent(m.ptUsed) +
+      '&total=' + encodeURIComponent(m.ptTotal) +
+      '&ri=' + encodeURIComponent(m.renewalIntent || '') +
+      '&intent=' + encodeURIComponent(m.renewalIntent || '') +
+      sb +
+      '#checkin=' + token;
+  }
+
+  function copyCheckinLink(memberId) {
+    var m = memberId ? findMember(memberId) : curMember();
+    if (!m) return Promise.resolve(false);
+    var link = buildCheckinLink(m);
+    return copyText(link).then(function (ok) {
+      var msg = ok ? (m.name + ' 체크인 링크를 복사했어요') : '복사에 실패했어요. 링크를 직접 선택해 주세요.';
+      if (ok && location.protocol === 'file:') msg += ' · 로컬 파일 주소라 회원 폰에서 열리지 않아요. 배포 주소에서 다시 복사해 주세요.';
+      showToast(msg);
+      return ok;
+    });
+  }
+
+  function applyModeUI() {
+    var tab = uiState.tab === 'posture' ? 'posture' : 'trainer';
+    var vt = el('v-trainer'), vp = el('v-posture');
+    if (vt) vt.hidden = tab !== 'trainer';
+    if (vp) vp.hidden = tab !== 'posture';
+    var tt = el('tab-trainer'), tp = el('tab-posture');
+    if (tt) tt.classList.toggle('active', tab === 'trainer');
+    if (tp) tp.classList.toggle('active', tab === 'posture');
+  }
+
+  function switchTab(tab) {
+    uiState.tab = tab === 'posture' ? 'posture' : 'trainer';
+    saveUI();
+    applyModeUI();
+    if (uiState.tab === 'posture') renderPosture();
+    renderCloudBadges();
+  }
+
+  function renderMemberSelect() {
+    var sel = el('member-select');
+    if (!sel) return;
+    sel.innerHTML = '';
+    appState.members.forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = m.name;
+      if (m.id === appState.activeId) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+
+  function setText(id, text) {
+    var n = el(id);
+    if (n) n.textContent = text;
+  }
+  function setWidth(id, pct) {
+    var n = el(id);
+    if (!n) return;
+    n.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    n.classList.toggle('warn', pct >= 70);
+  }
+
+  function renderAll() {
+    renderMemberSelect();
+    renderTrainer();
+    renderPosture();
+    renderCloudBadges();
+    applyModeUI();
+    renderDeleteState();
+  }
+
+  // =========================================================================
+  // 6. 트레이너 화면 렌더
+  // =========================================================================
+  function avgSteps(m) {
+    var arr = (m.logs || []).map(function (l) { return logSteps(l); }).filter(function (v) { return v !== null && v > 0; });
+    if (!arr.length) return null;
+    var sum = arr.reduce(function (a, b) { return a + b; }, 0);
+    return Math.round(sum / arr.length);
+  }
+
+  function weightChange(m) {
+    var logs = sortedLogs(m).filter(function (l) { return num(l.weight) !== null; });
+    if (logs.length < 2) return null;
+    return round1(Number(logs[logs.length - 1].weight) - Number(logs[0].weight));
+  }
+
+  // =========================================================================
+  // 6-1. 체중 · 걸음 수 · 운동량 트래킹 차트 (내장 SVG, 외부 라이브러리 없음)
+  // =========================================================================
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var VOLUME_DEMO = [
+    { offset: -10, volume: 4200 },
+    { offset: -8, volume: 4650 },
+    { offset: -6, volume: 4400 },
+    { offset: -4, volume: 4950 },
+    { offset: -2, volume: 5100 }
+  ];
+
+  function svgNode(tag, attrs, text) {
+    var n = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+      }
+    }
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  // 운동일지 문자열에서 '무게(kg) × 횟수 × 세트'를 자동 파싱 (예: '고블릿 스쿼트 16kg 12x4' → 768)
+  function parseWorkoutVolume(text) {
+    var s = String(text || '');
+    var total = 0;
+    var re = /(\d+(?:\.\d+)?)\s*kg\s*(?:x\s*)?(\d+)\s*(?:reps?|회)?\s*[x×*]\s*(\d+)\s*(?:sets?|세트)?/gi;
+    var m;
+    while ((m = re.exec(s))) total += Number(m[1]) * Number(m[2]) * Number(m[3]);
+    if (!total) {
+      var w = s.match(/(\d+(?:\.\d+)?)\s*kg/i);
+      var rs = s.match(/(\d+)\s*(?:reps?|회)?\s*[x×*]\s*(\d+)/i);
+      if (w && rs) total = Number(w[1]) * Number(rs[1]) * Number(rs[2]);
+    }
+    return Math.round(total);
+  }
+
+  function workoutVolumeByDate(m) {
+    var out = {};
+    ['two', 'three'].forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (!w) return;
+        var v = parseWorkoutVolume(w.text);
+        var d = w.date || todayISO();
+        out[d] = (out[d] || 0) + v;
+      });
+    });
+    return out;
+  }
+
+  function splitVolumeToday(m) {
+    var today = todayISO();
+    var out = { two: 0, three: 0 };
+    ['two', 'three'].forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (!w) return;
+        if ((w.date || today) === today) out[k] += parseWorkoutVolume(w.text);
+      });
+    });
+    return out;
+  }
+
+  function last7Days() {
+    var out = [];
+    var today = todayISO();
+    for (var i = 6; i >= 0; i--) out.push(addDaysISO(today, -i));
+    return out;
+  }
+
+  function weightTrendData(m) {
+    var byDate = {};
+    (m.logs || []).forEach(function (l) { if (num(l.weight) !== null) byDate[l.date] = Number(l.weight); });
+    var dates = last7Days();
+    var pts = [];
+    dates.forEach(function (date, idx) {
+      if (byDate[date] !== undefined) pts.push({ date: date, weight: byDate[date], dayIndex: idx });
+    });
+    var ws = pts.map(function (p) { return p.weight; });
+    var avg = ws.length ? ws.reduce(function (a, b) { return a + b; }, 0) / ws.length : null;
+    var change = pts.length >= 2 ? round1(ws[ws.length - 1] - ws[0]) : null;
+    return { dates: dates, pts: pts, avg: avg, change: change };
+  }
+
+  function stepsTrendData(m) {
+    var byDate = {};
+    (m.logs || []).forEach(function (l) {
+      var s = logSteps(l);
+      if (s !== null && s > 0) byDate[l.date] = s;
+    });
+    var days = last7Days().map(function (date, idx) {
+      var d = parseISO(date);
+      return { date: date, steps: byDate[date] || 0, label: d ? WEEKDAY[d.getDay()] : '', isToday: idx === 6 };
+    });
+    var recorded = days.filter(function (x) { return x.steps > 0; });
+    var avg = recorded.length ? Math.round(recorded.reduce(function (a, b) { return a + b.steps; }, 0) / recorded.length) : null;
+    return { days: days, avg: avg };
+  }
+
+  function volumeTrendData(m) {
+    var today = todayISO();
+    var byDate = workoutVolumeByDate(m);
+    var pts = VOLUME_DEMO.map(function (d) {
+      return { date: addDaysISO(today, d.offset), volume: d.volume, demo: true, isToday: false };
+    });
+    Object.keys(byDate).forEach(function (date) {
+      var hit = null;
+      for (var i = 0; i < pts.length; i++) if (pts[i].date === date) hit = pts[i];
+      if (hit) { hit.volume = byDate[date]; hit.demo = false; hit.isToday = date === today; }
+      else pts.push({ date: date, volume: byDate[date], demo: false, isToday: date === today });
+    });
+    if (!pts.some(function (p) { return p.date === today; })) {
+      pts.push({ date: today, volume: 0, demo: false, isToday: true });
+    }
+    pts.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    if (pts.length > 7) pts = pts.slice(pts.length - 7);
+    var dv = VOLUME_DEMO.map(function (d) { return d.volume; });
+    var demoAvg = Math.round(dv.reduce(function (a, b) { return a + b; }, 0) / dv.length);
+    return { pts: pts, todayVolume: byDate[today] || 0, demoAvg: demoAvg };
+  }
+
+  function renderWeightTrend(m) {
+    var svg = el('t-weight-chart');
+    var stats = el('t-weight-stats');
+    if (!svg) return;
+    svg.innerHTML = '';
+    var data = weightTrendData(m);
+    var pts = data.pts;
+    if (stats) {
+      stats.textContent = pts.length ? ('평균 ' + data.avg.toFixed(1) + 'kg · 변화 ' + (data.change === null ? '—' : (data.change > 0 ? '+' : '') + data.change.toFixed(1) + 'kg')) : '최근 7일 기록 없음';
+    }
+    var xs = function (idx) { return 16 + idx * 48; };
+    [18, 50, 82].forEach(function (gy) {
+      svg.appendChild(svgNode('line', { x1: '10', y1: gy, x2: '310', y2: gy, stroke: 'currentColor', 'stroke-opacity': '0.12', 'stroke-width': '1' }));
+    });
+    data.dates.forEach(function (date, i) {
+      var d = parseISO(date);
+      var isToday = i === 6;
+      svg.appendChild(svgNode('text', {
+        x: xs(i).toFixed(1), y: '104', 'text-anchor': 'middle', 'font-size': '9.5',
+        'font-weight': isToday ? '800' : '600', fill: isToday ? '#16a34a' : 'currentColor'
+      }, d ? WEEKDAY[d.getDay()] : ''));
+    });
+    if (!pts.length) {
+      svg.appendChild(svgNode('text', { x: '160', y: '54', 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700', fill: 'currentColor' }, '최근 7일 체중 기록이 없어요'));
+      return;
+    }
+    var ws = pts.map(function (p) { return p.weight; });
+    var min = Math.min.apply(null, ws) - 0.4;
+    var max = Math.max.apply(null, ws) + 0.4;
+    var span = (max - min) || 1;
+    pts.forEach(function (p) {
+      p.x = xs(p.dayIndex);
+      p.y = 80 - ((p.weight - min) / span) * 58;
+    });
+    if (data.avg !== null) {
+      var ay = 80 - ((data.avg - min) / span) * 58;
+      svg.appendChild(svgNode('line', { x1: '12', y1: ay.toFixed(1), x2: '308', y2: ay.toFixed(1), stroke: '#16a34a', 'stroke-opacity': '0.4', 'stroke-width': '1', 'stroke-dasharray': '3 3' }));
+    }
+    var pathD = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' ');
+    if (pts.length > 1) {
+      var areaD = pathD + ' L' + pts[pts.length - 1].x.toFixed(1) + ' 82 L' + pts[0].x.toFixed(1) + ' 82 Z';
+      svg.appendChild(svgNode('path', { d: areaD, fill: 'currentColor', opacity: '0.10' }));
+    }
+    svg.appendChild(svgNode('path', { d: pathD, fill: 'none', stroke: '#16a34a', 'stroke-width': '2.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    pts.forEach(function (p, i) {
+      var last = i === pts.length - 1;
+      svg.appendChild(svgNode('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: last ? '4.5' : '3', fill: last ? '#16a34a' : '#667063' }));
+    });
+    var lp = pts[pts.length - 1];
+    svg.appendChild(svgNode('text', {
+      x: Math.min(292, Math.max(28, lp.x)).toFixed(1), y: Math.max(12, lp.y - 8).toFixed(1),
+      'text-anchor': 'middle', 'font-size': '10', 'font-weight': '800', fill: '#16a34a'
+    }, fmt1(lp.weight)));
+  }
+
+  function drawStepsChart(svg, data, opt) {
+    if (!svg) return;
+    svg.innerHTML = '';
+    var days = data.days;
+    var slot = 300 / 7;
+    var plotH = opt.base - opt.top;
+    var max = Math.max.apply(null, days.map(function (d) { return d.steps; }).concat([1]));
+    var hasAny = data.avg !== null;
+    days.forEach(function (d, i) {
+      var cx = 10 + slot * (i + 0.5);
+      var x = cx - opt.barW / 2;
+      if (hasAny) {
+        svg.appendChild(svgNode('rect', { x: x.toFixed(1), y: opt.top, width: opt.barW, height: plotH, rx: '5', fill: 'currentColor', 'fill-opacity': '0.08' }));
+        if (d.steps > 0) {
+          var h = Math.max(4, (d.steps / max) * plotH);
+          var y = opt.base - h;
+          svg.appendChild(svgNode('rect', {
+            x: x.toFixed(1), y: y.toFixed(1), width: opt.barW, height: h.toFixed(1), rx: '5',
+            fill: d.isToday ? '#16a34a' : '#4ade80', 'data-date': d.date, 'data-steps': String(d.steps)
+          }));
+          if (opt.showValues) {
+            svg.appendChild(svgNode('text', {
+              x: cx.toFixed(1), y: Math.max(opt.top - 3, y - 4).toFixed(1), 'text-anchor': 'middle',
+              'font-size': '8.5', 'font-weight': d.isToday ? '800' : '700', fill: d.isToday ? '#16a34a' : 'currentColor'
+            }, fmtInt(d.steps)));
+          }
+        }
+      }
+      svg.appendChild(svgNode('text', {
+        x: cx.toFixed(1), y: opt.labelY, 'text-anchor': 'middle', 'font-size': '9.5',
+        'font-weight': d.isToday ? '800' : '600', fill: d.isToday ? '#16a34a' : 'currentColor'
+      }, d.label));
+    });
+    if (!hasAny && opt.emptyText) {
+      svg.appendChild(svgNode('text', { x: '160', y: ((opt.top + opt.base) / 2 + 4).toFixed(1), 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700', fill: 'currentColor' }, opt.emptyText));
+    }
+  }
+
+  function renderStepsTrend(m) {
+    var svg = el('t-steps-chart');
+    var stats = el('t-steps-stats');
+    if (!svg) return;
+    var data = stepsTrendData(m);
+    if (stats) stats.textContent = data.avg === null ? '일평균 —' : ('일평균 ' + fmtInt(data.avg) + '보');
+    drawStepsChart(svg, data, { top: 18, base: 82, labelY: 103, barW: 24, showValues: true, emptyText: '최근 7일 걸음 수 기록이 없어요' });
+  }
+
+  function renderVolumeTrend(m) {
+    var svg = el('t-volume-chart');
+    if (!svg) return;
+    svg.innerHTML = '';
+    var data = volumeTrendData(m);
+    var pts = data.pts;
+    var sp = splitVolumeToday(m);
+    var stats = el('t-volume-stats');
+    var note = el('t-volume-note');
+    if (stats) stats.textContent = '오늘 ' + fmtInt(data.todayVolume) + 'kg · 최근 5회 평균 ' + fmtInt(data.demoAvg) + 'kg';
+    if (note) note.textContent = '오늘 분할별 2분할 ' + fmtInt(sp.two) + 'kg · 3분할 ' + fmtInt(sp.three) + 'kg · 무게(kg)×횟수×세트 자동 합산';
+    var n = pts.length;
+    var slot = 300 / Math.max(n, 1);
+    var barW = Math.min(26, slot * 0.56);
+    var top = 20, base = 82, plotH = base - top;
+    var max = Math.max.apply(null, pts.map(function (p) { return p.volume; }).concat([1]));
+    svg.appendChild(svgNode('line', { x1: '10', y1: base, x2: '310', y2: base, stroke: 'currentColor', 'stroke-opacity': '0.18', 'stroke-width': '1' }));
+    pts.forEach(function (p, i) {
+      p.cx = 10 + slot * (i + 0.5);
+      p.h = p.volume > 0 ? Math.max(3, (p.volume / max) * (plotH - 8)) : 0;
+      p.y = base - p.h;
+      var x = p.cx - barW / 2;
+      svg.appendChild(svgNode('rect', { x: x.toFixed(1), y: top, width: barW.toFixed(1), height: plotH, rx: '5', fill: 'currentColor', 'fill-opacity': '0.07' }));
+      if (p.h > 0) {
+        svg.appendChild(svgNode('rect', {
+          x: x.toFixed(1), y: p.y.toFixed(1), width: barW.toFixed(1), height: p.h.toFixed(1), rx: '5',
+          fill: p.isToday ? '#16a34a' : '#86efac', 'data-date': p.date, 'data-volume': String(p.volume), 'data-demo': p.demo ? '1' : '0'
+        }));
+        svg.appendChild(svgNode('text', {
+          x: p.cx.toFixed(1), y: Math.max(top - 4, p.y - 4).toFixed(1), 'text-anchor': 'middle',
+          'font-size': '8.5', 'font-weight': p.isToday ? '800' : '600', fill: p.isToday ? '#16a34a' : 'currentColor'
+        }, fmtInt(p.volume)));
+      }
+      svg.appendChild(svgNode('text', {
+        x: p.cx.toFixed(1), y: '103', 'text-anchor': 'middle', 'font-size': '9',
+        'font-weight': p.isToday ? '800' : '600', fill: p.isToday ? '#16a34a' : 'currentColor'
+      }, p.isToday ? '오늘' : p.date.slice(5).replace('-', '/')));
+    });
+    if (pts.length > 1) {
+      var lineD = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.cx.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' ');
+      svg.appendChild(svgNode('path', { d: lineD, fill: 'none', stroke: '#16a34a', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '0.8' }));
+      pts.forEach(function (p) {
+        svg.appendChild(svgNode('circle', { cx: p.cx.toFixed(1), cy: p.y.toFixed(1), r: p.isToday ? '3.5' : '2.5', fill: '#16a34a', 'fill-opacity': p.isToday ? '1' : '0.55' }));
+      });
+    }
+  }
+
+  function renderTrends(m) {
+    if (!m) return;
+    renderWeightTrend(m);
+    renderStepsTrend(m);
+    renderVolumeTrend(m);
+  }
+
+  function renderTrainer() {
+    var m = curMember();
+    if (!m) return;
+    setText('t-member-count', '회원 ' + appState.members.length + '명');
+    var pct = ptPct(m);
+    setText('t-pt-count', m.ptUsed + ' / ' + m.ptTotal + '회');
+    setText('t-pt-rem', '잔여 ' + Math.max(0, m.ptTotal - m.ptUsed) + '회');
+    setWidth('t-pt-bar', pct);
+    var badge = el('t-pt-badge');
+    if (badge) {
+      badge.textContent = pct + '% 진행';
+      badge.classList.toggle('warn', pct >= 70);
+    }
+
+    // 재등록 요약 카드 (진행률 70% 이상)
+    var card = el('t-renewal-card');
+    if (card) card.hidden = pct < 70;
+    if (pct >= 70) {
+      setText('t-renewal-badge', '진행률 ' + pct + '% · 상담 타이밍');
+      setText('t-rs-remain', Math.max(0, m.ptTotal - m.ptUsed) + '회');
+      var wc = weightChange(m);
+      var wEl = el('t-rs-weight');
+      if (wEl) {
+        wEl.textContent = wc === null ? '—' : (wc > 0 ? '+' : '') + wc.toFixed(1) + 'kg';
+        wEl.className = wc === null ? '' : (wc < 0 ? 'accent' : 'warn');
+      }
+      var st = avgSteps(m);
+      setText('t-rs-steps', st === null ? '—' : fmtInt(st) + '보');
+      var iEl = el('t-rs-intent');
+      if (iEl) {
+        iEl.textContent = m.renewalIntent ? intentLabel(m.renewalIntent) : '미정';
+        iEl.className = m.renewalIntent === 'will_renew' ? 'accent' : (m.renewalIntent ? 'warn' : '');
+      }
+      var msg = el('t-renewal-msg');
+      if (msg) msg.textContent = buildRenewalMessage(m);
+    }
+
+    // 매크로
+    setInputValue('t-kcal', m.kcal);
+    setInputValue('t-carb', m.carb);
+    setInputValue('t-pro', m.pro);
+    setInputValue('t-fat', m.fat);
+    setText('t-macro-state', fmtInt(m.kcal) + 'kcal 목표');
+
+    // 운동일지
+    var b2 = el('t-split-2'), b3 = el('t-split-3');
+    if (b2) b2.classList.toggle('selected', m.splitMode === '2');
+    if (b3) b3.classList.toggle('selected', m.splitMode === '3');
+    renderWorkouts();
+    renderTrends(m);
+
+    // 리포트
+    var rep = el('t-report');
+    if (rep) rep.textContent = buildReport(m);
+  }
+
+  function setInputValue(id, v) {
+    var n = el(id);
+    if (!n) return;
+    if (document.activeElement === n) return;
+    n.value = v === null || v === undefined ? '' : String(v);
+  }
+
+  function renderWorkouts() {
+    var m = curMember();
+    var box = el('t-workout-list');
+    if (!m || !box) return;
+    var list = (m.workouts[m.splitMode === '2' ? 'two' : 'three'] || []);
+    box.innerHTML = '';
+    if (!list.length) {
+      var e = document.createElement('div');
+      e.className = 'workout-empty';
+      e.textContent = m.splitMode + '분할 일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
+      box.appendChild(e);
+      return;
+    }
+    list.forEach(function (w) {
+      var row = document.createElement('div');
+      row.className = 'workout-item';
+      row.setAttribute('data-workout-id', w.id);
+      var sp = document.createElement('span');
+      sp.textContent = w.text;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'icon-btn';
+      btn.textContent = '✕';
+      btn.setAttribute('data-del-workout', w.id);
+      row.appendChild(sp);
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+
+  function addWorkout(text) {
+    var m = curMember();
+    if (!m) return false;
+    var txt = String(text || '').trim();
+    if (!txt) return false;
+    var key = m.splitMode === '2' ? 'two' : 'three';
+    m.workouts[key].push({ id: 'w_' + newToken().slice(0, 8), text: txt, date: todayISO() });
+    saveState();
+    renderWorkouts();
+    renderTrainer();
+    return true;
+  }
+
+  function deleteWorkout(id) {
+    var m = curMember();
+    if (!m) return false;
+    ['two', 'three'].forEach(function (k) {
+      m.workouts[k] = (m.workouts[k] || []).filter(function (w) { return w.id !== id; });
+    });
+    saveState();
+    renderWorkouts();
+    renderTrainer();
+    return true;
+  }
+
+  function buildRenewalMessage(m) {
+    var remain = Math.max(0, m.ptTotal - m.ptUsed);
+    var wc = weightChange(m);
+    var st = avgSteps(m);
+    var intent = m.renewalIntent ? intentLabel(m.renewalIntent) : '미정';
+    var lines = [
+      '[MCT GYM 신촌 · ' + m.name + ']',
+      'PT ' + m.ptUsed + '/' + m.ptTotal + '회 진행했어요 (잔여 ' + remain + '회).',
+      wc === null ? '체중 변화: 기록이 더 쌓이면 알려드릴게요.' : ('체중 변화: ' + (wc > 0 ? '+' : '') + wc.toFixed(1) + 'kg'),
+      st === null ? '평균 걸음수: 아직 기록 전' : ('평균 걸음수: ' + fmtInt(st) + '보'),
+      '남은 ' + remain + '회는 ' + (remain > 0 ? '체형 유지와 습관 고정에 쓰면 좋아요.' : '마무리 정리 기간으로 쓰면 좋아요.'),
+      '재등록 상담 가능한 시간 알려주시면 맞춰둘게요 :)'
+    ];
+    return lines.join('\n');
+  }
+
+  function buildReport(m) {
+    var logs = sortedLogs(m).filter(function (l) { return num(l.weight) !== null; });
+    var last = logs.length ? logs[logs.length - 1] : null;
+    var first = logs.length ? logs[0] : null;
+    var total = (first && last) ? round1(Number(last.weight) - Number(first.weight)) : null;
+    var st = avgSteps(m);
+    var pct = ptPct(m);
+    var lines = [
+      '📋 [' + m.name + '] 주간 체중 · 식단 코칭 리포트',
+      '━━━━━━━━━━━━━━',
+      '▪ 체중: ' + (last ? fmt1(last.weight) + 'kg (' + last.date.slice(5) + ')' : '미기록') +
+        (total === null ? '' : ' · 기간 ' + (total > 0 ? '+' : '') + total.toFixed(1) + 'kg'),
+      '▪ 수면/컨디션/NEAT: ' + ((last && last.sleep) || '-') + ' / ' + ((last && last.cond) || '-') + ' / ' + ((last && last.neat) || '-'),
+      '▪ 평균 걸음수: ' + (st === null ? '미기록' : fmtInt(st) + '보'),
+      '▪ 목표: ' + fmtInt(m.kcal) + 'kcal (탄 ' + m.carb + 'g · 단 ' + m.pro + 'g · 지 ' + m.fat + 'g)',
+      '▪ PT: ' + m.ptUsed + '/' + m.ptTotal + '회 (' + pct + '% · 잔여 ' + Math.max(0, m.ptTotal - m.ptUsed) + '회)' +
+        ' · 재등록 의사: ' + (m.renewalIntent ? intentLabel(m.renewalIntent) : '미정'),
+      '▪ 메모: ' + ((last && last.memo) || '특이사항 없음'),
+      '━━━━━━━━━━━━━━',
+      '💬 ' + (m.coachNote || '이번 주도 목표 열량과 걸음수 꾸준히 지켜 주세요!')
+    ];
+    return lines.join('\n');
+  }
+
+  function addMember(name) {
+    var nm = String(name || '').trim();
+    if (!nm) {
+      showToast('회원 이름을 입력해 주세요.');
+      return null;
+    }
+    var m = createMember(nm);
+    appState.members.push(m);
+    appState.activeId = m.id;
+    saveState();
+    renderAll();
+    showToast(nm + ' 회원을 추가했어요 (ID ' + m.id.slice(0, 8) + '…)');
+    return m;
+  }
+
+  function adjustPt(delta) {
+    var m = curMember();
+    if (!m) return;
+    m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed + delta));
+    saveState();
+    renderTrainer();
+  }
+
+  function saveMacros() {
+    var m = curMember();
+    if (!m) return;
+    m.kcal = num(el('t-kcal') && el('t-kcal').value) || m.kcal;
+    m.carb = num(el('t-carb') && el('t-carb').value) || m.carb;
+    m.pro = num(el('t-pro') && el('t-pro').value) || m.pro;
+    m.fat = num(el('t-fat') && el('t-fat').value) || m.fat;
+    saveState();
+    renderTrainer();
+    showToast('목표 매크로를 저장했어요 · ' + fmtInt(m.kcal) + 'kcal');
+  }
+
+  // =========================================================================
+  // 7. 체형평가 6컷
+  // =========================================================================
+  var pendingSlot = null;
+
+  function renderPosture() {
+    var m = curMember();
+    var grid = el('p-grid');
+    if (!m || !grid) return;
+    grid.innerHTML = '';
+    SLOTS.forEach(function (slot) {
+      var cell = document.createElement('div');
+      cell.className = 'photo-slot';
+      cell.setAttribute('data-slot', slot.id);
+      cell.setAttribute('data-group', slot.group);
+      var src = resolvePhoto(m.posture[slot.id]);
+      if (src) {
+        var img = document.createElement('img');
+        img.src = src;
+        img.alt = slot.label;
+        cell.appendChild(img);
+      } else {
+        var empty = document.createElement('div');
+        empty.className = 'empty-label';
+        empty.textContent = '+ ' + slot.label + ' 사진';
+        cell.appendChild(empty);
+      }
+      if (uiState.blur && src) {
+        var blur = document.createElement('div');
+        blur.className = 'face-blur-mask';
+        blur.setAttribute('data-face-blur', '1');
+        cell.appendChild(blur);
+      }
+      if (uiState.gridOn) {
+        var ov = document.createElement('div');
+        ov.className = 'grid-overlay';
+        ov.setAttribute('data-grid', '1');
+        cell.appendChild(ov);
+      }
+      var cap = document.createElement('div');
+      cap.className = 'slot-cap';
+      cap.textContent = slot.label;
+      cell.appendChild(cap);
+      if (src) {
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'slot-del';
+        del.textContent = '✕';
+        del.setAttribute('data-del-slot', slot.id);
+        cell.appendChild(del);
+      }
+      grid.appendChild(cell);
+    });
+    var gt = el('p-grid-toggle');
+    if (gt) {
+      gt.textContent = uiState.gridOn ? '그리드 + 세로·가로선 ON' : '그리드 OFF';
+      gt.classList.toggle('selected', uiState.gridOn);
+    }
+    var bt = el('p-blur-toggle');
+    if (bt) {
+      bt.textContent = uiState.blur ? '얼굴 블러 ON' : '얼굴 블러 OFF';
+      bt.classList.toggle('selected', uiState.blur);
+    }
+    var slider = el('p-plumb');
+    if (slider && document.activeElement !== slider) slider.value = String(uiState.plumbX);
+    setText('p-plumb-label', Math.round(uiState.plumbX) + '%');
+    applyPlumb(uiState.plumbX);
+    document.documentElement.style.setProperty('--plumb-x', uiState.plumbX + '%');
+    var level = el('p-level');
+    if (level && document.activeElement !== level) level.value = String(uiState.levelY);
+    applyLevel(uiState.levelY);
+    applyCols(uiState.cols);
+    renderStorageBadge();
+  }
+
+  function applyPlumb(v) {
+    var n = Math.max(0, Math.min(100, Number(v) || 0));
+    uiState.plumbX = n;
+    document.documentElement.style.setProperty('--plumb-x', n + '%');
+    setText('p-plumb-label', Math.round(n) + '%');
+  }
+
+  // 가로 수평선(Level Y) · 어깨/골반 수평 확인용
+  function applyLevel(v) {
+    var n = Math.max(0, Math.min(100, Number(v) || 0));
+    uiState.levelY = n;
+    document.documentElement.style.setProperty('--level-y', n + '%');
+    setText('p-level-label', Math.round(n) + '%');
+  }
+
+  // 보기 방식 · 세로 크게(1열, 기본) / 3열 한눈에
+  function applyCols(v) {
+    uiState.cols = String(v) === '3' ? '3' : '1';
+    var grid = el('p-grid');
+    if (grid) grid.classList.toggle('cols-3', uiState.cols === '3');
+    var c1 = el('p-cols-1'), c3 = el('p-cols-3');
+    if (c1) c1.classList.toggle('selected', uiState.cols !== '3');
+    if (c3) c3.classList.toggle('selected', uiState.cols === '3');
+    return uiState.cols;
+  }
+
+  function compressImageFile(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var original = e.target && e.target.result;
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var max = 960;
+          var longest = Math.max(img.width, img.height);
+          var scale = longest > max ? max / longest : 1;
+          var cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(img.width * scale));
+          cv.height = Math.max(1, Math.round(img.height * scale));
+          var ctx = cv.getContext('2d');
+          if (!ctx) { cb(original, 0); return; }
+          ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          var out = cv.toDataURL('image/jpeg', 0.72);
+          cb(out, Math.round((out.length * 0.75) / 1024));
+        } catch (err) {
+          cb(original, 0);
+        }
+      };
+      img.onerror = function () { cb(original, 0); };
+      img.src = original;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function setPhoto(slotId, dataUrl) {
+    var m = curMember();
+    if (!m || !slotId) return Promise.resolve(false);
+    var key = photoKey(m.id, slotId);
+    return PhotoDB.set(key, dataUrl).then(function () {
+      m.posture[slotId] = 'idb:' + key;
+      saveState();
+      renderPosture();
+      return true;
+    });
+  }
+
+  function deletePhoto(slotId) {
+    var m = curMember();
+    if (!m || !slotId) return Promise.resolve(false);
+    var key = photoKey(m.id, slotId);
+    return PhotoDB.del(key).then(function () {
+      m.posture[slotId] = '';
+      saveState();
+      renderPosture();
+      return true;
+    });
+  }
+
+  function computeExportLayout() {
+    var cols = 3, rows = 2, cardW = 300, cardH = 400, gap = 18, pad = 30, header = 96, footer = 64;
+    var width = pad * 2 + cols * cardW + (cols - 1) * gap;
+    var height = header + rows * cardH + (rows - 1) * gap + footer;
+    var cells = SLOTS.map(function (slot, i) {
+      var c = i % cols, r = Math.floor(i / cols);
+      return { slot: slot, x: pad + c * (cardW + gap), y: header + r * (cardH + gap), w: cardW, h: cardH };
+    });
+    return { width: width, height: height, cells: cells, cardW: cardW, cardH: cardH, pad: pad, header: header, footer: footer, gap: gap };
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve) {
+      if (!src) return resolve(null);
+      try {
+        var img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { resolve(null); };
+        img.src = src;
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function pixelate(ctx, x, y, w, h, block) {
+    try {
+      var tmp = document.createElement('canvas');
+      var sw = Math.max(4, Math.floor(w / block));
+      var sh = Math.max(4, Math.floor(h / block));
+      tmp.width = sw;
+      tmp.height = sh;
+      var tctx = tmp.getContext('2d');
+      if (!tctx) return;
+      tctx.drawImage(ctx.canvas, x, y, w, h, 0, 0, sw, sh);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(tmp, 0, 0, sw, sh, x, y, w, h);
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function exportComparisonPng() {
+    var m = curMember();
+    if (!m) return Promise.resolve({ ok: false, reason: 'no-member' });
+    var sources = SLOTS.map(function (s) { return resolvePhoto(m.posture[s.id]); });
+    if (!sources.some(function (s) { return !!s; })) {
+      showToast('내보낼 사진이 없어요. 6칸 중 한 칸에 사진을 먼저 올려 주세요.');
+      return Promise.resolve({ ok: false, reason: 'empty' });
+    }
+    var layout = computeExportLayout();
+    var canvas = document.createElement('canvas');
+    canvas.width = layout.width;
+    canvas.height = layout.height;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) {
+      showToast('이 화면에서는 이미지 내보내기를 지원하지 않아요.');
+      return Promise.resolve({ ok: false, reason: 'no-canvas' });
+    }
+    ctx.fillStyle = '#101310';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    var title = uiState.blur ? '체형평가 리포트 (비식별)' : (m.name + ' 체형평가 리포트');
+    ctx.fillStyle = '#22c55e';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText(title, layout.pad, 42);
+    ctx.fillStyle = '#9aa596';
+    ctx.font = '600 15px sans-serif';
+    ctx.fillText('정적 · OHSA 6컷 · ' + todayISO() + (uiState.blur ? ' · 얼굴 모자이크' : ''), layout.pad, 70);
+
+    return Promise.all(sources.map(loadImage)).then(function (imgs) {
+      layout.cells.forEach(function (cell, idx) {
+        ctx.fillStyle = '#222822';
+        ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
+        var img = imgs[idx];
+        if (img) {
+          var imgRatio = img.width / img.height;
+          var boxRatio = cell.w / cell.h;
+          var sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (imgRatio > boxRatio) { sw = img.height * boxRatio; sx = (img.width - sw) / 2; }
+          else { sh = img.width / boxRatio; sy = (img.height - sh) / 2; }
+          ctx.drawImage(img, sx, sy, sw, sh, cell.x, cell.y, cell.w, cell.h);
+          if (uiState.blur) {
+            pixelate(ctx, Math.round(cell.x + cell.w * 0.24), Math.round(cell.y + cell.h * 0.02),
+              Math.round(cell.w * 0.52), Math.round(cell.h * 0.22), 10);
+          }
+        } else {
+          ctx.fillStyle = '#667063';
+          ctx.font = 'bold 15px sans-serif';
+          ctx.fillText('사진 미등록', cell.x + cell.w / 2 - 42, cell.y + cell.h / 2);
+        }
+        if (uiState.gridOn) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(34, 197, 94, 0.42)';
+          ctx.lineWidth = 1;
+          for (var gx = 1; gx < 3; gx++) {
+            var xx = cell.x + (cell.w / 3) * gx;
+            ctx.beginPath(); ctx.moveTo(xx, cell.y); ctx.lineTo(xx, cell.y + cell.h); ctx.stroke();
+          }
+          for (var gy = 1; gy < 4; gy++) {
+            var yy = cell.y + (cell.h / 4) * gy;
+            ctx.beginPath(); ctx.moveTo(cell.x, yy); ctx.lineTo(cell.x + cell.w, yy); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+          ctx.lineWidth = 2;
+          var px = cell.x + (cell.w * uiState.plumbX) / 100;
+          ctx.beginPath(); ctx.moveTo(px, cell.y); ctx.lineTo(px, cell.y + cell.h); ctx.stroke();
+          ctx.strokeStyle = 'rgba(37, 99, 235, 0.85)';
+          ctx.lineWidth = 2;
+          var ly = cell.y + (cell.h * uiState.levelY) / 100;
+          ctx.beginPath(); ctx.moveTo(cell.x, ly); ctx.lineTo(cell.x + cell.w, ly); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = 'rgba(16, 19, 16, 0.78)';
+        ctx.fillRect(cell.x, cell.y + cell.h - 30, cell.w, 30);
+        ctx.fillStyle = '#f6f7f5';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(cell.slot.label, cell.x + 10, cell.y + cell.h - 10);
+      });
+      ctx.fillStyle = '#9aa596';
+      ctx.font = '500 13px sans-serif';
+      ctx.fillText('MCT GYM 신촌 · 체형평가 6컷 (정적 / OHSA)', layout.pad, layout.height - 26);
+
+      var dataUrl;
+      try { dataUrl = canvas.toDataURL('image/png'); } catch (e) { dataUrl = ''; }
+      if (!dataUrl) {
+        showToast('이미지 변환에 실패했어요.');
+        return { ok: false, reason: 'toDataURL' };
+      }
+      var name = '체형평가_' + (uiState.blur ? '비식별_' : '') + todayISO() + '.png';
+      try {
+        var a = document.createElement('a');
+        a.download = name;
+        a.href = dataUrl;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (e) {}
+      showToast('비교 PNG를 저장했어요 · ' + name);
+      return { ok: true, name: name, width: layout.width, height: layout.height };
+    });
+  }
+
+  // =========================================================================
+  // 8. 백업 / 복원
+  // =========================================================================
+  function buildBackupPayload() {
+    return PhotoDB.all().then(function (all) {
+      var data = JSON.parse(JSON.stringify(appState));
+      data.backupVersion = 1;
+      data.exportedAt = new Date().toISOString();
+      (data.members || []).forEach(function (m) {
+        SLOTS.forEach(function (s) {
+          var ref = m.posture && m.posture[s.id];
+          if (ref && String(ref).indexOf('idb:') === 0) {
+            var key = String(ref).slice(4);
+            m.posture[s.id] = (all && all[key]) || photoCache.get(key) || '';
+          }
+        });
+      });
+      return data;
+    });
+  }
+
+  function downloadBackup() {
+    return buildBackupPayload().then(function (data) {
+      var json = JSON.stringify(data, null, 2);
+      var ok = false;
+      try {
+        var blob = new Blob([json], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'MCT_백업_' + todayISO() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+        ok = true;
+      } catch (e) { ok = false; }
+      showToast(ok ? '백업 파일을 저장했어요 (사진 포함)' : '백업 생성은 됐지만 다운로드가 막혔어요.');
+      return { ok: ok, data: data, json: json };
+    });
+  }
+
+  function prepareRestoreText(text) {
+    var data = null;
+    try { data = JSON.parse(text); } catch (e) { data = null; }
+    if (!data || !Array.isArray(data.members) || !data.members.length) {
+      showToast('백업 파일 형식이 아니에요.');
+      return null;
+    }
+    pendingRestore = data;
+    var sum = el('restore-summary');
+    if (sum) {
+      sum.textContent = '회원 ' + data.members.length + '명 · ' + (data.exportedAt ? String(data.exportedAt).slice(0, 10) : '날짜 없음') + ' 백업';
+      sum.className = 'cloud-status ok';
+    }
+    var modal = el('restore-modal');
+    if (modal) modal.hidden = false;
+    return data;
+  }
+
+  function applyRestore() {
+    if (!pendingRestore) return false;
+    var members = pendingRestore.members.map(normalizeMember);
+    appState = { version: 1, activeId: members[0].id, members: members, deletedIds: [] }; // 백업 복원은 삭제 기록을 지우고 백업 내용 그대로 되살린다
+    pendingRestore = null;
+    saveState();
+    renderAll();
+    var modal = el('restore-modal');
+    if (modal) modal.hidden = true;
+    showToast('백업으로 복원했어요 · 회원 ' + members.length + '명');
+    return true;
+  }
+
+  // =========================================================================
+  // 9. 이벤트 바인딩 · 초기화
+  // =========================================================================
+  function on(id, evt, fn) {
+    var n = el(id);
+    if (n) n.addEventListener(evt, fn);
+  }
+
+  // 회원 삭제: 최소 1명은 남기고, 기록·사진(IndexedDB)까지 함께 정리한다
+  var MEMBER_DELETE_A = '';
+  var MEMBER_DELETE_B = ' 회원과 이 회원의 기록·사진을 삭제할까요?';
+  var MEMBER_DELETE_TITLE_A = '현재 선택한 회원(';
+  var MEMBER_DELETE_TITLE_B = ')과 기록·사진을 삭제합니다';
+
+  function deletedIds() {
+    if (!appState) return [];
+    if (!Array.isArray(appState.deletedIds)) appState.deletedIds = [];
+    return appState.deletedIds;
+  }
+  function isDeletedId(id) { return !!id && deletedIds().indexOf(String(id)) >= 0; }
+
+  // 삭제 버튼 상태: 회원이 1명뿐이면 흐리게 표시하고 안내 문구를 단다
+  function renderDeleteState() {
+    var btn = el('t-delete-member');
+    if (!btn) return;
+    var many = !!appState && appState.members.length > 1;
+    var m = curMember();
+    btn.classList.toggle('is-off', !many);
+    btn.title = many ? (m ? (MEMBER_DELETE_TITLE_A + m.name + MEMBER_DELETE_TITLE_B) : '') : '최소 1명의 회원은 남아 있어야 해요. 새 회원을 먼저 추가해 주세요.';
+  }
+
+  // 삭제 확인 모달 열기 (마지막 1명은 막고 토스트 안내)
+  function openDeleteMemberModal(memberId) {
+    var m = memberId ? findMember(memberId) : curMember();
+    if (!m) return false;
+    if (appState.members.length <= 1) {
+      showToast('최소 1명의 회원은 남아 있어야 해요. 새 회원을 먼저 추가해 주세요.');
+      return false;
+    }
+    pendingDeleteId = m.id;
+    var box = el('delete-member-summary');
+    if (box) box.textContent = MEMBER_DELETE_A + m.name + MEMBER_DELETE_B;
+    var modal = el('delete-member-modal');
+    if (modal) modal.hidden = false;
+    return true;
+  }
+
+  function closeDeleteMemberModal() {
+    pendingDeleteId = '';
+    var modal = el('delete-member-modal');
+    if (modal) modal.hidden = true;
+  }
+
+  // 삭제 실행: 회원 제거 + 체형 사진 6컷 정리 + 남은 첫 회원으로 전환 + 저장/갱신
+  function deleteMember(memberId) {
+    var m = findMember(memberId || pendingDeleteId || appState.activeId);
+    if (!m) return false;
+    if (appState.members.length <= 1) {
+      showToast('최소 1명의 회원은 남아 있어야 해요. 새 회원을 먼저 추가해 주세요.');
+      return false;
+    }
+    SLOTS.forEach(function (s) {
+      var key = photoKey(m.id, s.id);
+      var ref = m.posture ? String(m.posture[s.id] || '') : '';
+      PhotoDB.del(key);
+      photoCache.delete(key);
+      if (ref.indexOf('idb:') === 0 && ref.slice(4) !== key) {
+        PhotoDB.del(ref.slice(4));
+        photoCache.delete(ref.slice(4));
+      }
+    });
+    appState.members = appState.members.filter(function (x) { return x.id !== m.id; });
+    var gone = deletedIds();
+    if (gone.indexOf(m.id) < 0) gone.push(m.id);
+    appState.activeId = appState.members[0].id;
+    saveState();
+    closeDeleteMemberModal();
+    renderAll();
+    showToast(m.name + ' 회원을 삭제했어요.');
+    return true;
+  }
+
+  function bindEvents() {
+    on('tab-trainer', 'click', function () { switchTab('trainer'); });
+    on('tab-posture', 'click', function () { switchTab('posture'); });
+
+    on('member-select', 'change', function (e) {
+      appState.activeId = e.target.value;
+      saveState();
+      renderAll();
+      renderCloudBadges();
+    });
+
+    // 트레이너
+    on('t-add-member', 'click', function () {
+      var inp = el('t-new-name');
+      var m = addMember(inp ? inp.value : '');
+      if (m && inp) inp.value = '';
+    });
+    on('t-new-name', 'keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); var btn = el('t-add-member'); if (btn) btn.click(); }
+    });
+    on('t-copy-link', 'click', function () { copyCheckinLink(); });
+    on('t-delete-member', 'click', function () { openDeleteMemberModal(appState ? appState.activeId : ''); });
+    on('delete-member-cancel', 'click', closeDeleteMemberModal);
+    on('delete-member-close', 'click', closeDeleteMemberModal);
+    on('delete-member-confirm', 'click', function () { deleteMember(pendingDeleteId); });
+    on('t-pt-minus', 'click', function () { adjustPt(-1); });
+    on('t-pt-plus', 'click', function () { adjustPt(1); });
+    on('t-macro-save', 'click', saveMacros);
+    on('t-split-2', 'click', function () {
+      var m = curMember(); if (!m) return;
+      m.splitMode = '2'; saveState(); renderTrainer();
+    });
+    on('t-split-3', 'click', function () {
+      var m = curMember(); if (!m) return;
+      m.splitMode = '3'; saveState(); renderTrainer();
+    });
+    on('t-workout-add', 'click', function () {
+      var inp = el('t-workout-input');
+      if (addWorkout(inp ? inp.value : '') && inp) inp.value = '';
+    });
+    on('t-workout-input', 'keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); var btn = el('t-workout-add'); if (btn) btn.click(); }
+    });
+    var wl = el('t-workout-list');
+    if (wl) {
+      wl.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-del-workout]') : null;
+        if (!btn) return;
+        deleteWorkout(btn.getAttribute('data-del-workout'));
+      });
+    }
+    on('t-report-copy', 'click', function () {
+      var m = curMember();
+      if (!m) return;
+      copyText(buildReport(m)).then(function (ok) { showToast(ok ? '리포트를 복사했어요' : '복사 실패 · 박스를 길게 눌러 복사해 주세요'); });
+    });
+    on('t-renewal-copy', 'click', function () {
+      var m = curMember();
+      if (!m) return;
+      copyText(buildRenewalMessage(m)).then(function (ok) { showToast(ok ? '카톡 안내 문구를 복사했어요' : '복사 실패 · 박스를 길게 눌러 주세요'); });
+    });
+    on('t-backup', 'click', function () { downloadBackup(); });
+    on('t-restore', 'click', function () {
+      var f = el('t-restore-file');
+      if (f) f.click();
+    });
+    on('t-restore-file', 'change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        prepareRestoreText(String(ev.target.result || ''));
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+    on('restore-apply', 'click', function () { applyRestore(); });
+    on('restore-close', 'click', function () {
+      pendingRestore = null;
+      var modal = el('restore-modal');
+      if (modal) modal.hidden = true;
+    });
+
+    // 클라우드 모달
+    function openCloudModal() {
+      var cfg = loadCloudConfig();
+      var u = el('cloud-url'), k = el('cloud-key');
+      if (u) u.value = cfg.url || '';
+      if (k) k.value = cfg.key || '';
+      var st = el('cloud-modal-status');
+      if (st) {
+        delete st.dataset.touched;
+        st.textContent = cloudOn() ? ('연결됨 · ' + cfg.url) : '아직 설정되지 않았습니다 (로컬 모드)';
+        st.className = 'cloud-status' + (cloudOn() ? ' ok' : '');
+      }
+      var modal = el('cloud-modal');
+      if (modal) modal.hidden = false;
+    }
+    on('cloud-dot', 'click', openCloudModal);
+    on('t-cloud', 'click', openCloudModal);
+    on('cloud-close', 'click', function () { var modal = el('cloud-modal'); if (modal) modal.hidden = true; });
+    on('cloud-test', 'click', function () { testCloudConnection(); });
+    on('cloud-save', 'click', function () {
+      var u = el('cloud-url'), k = el('cloud-key');
+      var url = u ? u.value : '', key = k ? k.value : '';
+      if (!normalizeCloudUrl(url) || !String(key || '').trim()) {
+        showToast('Project URL 과 anon key 를 모두 입력해 주세요.');
+        return;
+      }
+      saveCloudConfig(url, key, true);
+      var st = el('cloud-modal-status');
+      if (st) { st.dataset.touched = '1'; st.textContent = '저장됨 · ' + normalizeCloudUrl(url); st.className = 'cloud-status ok'; }
+      showToast('클라우드 설정을 저장했어요.');
+      testCloudConnection();
+    });
+    on('cloud-pull', 'click', function () { pullCloudNow(false); });
+    on('cloud-clear', 'click', function () {
+      clearCloudConfig();
+      var u = el('cloud-url'), k = el('cloud-key');
+      if (u) u.value = '';
+      if (k) k.value = '';
+      setCloudModalStatus('클라우드 동기화를 해제했어요 (로컬 모드).', 'warn');
+      showToast('클라우드 동기화를 해제했어요.');
+    });
+
+    // 체형평가
+    on('p-grid-toggle', 'click', function () {
+      uiState.gridOn = !uiState.gridOn;
+      saveUI();
+      renderPosture();
+    });
+    on('p-blur-toggle', 'click', function () {
+      uiState.blur = !uiState.blur;
+      saveUI();
+      renderPosture();
+    });
+    on('p-plumb', 'input', function (e) {
+      applyPlumb(e.target.value);
+      saveUI();
+    });
+    on('p-level', 'input', function (e) {
+      applyLevel(e.target.value);
+      saveUI();
+    });
+    on('p-cols-1', 'click', function () {
+      applyCols('1');
+      saveUI();
+    });
+    on('p-cols-3', 'click', function () {
+      applyCols('3');
+      saveUI();
+    });
+    on('p-export', 'click', function () { exportComparisonPng(); });
+    on('p-file', 'change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      var slot = pendingSlot;
+      pendingSlot = null;
+      e.target.value = '';
+      if (!file || !slot) return;
+      compressImageFile(file, function (dataUrl, kb) {
+        setPhoto(slot, dataUrl).then(function () {
+          showToast(kb ? ('사진을 저장했어요 · ' + kb + 'KB') : '사진을 저장했어요');
+        });
+      });
+    });
+    var grid = el('p-grid');
+    if (grid) {
+      grid.addEventListener('click', function (e) {
+        var del = e.target.closest ? e.target.closest('[data-del-slot]') : null;
+        if (del) {
+          deletePhoto(del.getAttribute('data-del-slot')).then(function () { showToast('사진을 지웠어요'); });
+          return;
+        }
+        var cell = e.target.closest ? e.target.closest('[data-slot]') : null;
+        if (!cell) return;
+        pendingSlot = cell.getAttribute('data-slot');
+        var f = el('p-file');
+        if (f) f.click();
+      });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && cloudOn()) pullCloudNow(true);
+    });
+  }
+
+  function init() {
+    loadCloudConfig();
+    loadUI();
+    appState = loadState();
+    if (!appState.members.length) appState.members.push(createMember('회원'));
+    saveState();
+    bindEvents();
+    renderAll();
+    preloadPhotos();
+    if (cloudOn()) setTimeout(function () { pullCloudNow(true); }, 700);
+  }
+
+  // 테스트 · 외부 핸들용 공개 API
+  window.MCT = {
+    getState: function () { return appState; },
+    getMember: function () { return curMember(); },
+    getUI: function () { return uiState; },
+    addMember: addMember,
+    deleteMember: deleteMember,
+    openDeleteMember: openDeleteMemberModal,
+    buildCheckinLink: buildCheckinLink,
+    copyCheckinLink: copyCheckinLink,
+    checkinPageUrl: checkinPageUrl,
+    buildRenewalMessage: buildRenewalMessage,
+    buildReport: buildReport,
+    buildBackupPayload: buildBackupPayload,
+    prepareRestoreText: prepareRestoreText,
+    applyRestore: applyRestore,
+    setPhoto: setPhoto,
+    deletePhoto: deletePhoto,
+    computeExportLayout: computeExportLayout,
+    exportComparisonPng: exportComparisonPng,
+    normalizeIntent: normalizeIntent,
+    normalizeCond: normalizeCond,
+    adjustPt: adjustPt,
+    saveMacros: saveMacros,
+    addWorkout: addWorkout,
+    deleteWorkout: deleteWorkout,
+    parseWorkoutVolume: parseWorkoutVolume,
+    render: renderAll,
+    switchTab: switchTab,
+    setPlumb: applyPlumb,
+    setLevel: applyLevel,
+    setPostureCols: applyCols,
+    exportPosturePNG: exportComparisonPng,
+    cloud: {
+      config: function () { return cloudCfg; },
+      save: saveCloudConfig,
+      clear: clearCloudConfig,
+      on: cloudOn,
+      test: testCloudConnection,
+      pull: pullCloudNow,
+      pullRows: cloudPullCheckins,
+      merge: mergeCloudRows,
+      tokenHeader: tokenHeaderFor
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

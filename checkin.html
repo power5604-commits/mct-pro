@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101310" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MCT PRO · 오늘 10초 체크인</title>
+<style>
+  :root {
+    --bg: #f6f7f5;
+    --surface: #ffffff;
+    --surface-2: #eef1ec;
+    --ink: #171a16;
+    --muted: #667063;
+    --line: #dfe4dc;
+    --accent: #16a34a;
+    --accent-soft: #dcfce7;
+    --accent-ink: #14532d;
+    --warn: #ea580c;
+    --warn-soft: #ffedd5;
+    --warn-ink: #9a3412;
+    --danger: #dc2626;
+    --shadow: 0 2px 10px rgba(20, 26, 18, 0.05);
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101310;
+      --surface: #181c18;
+      --surface-2: #222822;
+      --ink: #eef2ec;
+      --muted: #9aa596;
+      --line: #2b332a;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-ink: #86efac;
+      --warn: #fb923c;
+      --warn-soft: rgba(251, 146, 60, 0.16);
+      --warn-ink: #fdba74;
+      --danger: #f87171;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16px 16px calc(40px + env(safe-area-inset-bottom));
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .brand small { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: var(--accent); }
+  .brand h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .head-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .member-select {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 999px; padding: 7px 12px; font-family: inherit;
+    font-size: 12px; font-weight: 700; outline: none; max-width: 44vw;
+  }
+  .who-badge {
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800;
+    max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cloud-dot {
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+    width: 34px; height: 34px; border-radius: 50%; font-size: 13px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .cloud-dot.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--surface-2); padding: 4px; border-radius: 14px;
+    border: 1px solid var(--line); margin-bottom: 14px;
+  }
+  .tabs button {
+    border: 0; background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 10px 4px; border-radius: 10px; cursor: pointer; line-height: 1.25;
+  }
+  .tabs button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 15px; margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card-label {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 10px;
+  }
+  .card-label > span:first-child { color: var(--muted); }
+  .badge {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink); font-weight: 800;
+    white-space: nowrap;
+  }
+  .badge.warn { background: var(--warn-soft); color: var(--warn-ink); }
+  .badge.muted { background: var(--surface-2); color: var(--muted); }
+  .alert-banner {
+    background: var(--warn-soft); border: 1px solid var(--warn);
+    color: var(--warn-ink); border-radius: 14px; padding: 11px 13px;
+    font-size: 13px; font-weight: 700; margin-bottom: 12px;
+  }
+  .weight-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .step-btn {
+    width: 48px; height: 48px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font-family: inherit; font-size: 20px; font-weight: 800;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .step-btn:active { background: var(--accent-soft); border-color: var(--accent); }
+  .weight-center { display: flex; align-items: baseline; justify-content: center; gap: 4px; flex: 1; }
+  .weight-input {
+    width: 120px; border: 0; background: transparent; color: var(--ink);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 34px; font-weight: 800;
+    text-align: center; outline: none; padding: 0;
+  }
+  .weight-input::-webkit-outer-spin-button,
+  .weight-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .unit { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .delta-note { margin-top: 7px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .steps-row { display: flex; align-items: center; gap: 8px; }
+  .steps-input {
+    flex: 1; min-width: 0; width: 100%; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); border-radius: 12px; padding: 12px 14px; text-align: right;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 22px; font-weight: 800; outline: none;
+  }
+  .steps-input:focus { border-color: var(--accent); }
+  .steps-input::placeholder { font-size: 15px; font-weight: 600; }
+  .steps-input::-webkit-outer-spin-button,
+  .steps-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .steps-note { font-size: 12px; color: var(--muted); margin: 6px 0 8px; line-height: 1.45; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .chips.three { grid-template-columns: repeat(3, 1fr); }
+  .chip {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; padding: 11px 4px; text-align: center;
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    min-height: 42px;
+  }
+  .chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .chip:active { transform: scale(0.98); }
+  .sub-title { font-size: 12px; font-weight: 700; color: var(--muted); margin: 13px 0 7px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sub-title .hint { font-weight: 700; color: var(--muted); }
+  .input-box {
+    width: 100%; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); border-radius: 12px; padding: 11px 12px;
+    font-family: inherit; font-size: 14px; outline: none; min-width: 0;
+  }
+  .input-box:focus { border-color: var(--accent); }
+  .macro-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .macro-cell {
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 8px 6px; text-align: center;
+  }
+  .macro-cell small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .macro-cell input {
+    width: 100%; border: 0; background: transparent; color: var(--ink);
+    font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 16px; font-weight: 800;
+    text-align: center; outline: none; margin-top: 2px; padding: 0;
+  }
+  .bar-track { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
+  .bar-fill.warn { background: var(--warn); }
+  .primary-btn {
+    width: 100%; border: 0; border-radius: 15px; padding: 15px;
+    background: var(--accent); color: #ffffff;
+    font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 4px;
+  }
+  .primary-btn:active { opacity: 0.9; }
+  .primary-btn.sm { padding: 11px; font-size: 13px; }
+  .sec-btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; padding: 10px 12px;
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .sec-btn.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .sec-btn:active { transform: scale(0.98); }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row.wrap { flex-wrap: wrap; }
+  .row > .input-box { flex: 1; }
+  .row.tight { gap: 4px; }
+  .pt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .pt-big {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 26px; font-weight: 800; letter-spacing: -0.02em;
+  }
+  .pt-rem { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat {
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 9px 10px;
+  }
+  .stat small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .stat b { display: block; font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .stat b.accent { color: var(--accent-ink); }
+  .stat b.warn { color: var(--warn-ink); }
+  .report-box {
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px; font-size: 12.5px; line-height: 1.6;
+    white-space: pre-wrap; user-select: text; -webkit-user-select: text;
+    word-break: break-word;
+  }
+  .report-box.mini { font-size: 12px; }
+  .workout-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+  }
+  .workout-item:last-child { border-bottom: 0; }
+  .workout-item span { flex: 1; word-break: break-word; }
+  .workout-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+    width: 30px; height: 30px; border-radius: 9px; font-size: 13px; font-weight: 800;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .stamps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+  .stamp {
+    border-radius: 11px; padding: 8px 2px; text-align: center;
+    background: var(--surface-2); border: 1px solid var(--line);
+    font-size: 11px; color: var(--muted); font-weight: 700;
+  }
+  .stamp.done { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .stamp.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .stamp .dot { display: block; font-size: 14px; line-height: 1.1; }
+  svg.chart { width: 100%; height: 110px; display: block; overflow: visible; color: var(--muted); }
+  svg.chart.mini { height: 88px; }
+  .trend-block + .trend-block { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+  .trend-head > span:first-child { color: var(--ink); }
+  .trend-stats { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .trend-note { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .grid-6 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .photo-slot {
+    position: relative; aspect-ratio: 3 / 4; border-radius: 14px;
+    border: 1.5px dashed var(--line); background: var(--surface-2);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+    text-align: center; cursor: pointer;
+  }
+  .photo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-slot .empty-label { font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px; }
+  .photo-slot .slot-cap {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(0, 0, 0, 0.58); color: #fff;
+    font-size: 11px; font-weight: 700; padding: 5px 26px 5px 7px;
+  }
+  .photo-slot .slot-del {
+    position: absolute; top: 5px; right: 5px; z-index: 4;
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 0; background: rgba(0, 0, 0, 0.55); color: #fff;
+    font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+  .grid-overlay {
+    position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    background-image:
+      linear-gradient(to right, rgba(34, 197, 94, 0.42) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(34, 197, 94, 0.42) 1px, transparent 1px);
+    background-size: 33.333% 25%;
+  }
+  .grid-overlay::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: var(--plumb-x, 50%);
+    width: 2px; background: rgba(239, 68, 68, 0.85); transform: translateX(-50%);
+  }
+  .face-blur-mask {
+    position: absolute; top: 2%; left: 24%; width: 52%; height: 22%; z-index: 3;
+    border-radius: 10px; pointer-events: none;
+    background: rgba(23, 26, 22, 0.28);
+    backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
+  }
+  .range { width: 100%; margin: 2px 0 4px; accent-color: var(--accent); }
+  .toast-host { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; z-index: 60; }
+  .toast {
+    max-width: min(92vw, 520px); background: var(--ink); color: var(--bg);
+    border-radius: 13px; padding: 11px 16px; font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22); opacity: 0; transform: translateY(8px);
+    transition: opacity 0.18s, transform 0.18s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .cloud-status {
+    margin-top: 10px; border-radius: 12px; padding: 9px 12px;
+    font-size: 11.5px; font-weight: 700; line-height: 1.5;
+    background: var(--surface-2); color: var(--muted); border: 1px solid var(--line);
+    word-break: break-all;
+  }
+  .cloud-status.ok { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+  .cloud-status.warn { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(10, 14, 10, 0.45); padding: 0;
+  }
+  .modal {
+    width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto;
+    background: var(--surface); border-top-left-radius: 22px; border-top-right-radius: 22px;
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+    border: 1px solid var(--line);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .modal-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+  .modal-note { margin: 12px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+  .modal-note code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 4px; font-size: 11px; }
+  .member-mode .trainer-only { display: none !important; }
+  @media (max-width: 380px) {
+    .tabs button { font-size: 11px; }
+    .macro-grid { gap: 5px; }
+    .macro-cell input { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <small id="brand-line">MCT GYM · 회원 전용</small>
+      <h1 id="app-title">오늘 10초 체크인</h1>
+    </div>
+  </header>
+
+  <!-- ================= 회원 10초 체크인 ================= -->
+  <section id="v-member">
+    <div class="cloud-status warn" id="m-demo-note" style="text-align:left">체험 모드 · 트레이너에게 받은 체크인 링크로 열면 내 PT 회차·재등록 의사와 연결돼요. 링크가 없으면 오늘 기록을 직접 연습해 볼 수 있어요.</div>
+
+    <div class="card" id="card-pt">
+      <div class="card-label"><span>내 PT 수업 현황</span><span class="badge" id="m-pt-badge">0%</span></div>
+      <div class="pt-top">
+        <div class="pt-big" id="m-pt-count">0 / 0회</div>
+        <div class="pt-rem" id="m-pt-rem">잔여 0회</div>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="m-pt-bar" style="width:0%"></div></div>
+      <div class="sub-title"><span>재등록 의사</span><span class="hint" id="m-intent-state">미정</span></div>
+      <div class="chips three" id="m-intent-chips">
+        <button class="chip" type="button" data-intent="will_renew">재등록 예정</button>
+        <button class="chip" type="button" data-intent="considering">고민 중</button>
+        <button class="chip" type="button" data-intent="until_this">이번 회차까지</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>오늘 체중</span><span class="hint" id="m-last-date" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="weight-row">
+        <button class="step-btn" id="m-w-minus" type="button" aria-label="0.1kg 빼기">−</button>
+        <div class="weight-center">
+          <input class="weight-input" id="m-weight" type="number" step="0.1" inputmode="decimal" placeholder="00.0" aria-label="오늘 체중">
+          <span class="unit">kg</span>
+        </div>
+        <button class="step-btn" id="m-w-plus" type="button" aria-label="0.1kg 더하기">+</button>
+      </div>
+      <div class="delta-note" id="m-weight-delta"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>수면 · 컨디션 · 걸음 수(NEAT)</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">숫자 입력 + 원탭</span></div>
+      <div class="chips" id="m-sleep-chips">
+        <button class="chip" type="button" data-sleep="5h 이하">5h 이하</button>
+        <button class="chip" type="button" data-sleep="6h">6h</button>
+        <button class="chip" type="button" data-sleep="7h">7h</button>
+        <button class="chip" type="button" data-sleep="8h+">8h+</button>
+      </div>
+      <div class="sub-title"><span>컨디션 / 피로도</span></div>
+      <div class="chips three" id="m-cond-chips">
+        <button class="chip" type="button" data-cond="가벼움">가벼움</button>
+        <button class="chip" type="button" data-cond="보통">보통</button>
+        <button class="chip" type="button" data-cond="피곤함">피곤함</button>
+      </div>
+      <div class="sub-title"><span>오늘 걸음 수 (NEAT)</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">숫자로 입력</span></div>
+      <div class="steps-row">
+        <input class="steps-input" id="m-steps-input" type="number" inputmode="numeric" min="0" max="100000" step="100" placeholder="예: 7500" aria-label="오늘 걸음 수 직접 입력">
+        <span class="unit">보</span>
+      </div>
+      <div class="steps-note" id="m-steps-note">숫자를 직접 입력하거나, 아래 버튼을 눌러 바로 채울 수 있어요.</div>
+      <div class="chips" id="m-neat-chips">
+        <button class="chip" type="button" data-neat="4천보" data-steps="4000">4천보</button>
+        <button class="chip" type="button" data-neat="6천보" data-steps="6000">6천보</button>
+        <button class="chip" type="button" data-neat="8천보" data-steps="8000">8천보</button>
+        <button class="chip" type="button" data-neat="1만보+" data-steps="10000">1만보+</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>오늘 식단 한 줄</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">선택</span></div>
+      <input class="input-box" id="m-memo" type="text" placeholder="예: 닭가슴살 샐러드, 그릭요거트" maxlength="120">
+    </div>
+
+    <button class="primary-btn" id="m-save" type="button">오늘 체크인 완료</button>
+    <div class="cloud-status" id="m-cloud-status" style="text-align:left"></div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="card-label"><span>이번 주 도장 &amp; 7일 체중 · 걸음 수</span><span class="badge" id="m-streak">0/7일</span></div>
+      <div class="stamps" id="m-stamps"></div>
+      <div class="sub-title" style="margin-top:0"><span>7일 체중</span></div>
+      <svg class="chart" id="m-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="7일 체중 그래프"></svg>
+      <div class="delta-note" id="m-chart-empty" hidden>체중을 기록하면 7일 그래프가 그려져요</div>
+      <div class="sub-title"><span>7일 걸음 수 (NEAT)</span><span class="hint" id="m-steps-avg" style="font-size:11px;color:var(--muted);font-weight:700">일평균 —</span></div>
+      <svg class="chart mini" id="m-steps-chart" viewBox="0 0 320 88" preserveAspectRatio="none" role="img" aria-label="7일 걸음 수 막대 그래프"></svg>
+      <div class="delta-note" id="m-steps-empty" hidden>걸음 수를 기록하면 막대 그래프가 그려져요</div>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast-host"><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
+
+
+<script>
+(function () {
+  'use strict';
+
+  // =========================================================================
+  // MCT PRO · 회원 전용 (checkin.html)
+  // - 트레이너 대시보드/체형평가는 이 파일에 없다. PT 진행률·재등록 의사는 링크로 받는다.
+  // - #checkin=...&token=...&sb=... 링크로 열면 설정 없이 바로 동기화된다.
+  // - 링크 없이 열면 체험(데모) 모드로 동작한다.
+  // =========================================================================
+
+  // =========================================================================
+  // 0. 상수 · 유틸
+  // =========================================================================
+  var STATE_KEY = 'mct_pickle_checkin_member_v1';
+  var CLOUD_KEY = 'mct_pickle_checkin_cloud_v1';
+  var CLOUD_TABLE = 'pt_checkins';
+
+  var INTENTS = [
+    { key: 'will_renew', label: '재등록 예정' },
+    { key: 'considering', label: '고민 중' },
+    { key: 'until_this', label: '이번 회차까지' }
+  ];
+  var NEAT_STEPS = { '4천보': 4000, '6천보': 6000, '8천보': 8000, '1만보+': 10000 };
+  var SLEEPS = ['5h 이하', '6h', '7h', '8h+'];
+  var CONDS = ['가벼움', '보통', '피곤함'];
+  var NEATS = ['4천보', '6천보', '8천보', '1만보+'];
+  var WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function el(id) { return document.getElementById(id); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayISO(d) {
+    var x = d || new Date();
+    return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate());
+  }
+  function parseISO(iso) {
+    var p = String(iso || '').split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function addDaysISO(iso, n) {
+    var d = parseISO(iso) || new Date();
+    d.setDate(d.getDate() + n);
+    return todayISO(d);
+  }
+  function num(v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    return isNaN(n) ? null : n;
+  }
+  function round1(v) { return Math.round(Number(v) * 10) / 10; }
+  function fmt1(v) { var n = num(v); return n === null ? '—' : n.toFixed(1); }
+  function fmtInt(v) {
+    var n = num(v);
+    return n === null ? '—' : Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function normalizeIntent(key) {
+    var s = String(key === null || key === undefined ? '' : key).trim();
+    if (!s) return '';
+    if (s === 'will_renew' || s === '재등록 예정' || s === '재등록예정') return 'will_renew';
+    if (s === 'considering' || s === '고민 중' || s === '고민중') return 'considering';
+    if (s === 'until_this' || s === 'until_this_round' || s === 'cannot_renew' || s === 'not_renew' || s === '이번 회차까지') return 'until_this';
+    return '';
+  }
+  function intentLabel(key) {
+    var k = normalizeIntent(key);
+    for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i].key === k) return INTENTS[i].label;
+    return '미정';
+  }
+  // 영문본( Light / Good / Normal / Tired )과 기존 국문 값( 가벼움 등 )을 국문 표준 라벨로 통일
+  var COND_ALIAS = {
+    '좋음': '좋음', '가벼움': '좋음', 'light': '좋음', 'good': '좋음',
+    '보통': '보통', 'normal': '보통',
+    '피곤': '피곤', '피곤함': '피곤', 'tired': '피곤'
+  };
+  function normalizeCond(v) {
+    var s = String(v === null || v === undefined ? '' : v).trim();
+    if (!s) return '';
+    var k = s.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(COND_ALIAS, k)) return COND_ALIAS[k];
+    return s;
+  }
+  function neatToSteps(neat) {
+    if (!neat) return null;
+    if (NEAT_STEPS[neat]) return NEAT_STEPS[neat];
+    var m = String(neat).replace(/[^0-9]/g, '');
+    return m ? Number(m) : null;
+  }
+  // 칩 값(4000·6000·8000·10000)은 칩 라벨을, 그 밖의 값은 정확한 숫자를 그대로 쓴다
+  function stepsToNeat(steps) { return stepsLabel(steps); }
+
+  // 걸음 수: 로그에 저장된 정수(steps)를 라벨(NEAT)보다 먼저 쓴다 (예: 7420)
+  function logSteps(l) {
+    if (!l) return null;
+    var s = num(l.steps);
+    if (s !== null) return s > 0 ? Math.round(s) : null;
+    return neatToSteps(l.neat);
+  }
+
+  // 정수를 그대로 살린 걸음 수 라벨 (7420 -> '7,420보', 4000 -> '4천보')
+  function stepsLabel(n) {
+    var v = num(n);
+    if (v === null || v <= 0) return '';
+    v = Math.round(v);
+    for (var k in NEAT_STEPS) {
+      if (Object.prototype.hasOwnProperty.call(NEAT_STEPS, k) && NEAT_STEPS[k] === v) return k;
+    }
+    return fmtInt(v) + '보';
+  }
+
+  // 입력칸의 숫자와 같은 값의 칩만 선택 표시 (7420 이면 칩 없음)
+  function toggleStepChips() {
+    var g = el('m-neat-chips');
+    if (!g) return;
+    var cur = num(draft.steps);
+    if (cur !== null) cur = Math.round(cur);
+    Array.prototype.forEach.call(g.querySelectorAll('.chip'), function (c) {
+      var v = num(c.getAttribute('data-steps'));
+      c.classList.toggle('selected', cur !== null && v !== null && cur === Math.round(v));
+    });
+  }
+
+  // 직접 입력: 숫자를 정수로 보관하고 칩 선택은 자동으로 풀린다
+  function setStepsFromInput(raw) {
+    var s = String(raw === null || raw === undefined ? '' : raw).replace(/,/g, '').trim();
+    var n = s === '' ? null : Number(s);
+    if (n === null || isNaN(n)) {
+      draft.steps = '';
+      draft.neat = '';
+    } else {
+      draft.steps = Math.round(n);
+      draft.neat = stepsLabel(draft.steps);
+    }
+    toggleStepChips();
+  }
+
+  // 칩 = 빠른 입력: 해당 정수를 입력칸에 채운다 (4000/6000/8000/10000)
+  function setStepsFromChip(v) {
+    var n = num(v);
+    if (n === null) return;
+    draft.steps = Math.round(n);
+    draft.neat = stepsLabel(draft.steps);
+    var sIn = el('m-steps-input');
+    if (sIn) sIn.value = String(draft.steps);
+    toggleStepChips();
+  }
+
+  // 입력칸에 현재 걸음 수 표시
+  function showStepsInputValue() {
+    var sIn = el('m-steps-input');
+    if (!sIn) return;
+    sIn.value = draft.steps === '' || draft.steps === null || draft.steps === undefined ? '' : String(draft.steps);
+  }
+
+  function uuidV4() {
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+    } catch (e) {}
+    var bytes = new Uint8Array(16);
+    var ok = false;
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
+        crypto.getRandomValues(bytes);
+        ok = true;
+      }
+    } catch (e) {}
+    if (!ok) {
+      for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    var hex = '';
+    for (var j = 0; j < 16; j++) hex += ('0' + bytes[j].toString(16)).slice(-2);
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+  }
+  function newToken() {
+    return uuidV4().replace(/-/g, '');
+  }
+
+  function utf8Bytes(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+    var s = unescape(encodeURIComponent(str));
+    var a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  function bytesToText(bytes) {
+    if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes);
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return decodeURIComponent(escape(s));
+  }
+  function b64urlEncode(str) {
+    var bytes = utf8Bytes(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlDecode(token) {
+    var b64 = String(token || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytesToText(bytes);
+  }
+
+  // =========================================================================
+  // 1. 상태
+  // =========================================================================
+  var appState = null;
+  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', memo: '', intent: '' };
+  var draftDate = todayISO();
+  var draftExisting = false;
+  var toastTimer = null;
+  var cloudBusy = false;
+  var cloudCfg = { url: '', key: '' };
+
+  function createMember(name) {
+    return {
+      id: uuidV4(),
+      name: (String(name || '').trim() || '새 회원'),
+      ptUsed: 0,
+      ptTotal: 20,
+      renewalIntent: '',
+      checkinToken: newToken(),
+      kcal: 1750,
+      carb: 180,
+      pro: 130,
+      fat: 55,
+      coachNote: '',
+      logs: [],
+      linked: false,
+      demo: false,
+      createdAt: Date.now()
+    };
+  }
+
+  function seedState() {
+    var m = createMember('체크인 회원');
+    m.demo = true;
+    m.ptUsed = 14;
+    m.ptTotal = 20;
+    m.renewalIntent = '';
+    m.logs = [
+      { date: addDaysISO(todayISO(), -5), weight: 64.4, sleep: '6h', cond: '보통', neat: '6천보', memo: '', renewalIntent: '', savedAt: Date.now() - 500000 },
+      { date: addDaysISO(todayISO(), -4), weight: 64.3, sleep: '7h', cond: '좋음', neat: '8천보', memo: '', renewalIntent: '', savedAt: Date.now() - 400000 },
+      { date: addDaysISO(todayISO(), -2), weight: 64.1, sleep: '7h', cond: '보통', neat: '8천보', memo: '회식 있었음', renewalIntent: '', savedAt: Date.now() - 300000 }
+    ];
+    return { version: 1, activeId: m.id, members: [m], linked: false };
+  }
+
+  function normalizeMember(raw) {
+    var base = createMember(raw && raw.name ? raw.name : '');
+    var m = Object.assign(base, raw || {});
+    m.id = (raw && raw.id) ? String(raw.id) : base.id;
+    m.name = String(m.name || base.name);
+    m.ptTotal = Math.max(1, num(m.ptTotal) || 20);
+    m.ptUsed = Math.max(0, Math.min(m.ptTotal, num(m.ptUsed) || 0));
+    m.renewalIntent = normalizeIntent(m.renewalIntent);
+    if (!m.checkinToken) m.checkinToken = newToken();
+    m.kcal = num(m.kcal) || 1750;
+    m.carb = num(m.carb) || 180;
+    m.pro = num(m.pro) || 130;
+    m.fat = num(m.fat) || 55;
+    m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
+    m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); });
+    m.linked = m.linked === true;
+    m.demo = m.demo === true;
+    return m;
+  }
+
+  function loadState() {
+    var raw = null;
+    try { raw = localStorage.getItem(STATE_KEY); } catch (e) {}
+    if (!raw) return seedState();
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+    if (!parsed || !Array.isArray(parsed.members) || !parsed.members.length) return seedState();
+    var members = parsed.members.map(normalizeMember);
+    var activeId = parsed.activeId && members.some(function (m) { return m.id === parsed.activeId; })
+      ? parsed.activeId : members[0].id;
+    return { version: 1, activeId: activeId, members: members, linked: parsed.linked === true };
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(appState)); } catch (e) {}
+  }
+
+  function curMember() {
+    if (!appState || !appState.members.length) return null;
+    for (var i = 0; i < appState.members.length; i++) {
+      if (appState.members[i].id === appState.activeId) return appState.members[i];
+    }
+    appState.activeId = appState.members[0].id;
+    return appState.members[0];
+  }
+  function findMember(id) {
+    if (!appState) return null;
+    for (var i = 0; i < appState.members.length; i++) if (appState.members[i].id === id) return appState.members[i];
+    return null;
+  }
+  function sortedLogs(m) {
+    return (m.logs || []).slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+  }
+  function logOf(m, date) {
+    for (var i = 0; i < (m.logs || []).length; i++) if (m.logs[i].date === date) return m.logs[i];
+    return null;
+  }
+  function ptPct(m) {
+    if (!m || !m.ptTotal) return 0;
+    return Math.max(0, Math.min(100, Math.round((m.ptUsed / m.ptTotal) * 100)));
+  }
+
+  // =========================================================================
+  // 2. 토스트
+  // =========================================================================
+  function showToast(msg) {
+    var t = el('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  // =========================================================================
+  // 3. Supabase 동기화 레이어
+  // =========================================================================
+  function normalizeCloudUrl(raw) {
+    var u = String(raw || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    u = u.replace(/\/+$/, '');
+    u = u.replace(/\/rest\/v1$/i, '');
+    return u;
+  }
+
+  function loadCloudConfig() {
+    var raw = null;
+    try { raw = localStorage.getItem(CLOUD_KEY); } catch (e) {}
+    if (!raw) { cloudCfg = { url: '', key: '' }; return cloudCfg; }
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) {}
+    cloudCfg = {
+      url: normalizeCloudUrl(parsed && parsed.url),
+      key: String((parsed && parsed.key) || '').trim()
+    };
+    return cloudCfg;
+  }
+  function cloudOn() { return !!(cloudCfg.url && cloudCfg.key); }
+  function saveCloudConfig(url, key, silent) {
+    cloudCfg = { url: normalizeCloudUrl(url), key: String(key || '').trim() };
+    try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
+    if (!silent) showToast(cloudOn() ? '클라우드 동기화를 켰어요.' : '클라우드 설정을 비웠어요 (로컬 모드).');
+    return cloudCfg;
+  }
+
+  function cloudFetch(path, options) {
+    var opts = options || {};
+    if (!cloudOn()) return Promise.reject(new Error('SUPABASE 미설정'));
+    var key = String(cloudCfg.key || '').trim();
+    var headers = Object.assign({
+      'apikey': key,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    }, opts.headers || {});
+    // Supabase publishable keys (sb_publishable_...) are not JWTs, so only JWT-style keys (eyJ...) get an Authorization header
+    if (/^eyJ/i.test(key) && !headers['Authorization'] && !headers['authorization']) {
+      headers['Authorization'] = 'Bearer ' + key;
+    }
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body !== undefined) init.body = opts.body;
+    return fetch(cloudCfg.url + path, init).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
+        if (!res.ok) {
+          var msg = (data && (data.message || data.hint || data.details || data.error)) || (res.status + ' ' + res.statusText);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  function buildCheckinRow(m, rec) {
+    var steps = logSteps(rec);
+    return {
+      client_id: m.id,
+      client_token: m.checkinToken || null,
+      client_name: m.name,
+      log_date: rec.date,
+      weight: num(rec.weight),
+      steps: steps === null ? null : Math.round(steps),
+      kcal: null,
+      carbs: null,
+      protein: null,
+      fat: null,
+      condition: rec.cond || null,
+      memo: rec.memo || null,
+      renewal_intent: rec.renewalIntent || m.renewalIntent || null,
+      source: rec.source === 'trainer' ? 'trainer' : 'member'
+    };
+  }
+
+  function serverUpdatedAt(res) {
+    if (!res) return null;
+    var data = res.data;
+    var row = Array.isArray(data) ? data[0] : (data && typeof data === 'object' ? data : null);
+    var ts = row && row.updated_at ? tsOf(row.updated_at) : 0;
+    return ts > 0 ? ts : null;
+  }
+
+  function syncLocalSavedAt(rec, res) {
+    var ts = serverUpdatedAt(res);
+    if (!rec || !ts) return false;
+    rec.savedAt = ts;
+    rec.syncedAt = Date.now();
+    return true;
+  }
+
+  function cloudUpsertCheckin(m, rec) {
+    if (!cloudOn()) return Promise.resolve({ ok: false, skipped: true, reason: 'not-configured' });
+    var row = buildCheckinRow(m, rec);
+    return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
+      method: 'POST',
+      headers: {
+        'Prefer': 'resolution=merge-duplicates,return=representation',
+        'x-checkin-token': m.checkinToken || ''
+      },
+      body: JSON.stringify([row])
+    }).then(function (data) {
+      return { ok: true, row: row, data: data };
+    });
+  }
+
+  function cloudPullCheckins() {
+    var m = curMember();
+    if (!cloudOn() || !m) return Promise.resolve([]);
+    return cloudFetch(
+      '/rest/v1/' + CLOUD_TABLE +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at' +
+      '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
+      { headers: { 'x-checkin-token': m.checkinToken || '' } }
+    ).then(function (data) { return Array.isArray(data) ? data : []; });
+  }
+
+  function tsOf(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var s = String(v).trim();
+    if (/^\d+$/.test(s)) return Number(s);
+    var t = Date.parse(s);
+    return isNaN(t) ? 0 : t;
+  }
+
+  function mergeCloudRows(rows) {
+    var m = curMember();
+    var added = 0, updated = 0;
+    if (!m) return { added: added, updated: updated };
+    (rows || []).forEach(function (row) {
+      if (!row || !row.log_date) return;
+      if (row.client_id && row.client_id !== m.id) return;
+      var date = String(row.log_date).slice(0, 10);
+      var cloudTs = tsOf(row.updated_at);
+      var exist = logOf(m, date);
+      if (exist && tsOf(exist.savedAt) > cloudTs) return; // 이 기기가 더 최신이면 되돌리지 않음
+      var weight = num(row.weight);
+      var steps = num(row.steps);
+      var patch = {
+        date: date,
+        weight: weight !== null ? round1(weight) : (exist ? exist.weight : ''),
+        sleep: (exist && exist.sleep) || '',
+        cond: normalizeCond(row.condition) || (exist && exist.cond) || '',
+        steps: steps === null
+          ? ((exist && num(exist.steps) !== null) ? Math.round(num(exist.steps)) : null)
+          : Math.round(steps),
+        neat: stepsToNeat(steps) || (exist && exist.neat) || '',
+        memo: row.memo || (exist && exist.memo) || '',
+        renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
+        savedAt: cloudTs || Date.now(),
+        source: row.source || 'member',
+        fromCloud: true
+      };
+      if (exist) {
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        Object.assign(exist, patch);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.memo, exist.renewalIntent]);
+        if (before !== after) updated++;
+      } else {
+        m.logs.push(patch);
+        m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+        added++;
+      }
+      if (normalizeIntent(row.renewal_intent)) m.renewalIntent = normalizeIntent(row.renewal_intent);
+    });
+    return { added: added, updated: updated };
+  }
+
+  function pullCloudNow(silent) {
+    if (!cloudOn()) {
+      if (!silent) showToast('먼저 클라우드 동기화를 설정해 주세요.');
+      return Promise.resolve({ ok: false, reason: 'not-configured' });
+    }
+    if (cloudBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    cloudBusy = true;
+    return cloudPullCheckins().then(function (rows) {
+      var res = mergeCloudRows(rows);
+      saveState();
+      syncDraft();
+      renderAll();
+      var cnt = res.added + res.updated;
+      setMemberCloudStatus(cnt === 1 ? ('트레이너 기록 1건을 이 기기로 불러왔어요.') : ('트레이너 기록 ' + cnt + '건을 이 기기로 불러왔어요.'));
+      if (!silent) showToast('불러오기 완료 · 신규 ' + res.added + '건 / 갱신 ' + res.updated + '건');
+      return { ok: true, added: res.added, updated: res.updated, rows: rows.length };
+    }).catch(function (err) {
+      if (!silent) showToast('동기화 실패: ' + err.message);
+      return { ok: false, reason: err.message };
+    }).then(function (r) {
+      cloudBusy = false;
+      return r;
+    });
+  }
+
+  function setMemberCloudStatus(text) {
+    var s = el('m-cloud-status');
+    if (!s) return;
+    if (!cloudOn()) {
+      s.textContent = '클라우드 미설정 · 이 기기에만 저장돼요.';
+      s.className = 'cloud-status warn';
+      return;
+    }
+    s.textContent = text || '저장하면 트레이너 화면으로 바로 전송돼요.';
+    s.className = 'cloud-status ok';
+  }
+
+  // =========================================================================
+  // 4. 링크 파라미터 (Supabase 설정 · 회원 정보)
+  // =========================================================================
+
+  function decodeSbParam(str) {
+    try {
+      var text = b64urlDecode(str);
+      var i = text.indexOf('|');
+      if (i < 0) return null;
+      return { url: normalizeCloudUrl(text.slice(0, i)), key: text.slice(i + 1).trim() };
+    } catch (e) { return null; }
+  }
+
+  // =========================================================================
+  // 5. 체크인 링크 진입 · 라우팅 (?mode=checkin)
+  // =========================================================================
+  function applyRoute() {
+    var sp = new URLSearchParams(String(location.search || ''));
+    var hash = String(location.hash || '');
+    var sbRaw = sp.get('sb');
+    if (sbRaw) {
+      var cfg = decodeSbParam(sbRaw);
+      if (cfg && cfg.url && cfg.key) saveCloudConfig(cfg.url, cfg.key, true);
+    }
+    var info = null;
+    if (hash.indexOf('#checkin=') === 0) {
+      try { info = JSON.parse(b64urlDecode(hash.slice(9))); } catch (e) { info = null; }
+    }
+    var cid = (info && info.cid) || sp.get('cid') || '';
+    if (!cid && !info && sp.get('mode') !== 'checkin') {
+      syncDraft();
+      return false;
+    }
+    var ct = sp.get('ct') || sp.get('token') || (info && info.ctok) || '';
+    var m = cid ? findMember(cid) : null;
+    if (cid && !m) {
+      m = createMember((info && info.cn) || sp.get('cn') || '체크인 회원');
+      m.id = cid;
+      appState.members.push(m);
+    }
+    if (!m) m = curMember();
+    if (m) {
+      if (ct) m.checkinToken = ct;
+      var pttRaw = sp.get('ptt');
+      if (pttRaw === null) pttRaw = sp.get('total');
+      var ptuRaw = sp.get('ptu');
+      if (ptuRaw === null) ptuRaw = sp.get('done');
+      var ptt = num(pttRaw);
+      if (ptt === null && info && num(info.ptTotal) !== null) ptt = num(info.ptTotal);
+      var ptu = num(ptuRaw);
+      if (ptu === null && info && num(info.ptUsed) !== null) ptu = num(info.ptUsed);
+      if (ptt !== null && ptt > 0) m.ptTotal = Math.round(ptt);
+      if (ptu !== null) m.ptUsed = Math.max(0, Math.min(m.ptTotal, Math.round(ptu)));
+      var riRaw = sp.get('ri');
+      if (riRaw === null) riRaw = sp.get('intent');
+      var ri = normalizeIntent(riRaw || (info && info.renewalIntent) || '');
+      if (ri) m.renewalIntent = ri;
+      if (info && info.macro) {
+        if (num(info.macro.kcal) !== null) m.kcal = num(info.macro.kcal);
+        if (num(info.macro.carb) !== null) m.carb = num(info.macro.carb);
+        if (num(info.macro.pro) !== null) m.pro = num(info.macro.pro);
+        if (num(info.macro.fat) !== null) m.fat = num(info.macro.fat);
+      }
+      appState.activeId = m.id;
+      if (cid) {
+        appState.linked = true;
+        m.linked = true;
+        m.demo = false;
+        appState.members = appState.members.filter(function (x) { return !x.demo || x.id === m.id; });
+      }
+    }
+    saveState();
+    syncDraft();
+    return true;
+  }
+
+  // =========================================================================
+  // 6. 회원 화면 렌더
+  // =========================================================================
+  function syncDraft() {
+    var m = curMember();
+    if (!m) {
+      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', memo: '', intent: '' };
+      return;
+    }
+    var today = todayISO();
+    draftDate = today;
+    var t = logOf(m, today);
+    var logs = sortedLogs(m);
+    var last = logs.length ? logs[logs.length - 1] : null;
+    var base = t || last;
+    draftExisting = !!t;
+    var baseSteps = base ? logSteps(base) : null;
+    draft = {
+      weight: base && num(base.weight) !== null ? round1(base.weight) : '',
+      sleep: (base && base.sleep) || '',
+      cond: (base && base.cond) || '',
+      neat: baseSteps === null ? '' : stepsLabel(baseSteps),
+      steps: baseSteps === null ? '' : baseSteps,
+      memo: (t && t.memo) || '',
+      intent: (t && t.renewalIntent) || m.renewalIntent || ''
+    };
+  }
+
+  function renderMember() {
+    var m = curMember();
+    if (!m) return;
+
+    // PT 진행률 & 재등록 의사
+    var pct = ptPct(m);
+    var countText = m.ptUsed + ' / ' + m.ptTotal + '회';
+    var remText = '잔여 ' + Math.max(0, m.ptTotal - m.ptUsed) + '회';
+    setText('m-pt-count', countText);
+    setText('m-pt-rem', remText);
+    setWidth('m-pt-bar', pct);
+    var badge = el('m-pt-badge');
+    if (badge) {
+      badge.textContent = pct + '%';
+      badge.classList.toggle('warn', pct >= 70);
+    }
+    var state = el('m-intent-state');
+    if (state) state.textContent = m.renewalIntent ? intentLabel(m.renewalIntent) : '미정 · 눌러서 선택';
+    document.querySelectorAll('#m-intent-chips .chip').forEach(function (c) {
+      c.classList.toggle('selected', c.getAttribute('data-intent') === (draft.intent || m.renewalIntent));
+    });
+
+    // 체중
+    var wIn = el('m-weight');
+    if (wIn && document.activeElement !== wIn) {
+      wIn.value = draft.weight === '' || draft.weight === null ? '' : fmt1(draft.weight);
+    }
+    var memoIn = el('m-memo');
+    if (memoIn && document.activeElement !== memoIn) memoIn.value = draft.memo || '';
+    renderWeightDelta();
+
+    // 칩
+    toggleChipGroup('m-sleep-chips', 'data-sleep', draft.sleep);
+    toggleCondChips('m-cond-chips', draft.cond);
+    if (document.activeElement !== el('m-steps-input')) showStepsInputValue();
+    toggleStepChips();
+
+    var saveBtn = el('m-save');
+    if (saveBtn) saveBtn.textContent = draftExisting ? '오늘 체크인 수정 완료' : '오늘 체크인 완료';
+
+    renderStamps();
+    renderChart();
+    renderMemberSteps();
+    setMemberCloudStatus('');
+  }
+
+  function setText(id, text) {
+    var n = el(id);
+    if (n) n.textContent = text;
+  }
+  function setWidth(id, pct) {
+    var n = el(id);
+    if (!n) return;
+    n.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    n.classList.toggle('warn', pct >= 70);
+  }
+  function toggleChipGroup(groupId, attr, value) {
+    var g = el(groupId);
+    if (!g) return;
+    Array.prototype.forEach.call(g.querySelectorAll('.chip'), function (c) {
+      c.classList.toggle('selected', c.getAttribute(attr) === value);
+    });
+  }
+  function toggleCondChips(groupId, value) {
+    var g = el(groupId);
+    if (!g) return;
+    var target = normalizeCond(value);
+    Array.prototype.forEach.call(g.querySelectorAll('.chip'), function (c) {
+      c.classList.toggle('selected', !!target && normalizeCond(c.getAttribute('data-cond')) === target);
+    });
+  }
+
+  function renderWeightDelta() {
+    var m = curMember();
+    var out = el('m-weight-delta');
+    if (!out || !m) return;
+    var w = num(draft.weight);
+    if (w === null) {
+      out.textContent = '체중을 입력하거나 −／+ 로 맞춰 주세요';
+      return;
+    }
+    var logs = sortedLogs(m).filter(function (l) { return l.date !== draftDate && num(l.weight) !== null; });
+    var prev = logs.length ? logs[logs.length - 1] : null;
+    var lastDate = el('m-last-date');
+    if (prev) {
+      var diff = round1(w - Number(prev.weight));
+      var sign = diff > 0 ? '+' : '';
+      out.textContent = '직전(' + fmt1(prev.weight) + 'kg · ' + prev.date.slice(5) + ') 대비 ' + sign + diff.toFixed(1) + 'kg';
+      if (lastDate) lastDate.textContent = draftExisting ? '오늘 기록 수정' : '';
+    } else {
+      out.textContent = '첫 기록이에요. 오늘 체중을 남겨 주세요.';
+      if (lastDate) lastDate.textContent = '';
+    }
+  }
+
+  function weekDates(refISO) {
+    var d = parseISO(refISO) || new Date();
+    var dow = d.getDay();
+    var diffToMon = (dow + 6) % 7;
+    var monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diffToMon);
+    var out = [];
+    for (var i = 0; i < 7; i++) {
+      var x = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      out.push(todayISO(x));
+    }
+    return out;
+  }
+
+  function renderStamps() {
+    var m = curMember();
+    var box = el('m-stamps');
+    if (!m || !box) return;
+    var today = todayISO();
+    var dates = weekDates(today);
+    box.innerHTML = '';
+    var done = 0;
+    dates.forEach(function (date) {
+      var has = !!logOf(m, date);
+      if (has) done++;
+      var d = parseISO(date);
+      var s = document.createElement('div');
+      s.className = 'stamp' + (has ? ' done' : '') + (date === today ? ' today' : '');
+      s.setAttribute('data-date', date);
+      var dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.textContent = has ? '✓' : '·';
+      s.appendChild(dot);
+      s.appendChild(document.createTextNode(WEEKDAY[d ? d.getDay() : 0]));
+      box.appendChild(s);
+    });
+    setText('m-streak', done + '/7일');
+  }
+
+  function renderChart() {
+    var m = curMember();
+    var svg = el('m-chart');
+    var empty = el('m-chart-empty');
+    if (!m || !svg) return;
+    var NS = SVG_NS;
+    svg.innerHTML = '';
+    var today = todayISO();
+    var byDate = {};
+    (m.logs || []).forEach(function (l) { if (num(l.weight) !== null) byDate[l.date] = Number(l.weight); });
+    var pts = [];
+    for (var i = 6; i >= 0; i--) {
+      var date = addDaysISO(today, -i);
+      if (byDate[date] !== undefined) {
+        var d = parseISO(date);
+        pts.push({ date: date, weight: byDate[date], label: d ? WEEKDAY[d.getDay()] : '' });
+      }
+    }
+    if (!pts.length) {
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    var ws = pts.map(function (p) { return p.weight; });
+    var min = Math.min.apply(null, ws) - 0.4;
+    var max = Math.max.apply(null, ws) + 0.4;
+    var span = (max - min) || 1;
+    var denom = Math.max(1, pts.length - 1);
+    pts.forEach(function (p, idx) {
+      p.x = 16 + (idx * (288 / denom));
+      p.y = 84 - ((p.weight - min) / span) * 62;
+    });
+    var pathD = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' ');
+    var areaD = pathD + ' L' + pts[pts.length - 1].x.toFixed(1) + ' 96 L' + pts[0].x.toFixed(1) + ' 96 Z';
+    var area = document.createElementNS(NS, 'path');
+    area.setAttribute('d', areaD);
+    area.setAttribute('fill', 'currentColor');
+    area.setAttribute('opacity', '0.10');
+    svg.appendChild(area);
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', pathD);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', '#16a34a');
+    path.setAttribute('stroke-width', '2.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    pts.forEach(function (p, i) {
+      var c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', p.x.toFixed(1));
+      c.setAttribute('cy', p.y.toFixed(1));
+      c.setAttribute('r', i === pts.length - 1 ? '5' : '3.2');
+      c.setAttribute('fill', i === pts.length - 1 ? '#16a34a' : '#667063');
+      svg.appendChild(c);
+      var tx = document.createElementNS(NS, 'text');
+      tx.setAttribute('x', p.x.toFixed(1));
+      tx.setAttribute('y', '107');
+      tx.setAttribute('text-anchor', 'middle');
+      tx.setAttribute('font-size', '10');
+      tx.setAttribute('fill', 'currentColor');
+      tx.textContent = p.label;
+      svg.appendChild(tx);
+    });
+  }
+
+  function renderAll() {
+    renderMember();
+    renderDemoNote();
+  }
+
+  function renderDemoNote() {
+    var n = el('m-demo-note');
+    if (!n) return;
+    n.hidden = !!appState.linked;
+  }
+
+  // =========================================================================
+  // 7. 10초 체크인 저장 (날짜 기준 upsert)
+  // =========================================================================
+  function saveCheckin(opts) {
+    var m = curMember();
+    if (!m) return { ok: false, reason: 'no-member' };
+    var options = opts || {};
+    var date = options.date || todayISO();
+    var w = num(draft.weight);
+    if (w === null || w < 20 || w > 300) {
+      showToast('체중을 20~300kg 사이로 입력해 주세요.');
+      return { ok: false, reason: 'weight' };
+    }
+    var stepsNum = num(draft.steps);
+    if (stepsNum !== null) stepsNum = Math.round(stepsNum);
+    if (stepsNum !== null && (stepsNum < 0 || stepsNum > 100000)) {
+      showToast('걸음 수는 0 ~ 100,000 사이 숫자로 입력해 주세요.');
+      return { ok: false, reason: 'steps' };
+    }
+    var existed = !!logOf(m, date);
+    var rec = {
+      date: date,
+      weight: round1(w),
+      sleep: draft.sleep || '',
+      cond: draft.cond || '',
+      neat: stepsNum === null ? '' : stepsLabel(stepsNum),
+      steps: stepsNum,
+      memo: String(draft.memo || '').trim(),
+      renewalIntent: draft.intent || m.renewalIntent || '',
+      savedAt: Date.now(),
+      source: 'member'
+    };
+    m.logs = (m.logs || []).filter(function (l) { return l.date !== date; });
+    m.logs.push(rec);
+    m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    if (rec.renewalIntent) m.renewalIntent = rec.renewalIntent;
+    draftExisting = true;
+    saveState();
+    renderMember();
+    var t = el('m-save');
+    if (t) t.textContent = existed ? '오늘 체크인 수정 완료' : '오늘 체크인 완료';
+    showToast(existed ? '오늘 체크인을 새로 고쳤어요 (중복 저장 없음)'
+      : (cloudOn() ? '저장 완료! 트레이너 화면에 바로 반영됐어요' : '저장 완료! 이 기기에 기록했어요'));
+    setMemberCloudStatus(cloudOn() ? '클라우드로 전송 중…' : '');
+    cloudUpsertCheckin(m, rec).then(function (res) {
+      if (res.ok) {
+        var todayRec = logOf(m, date) || rec;
+        if (!syncLocalSavedAt(todayRec, res)) todayRec.syncedAt = Date.now();
+        saveState();
+        setMemberCloudStatus('클라우드 전송 완료 · 트레이너 화면에 반영됐어요.');
+      } else if (!res.skipped) {
+        setMemberCloudStatus('클라우드 전송에 실패했어요. 이 기기에는 저장됐어요.');
+      }
+    }).catch(function (err) {
+      setMemberCloudStatus('클라우드 전송 실패 · ' + err.message);
+    });
+    return { ok: true, record: rec, duplicate: existed, row: buildCheckinRow(m, rec) };
+  }
+
+  function setIntent(key) {
+    var m = curMember();
+    if (!m) return;
+    key = normalizeIntent(key);
+    if (!key) return;
+    draft.intent = key;
+    m.renewalIntent = key;
+    var t = logOf(m, todayISO());
+    if (t) t.renewalIntent = key;
+    saveState();
+    renderMember();
+    showToast('재등록 의사 · ' + intentLabel(key));
+    if (t && cloudOn()) {
+      cloudUpsertCheckin(m, t).then(function (res) {
+        if (res.ok) {
+          if (syncLocalSavedAt(t, res)) saveState();
+          setMemberCloudStatus('재등록 의사까지 클라우드로 보냈어요.');
+        }
+      }).catch(function () {});
+    }
+  }
+
+  // =========================================================================
+  // 8. 7일 걸음 수 막대 그래프 (내장 SVG, 외부 라이브러리 없음)
+  // =========================================================================
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function svgNode(tag, attrs, text) {
+    var n = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+      }
+    }
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  // 운동일지 문자열에서 '무게(kg) × 횟수 × 세트'를 자동 파싱 (예: '고블릿 스쿼트 16kg 12x4' → 768)
+
+  function last7Days() {
+    var out = [];
+    var today = todayISO();
+    for (var i = 6; i >= 0; i--) out.push(addDaysISO(today, -i));
+    return out;
+  }
+
+  function stepsTrendData(m) {
+    var byDate = {};
+    (m.logs || []).forEach(function (l) {
+      var s = logSteps(l);
+      if (s !== null && s > 0) byDate[l.date] = s;
+    });
+    var days = last7Days().map(function (date, idx) {
+      var d = parseISO(date);
+      return { date: date, steps: byDate[date] || 0, label: d ? WEEKDAY[d.getDay()] : '', isToday: idx === 6 };
+    });
+    var recorded = days.filter(function (x) { return x.steps > 0; });
+    var avg = recorded.length ? Math.round(recorded.reduce(function (a, b) { return a + b.steps; }, 0) / recorded.length) : null;
+    return { days: days, avg: avg };
+  }
+
+  function drawStepsChart(svg, data, opt) {
+    if (!svg) return;
+    svg.innerHTML = '';
+    var days = data.days;
+    var slot = 300 / 7;
+    var plotH = opt.base - opt.top;
+    var max = Math.max.apply(null, days.map(function (d) { return d.steps; }).concat([1]));
+    var hasAny = data.avg !== null;
+    days.forEach(function (d, i) {
+      var cx = 10 + slot * (i + 0.5);
+      var x = cx - opt.barW / 2;
+      if (hasAny) {
+        svg.appendChild(svgNode('rect', { x: x.toFixed(1), y: opt.top, width: opt.barW, height: plotH, rx: '5', fill: 'currentColor', 'fill-opacity': '0.08' }));
+        if (d.steps > 0) {
+          var h = Math.max(4, (d.steps / max) * plotH);
+          var y = opt.base - h;
+          svg.appendChild(svgNode('rect', {
+            x: x.toFixed(1), y: y.toFixed(1), width: opt.barW, height: h.toFixed(1), rx: '5',
+            fill: d.isToday ? '#16a34a' : '#4ade80', 'data-date': d.date, 'data-steps': String(d.steps)
+          }));
+          if (opt.showValues) {
+            svg.appendChild(svgNode('text', {
+              x: cx.toFixed(1), y: Math.max(opt.top - 3, y - 4).toFixed(1), 'text-anchor': 'middle',
+              'font-size': '8.5', 'font-weight': d.isToday ? '800' : '700', fill: d.isToday ? '#16a34a' : 'currentColor'
+            }, fmtInt(d.steps)));
+          }
+        }
+      }
+      svg.appendChild(svgNode('text', {
+        x: cx.toFixed(1), y: opt.labelY, 'text-anchor': 'middle', 'font-size': '9.5',
+        'font-weight': d.isToday ? '800' : '600', fill: d.isToday ? '#16a34a' : 'currentColor'
+      }, d.label));
+    });
+    if (!hasAny && opt.emptyText) {
+      svg.appendChild(svgNode('text', { x: '160', y: ((opt.top + opt.base) / 2 + 4).toFixed(1), 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700', fill: 'currentColor' }, opt.emptyText));
+    }
+  }
+
+  function renderMemberSteps() {
+    var m = curMember();
+    var svg = el('m-steps-chart');
+    var stats = el('m-steps-avg');
+    var empty = el('m-steps-empty');
+    if (!m || !svg) return;
+    var data = stepsTrendData(m);
+    if (stats) stats.textContent = data.avg === null ? '일평균 —' : ('일평균 ' + fmtInt(data.avg) + '보');
+    if (empty) empty.hidden = data.avg !== null;
+    drawStepsChart(svg, data, { top: 10, base: 64, labelY: 83, barW: 20, showValues: false, emptyText: '' });
+  }
+
+  // =========================================================================
+  // 9. 이벤트 바인딩 · 초기화
+  // =========================================================================
+  function on(id, evt, fn) {
+    var n = el(id);
+    if (n) n.addEventListener(evt, fn);
+  }
+
+  function bindEvents() {
+
+    // 회원 화면
+    on('m-w-minus', 'click', function () {
+      var w = num(draft.weight);
+      draft.weight = round1((w === null ? 60 : w) - 0.1);
+      renderMember();
+    });
+    on('m-w-plus', 'click', function () {
+      var w = num(draft.weight);
+      draft.weight = round1((w === null ? 60 : w) + 0.1);
+      renderMember();
+    });
+    on('m-weight', 'input', function (e) {
+      var v = num(e.target.value);
+      if (v !== null && v > 0) draft.weight = v;
+      renderWeightDelta();
+    });
+    on('m-memo', 'input', function (e) { draft.memo = e.target.value; });
+    on('m-steps-input', 'input', function (e) { setStepsFromInput(e.target.value); });
+    on('m-save', 'click', function () { saveCheckin(); });
+
+    var intentBox = el('m-intent-chips');
+    if (intentBox) {
+      intentBox.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-intent]') : null;
+        if (!btn) return;
+        setIntent(btn.getAttribute('data-intent'));
+      });
+    }
+    ['m-sleep-chips', 'm-cond-chips', 'm-neat-chips'].forEach(function (gid) {
+      var g = el(gid);
+      if (!g) return;
+      g.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.chip') : null;
+        if (!btn) return;
+        if (btn.hasAttribute('data-sleep')) draft.sleep = btn.getAttribute('data-sleep');
+        if (btn.hasAttribute('data-cond')) draft.cond = btn.getAttribute('data-cond');
+        if (btn.hasAttribute('data-steps')) setStepsFromChip(btn.getAttribute('data-steps'));
+        else if (btn.hasAttribute('data-neat')) draft.neat = btn.getAttribute('data-neat');
+        renderMember();
+      });
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && cloudOn()) pullCloudNow(true);
+    });
+  }
+
+  function init() {
+    loadCloudConfig();
+    appState = loadState();
+    if (!appState.members.length) {
+      var dm = createMember('체크인 회원');
+      dm.demo = true;
+      appState.members.push(dm);
+      appState.activeId = dm.id;
+    }
+    saveState();
+    bindEvents();
+    applyRoute();
+    renderAll();
+    if (cloudOn() && appState.linked) setTimeout(function () { pullCloudNow(true); }, 350);
+  }
+
+  // 테스트 · 외부 핸들용 공개 API
+  window.MCT = {
+    getState: function () { return appState; },
+    getMember: function () { return curMember(); },
+    getDraft: function () { return draft; },
+    isLinked: function () { return !!appState.linked; },
+    saveCheckin: saveCheckin,
+    setIntent: setIntent,
+    normalizeIntent: normalizeIntent,
+    normalizeCond: normalizeCond,
+    buildCheckinRow: buildCheckinRow,
+    neatToSteps: neatToSteps,
+    stepsLabel: stepsLabel,
+    logSteps: logSteps,
+    setSteps: function (v) {
+      setStepsFromInput(v);
+      showStepsInputValue();
+    },
+    render: renderAll,
+    syncDraft: syncDraft,
+    applyRoute: applyRoute,
+    cloud: {
+      config: function () { return cloudCfg; },
+      save: saveCloudConfig,
+      on: cloudOn,
+      pull: pullCloudNow,
+      upsert: cloudUpsertCheckin,
+      pullRows: cloudPullCheckins,
+      merge: mergeCloudRows
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

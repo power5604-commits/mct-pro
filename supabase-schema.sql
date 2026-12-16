@@ -1,0 +1,219 @@
+-- ============================================================================
+-- MCT PRO · Supabase 실시간 체크인 동기화 스키마 (1회 실행 · 최종 통합본)
+-- ----------------------------------------------------------------------------
+-- 사용법
+--   1) Supabase 대시보드 → 프로젝트 선택 → 왼쪽 SQL Editor → New query
+--   2) 이 파일 전체를 붙여넣고 RUN (Ctrl/Cmd + Enter)
+--   3) Project Settings → API 에서 Project URL 과 anon public key 를 복사해
+--      mct-pro-supabase-final.html → [클라우드 동기화 설정] 에 입력
+-- ----------------------------------------------------------------------------
+-- 하는 일
+--   · public.pt_checkins 테이블 생성 (회원 1명 × 날짜 1건 = 1행, 날짜 기준 UPSERT)
+--   · (client_id, log_date) UNIQUE 제약 → PostgREST upsert on_conflict 기준
+--   · client_id 는 예측 가능한 순번(client_1 …) 대신 UUID 기반 고유 ID 사용
+--   · client_token 컬럼 추가 → 요청 헤더 x-checkin-token 값과 행의 client_token 을 대조
+--   · renewal_intent 컬럼 추가 → 회원이 고른 재등록 의사 (will_renew | considering | until_this)
+--   · updated_at 자동 갱신 트리거
+--   · RLS 활성화 + anon·authenticated 는 자기 토큰이 일치하는 행만 select / insert / update
+--   · anon 삭제 권한은 주지 않음 (웹앱에서 실수로 전부 지워지는 사고 방지)
+-- ----------------------------------------------------------------------------
+-- 보안 요약 (꼭 읽어주세요)
+--   · 체크인 링크(?mode=checkin&cid=<회원ID>&ct=<client_token>&sb=...)에는
+--     회원별 비밀 토큰 ct 와 anon key 가 담겨 회원 브라우저 localStorage 에 저장됩니다.
+--     앱은 모든 Supabase 요청에 헤더  x-checkin-token: <토큰>  을 붙입니다.
+--       - 회원 1명 조회/저장 : 그 회원의 토큰 1개
+--       - 트레이너 전체 조회 : 로컬에 보관된 회원 토큰들을 쉼표(,)로 나열
+--   · 이 파일의 RLS 정책은 헤더의 토큰과 행의 client_token 이 일치하는 행만 허용하므로,
+--     링크를 받은 회원이 client_id 필터를 풀어도 다른 회원의 체중·메모·컨디션을 볼 수 없습니다.
+--   · 토큰은 추측 불가능한 UUID 기반 랜덤 값이며, 회원별로 다릅니다.
+--   · 이 프로젝트(anon key + 회원 토큰)는 트레이너 1명 전용으로 운영하세요.
+--   · service_role(비밀) 키는 절대 HTML/링크에 넣지 마세요. 이 앱은 anon 키만 씁니다.
+--   · 저장 대상은 체중·걸음수·열량·매크로·컨디션·메모·재등록 의사(renewal_intent)뿐입니다.
+--     체형평가 사진(IndexedDB)·코칭 노트·회원 인적사항은 클라우드로 전송되지 않습니다.
+-- ============================================================================
+
+-- 0) 확장 (Supabase 기본 활성. 없을 때만 필요)
+create extension if not exists pgcrypto;
+
+-- 1) 체크인 테이블 -----------------------------------------------------------
+create table if not exists public.pt_checkins (
+  client_id    text         not null,                         -- 회원 ID (UUID 기반 고유 ID, 예: 3f2c…)
+  client_token text,                                          -- 회원별 체크인 비밀 토큰 (x-checkin-token 헤더와 대조)
+  client_name  text,                                          -- 회원 표시 이름 (신규 기기 자동 매칭용)
+  log_date     date         not null,                         -- 기록 날짜 (회원 1명·날짜 1건)
+  weight       numeric(5,1),                                  -- 공복 체중 kg
+  steps        integer,                                       -- 걸음수
+  kcal         numeric(7,1),                                  -- 총 섭취 열량 (라이트 모드 미입력 시 null)
+  carbs        numeric(6,1),                                  -- 탄수 g (라이트 모드 미입력 시 null)
+  protein      numeric(6,1),                                  -- 단백질 g (라이트 모드 미입력 시 null)
+  fat          numeric(6,1),                                  -- 지방 g (라이트 모드 미입력 시 null)
+  condition    text,                                          -- 컨디션 (좋음/보통/피곤)
+  memo         text,                                          -- 한 줄 메모
+  renewal_intent text,                                       -- 재등록 의사 (will_renew | considering | until_this)
+  source       text         not null default 'member',        -- member | trainer
+  created_at   timestamptz  not null default now(),
+  updated_at   timestamptz  not null default now(),
+  constraint pt_checkins_client_date_key unique (client_id, log_date)
+);
+
+-- 이전 버전 스키마(토큰 컬럼 없음)를 이미 실행한 프로젝트에도 안전하게 적용
+alter table public.pt_checkins add column if not exists client_token text;
+alter table public.pt_checkins add column if not exists renewal_intent text;
+
+comment on table public.pt_checkins is 'MCT PRO 트레이너 웹앱 · 회원 일일 체크인 (회원 1명 × 날짜 1행, UPSERT)';
+comment on column public.pt_checkins.client_token is '회원별 체크인 비밀 토큰 · 요청 헤더 x-checkin-token 값과 일치해야 RLS 통과';
+comment on column public.pt_checkins.renewal_intent is '회원이 고른 재등록 의사 · will_renew(재등록 예정) | considering(고민 중) | until_this(이번 회차까지)';
+
+-- 2) 인덱스 -----------------------------------------------------------------
+create index if not exists pt_checkins_client_date_idx
+  on public.pt_checkins (client_id, log_date desc);
+
+create index if not exists pt_checkins_updated_at_idx
+  on public.pt_checkins (updated_at desc);
+
+create index if not exists pt_checkins_client_token_idx
+  on public.pt_checkins (client_token);
+
+-- 3) updated_at 자동 갱신 ---------------------------------------------------
+create or replace function public.touch_pt_checkins_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_pt_checkins_touch on public.pt_checkins;
+create trigger trg_pt_checkins_touch
+  before update on public.pt_checkins
+  for each row execute function public.touch_pt_checkins_updated_at();
+
+-- 4) RLS (행 수준 보안) — x-checkin-token 헤더 대조 정책 [권장 · 기본 적용] ----
+alter table public.pt_checkins enable row level security;
+
+-- 요청 헤더 x-checkin-token 을 토큰 배열로 변환하는 헬퍼 함수
+--   · 헤더 예: x-checkin-token: 4c1f…              (회원 1명)
+--   · 헤더 예: x-checkin-token: 4c1f…,9ab2…         (트레이너 전체 조회 · 회원별 토큰을 쉼표로 나열)
+create or replace function public.pt_request_checkin_tokens()
+returns text[]
+language sql
+stable
+as $$
+  select coalesce(
+    string_to_array(
+      nullif(
+        btrim(coalesce(current_setting('request.headers', true)::jsonb ->> 'x-checkin-token', '')),
+        ''
+      ),
+      ','
+    ),
+    array[]::text[]
+  );
+$$;
+
+grant execute on function public.pt_request_checkin_tokens() to anon, authenticated;
+
+-- 이전 버전의 개방형(using (true)) 정책이 남아 있으면 제거
+drop policy if exists "pt_checkins anon select" on public.pt_checkins;
+drop policy if exists "pt_checkins anon insert" on public.pt_checkins;
+drop policy if exists "pt_checkins anon update" on public.pt_checkins;
+drop policy if exists "pt_checkins token select" on public.pt_checkins;
+drop policy if exists "pt_checkins token insert" on public.pt_checkins;
+drop policy if exists "pt_checkins token update" on public.pt_checkins;
+
+-- select: 헤더 토큰과 행의 client_token 이 일치하는 행만 조회
+create policy "pt_checkins token select"
+  on public.pt_checkins
+  for select
+  to anon, authenticated
+  using (
+    client_token is not null
+    and client_token = any(public.pt_request_checkin_tokens())
+  );
+
+-- insert: 새 행의 client_token 이 헤더 토큰과 일치할 때만 허용
+create policy "pt_checkins token insert"
+  on public.pt_checkins
+  for insert
+  to anon, authenticated
+  with check (
+    client_token is not null
+    and client_token = any(public.pt_request_checkin_tokens())
+  );
+
+-- update: 같은 날짜 UPSERT(POST + resolution=merge-duplicates) · 기존 행 수정
+create policy "pt_checkins token update"
+  on public.pt_checkins
+  for update
+  to anon, authenticated
+  using (
+    client_token is not null
+    and client_token = any(public.pt_request_checkin_tokens())
+  )
+  with check (
+    client_token is not null
+    and client_token = any(public.pt_request_checkin_tokens())
+  );
+
+-- ※ delete 정책은 만들지 않습니다 = anon 은 삭제 불가(실수로 전부 지워지는 사고 방지)
+
+-- 5) 권한 (Supabase 기본값과 동일하지만 명시) -------------------------------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.pt_checkins to anon;
+grant select, insert, update, delete on public.pt_checkins to authenticated;
+
+-- 6) 설치 확인 --------------------------------------------------------------
+-- RUN 후 결과가 ok=true 로 나오면 준비 완료입니다.
+select
+  true                                      as ok,
+  'public.pt_checkins'                      as table_name,
+  (select count(*) from public.pt_checkins) as row_count,
+  (select relrowsecurity from pg_class where oid = 'public.pt_checkins'::regclass) as rls_enabled,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_checkins') as policy_count;
+
+-- ============================================================================
+-- [참고] 앱이 실제로 보내는 요청 (검증/디버깅용 · 실행하지 않아도 됩니다)
+-- ----------------------------------------------------------------------------
+-- ① 회원 체크인 저장(UPSERT)
+--    POST {SUPABASE_URL}/rest/v1/pt_checkins?on_conflict=client_id,log_date
+--    headers: apikey:{ANON_KEY}
+--             Authorization: Bearer {ANON_KEY}
+--             Content-Type: application/json
+--             Prefer: resolution=merge-duplicates,return=representation
+--             x-checkin-token: {회원의 client_token}
+--    body:   [{"client_id":"3f2c9a1e-…","client_token":"4c1f…","client_name":"박준혁 회원님 (34세/남)",
+--              "log_date":"2026-12-16","weight":98.2,"steps":10250,
+--              "kcal":2600,"carbs":300,"protein":185,"fat":70,
+--              "condition":"좋음","memo":"수면 7시간","renewal_intent":"will_renew","source":"member"}]
+--    · 회원 라이트 모드(?mode=checkin)에서는 kcal·carbs·protein·fat 을 null 로 보내
+--      트레이너가 입력해 둔 값을 덮어쓰지 않습니다.
+--
+-- ② 트레이너 화면 동기화(GET)
+--    GET {SUPABASE_URL}/rest/v1/pt_checkins
+--        ?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at
+--        &order=log_date.desc[&client_id=eq.<회원ID>]
+--        &limit=500
+--    headers: apikey / Authorization + x-checkin-token: {회원 토큰들, 쉼표 구분}
+--
+-- ③ 수동 확인용 샘플 쿼리 (SQL Editor)
+--    select * from public.pt_checkins order by log_date desc limit 20;
+-- ============================================================================
+--
+-- [선택 · 디버깅용] 토큰 제한을 잠시 풀어 열람을 허용해야 할 때만 사용하세요 (권장하지 않음)
+-- ----------------------------------------------------------------------------
+-- drop policy if exists "pt_checkins token select" on public.pt_checkins;
+-- drop policy if exists "pt_checkins token insert" on public.pt_checkins;
+-- drop policy if exists "pt_checkins token update" on public.pt_checkins;
+-- create policy "pt_checkins open select" on public.pt_checkins for select to anon, authenticated using (true);
+-- create policy "pt_checkins open insert" on public.pt_checkins for insert to anon, authenticated with check (true);
+-- create policy "pt_checkins open update" on public.pt_checkins for update to anon, authenticated using (true) with check (true);
+--
+-- [선택 · 되돌리기] 디버깅 후 다시 토큰 대조 정책으로 잠그려면 이 파일을 그대로 다시 RUN 하세요.
+-- (drop policy if exists + create policy 라서 여러 번 실행해도 안전합니다.)
+--
+-- [안내] 토큰 RLS 를 적용하면 트레이너 기기는 회원 토큰을 보관한 기기에서만 전체 조회가 됩니다.
+--        회원 토큰은 체크인 링크를 만들 때 로컬 회원 데이터에 저장되고,
+--        HTML 이 저장하는 데이터(회원 목록)에 함께 들어가므로 백업/복원 시에도 유지됩니다.
+-- ============================================================================
