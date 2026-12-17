@@ -189,6 +189,22 @@
   }
   .calc-select:focus { border-color: var(--accent); }
   .calc-note { margin-top: 10px; text-align: left; }
+  .tabs.tabs-two { grid-template-columns: repeat(2, 1fr); }
+  .main-switch { margin-bottom: 10px; }
+  .main-switch .badge { margin-left: 4px; }
+  .ot-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ot-pill { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 8px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .ot-pill.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .ot-pill.new:not(.selected) { border-color: var(--warn); color: var(--warn-ink); }
+  .ot-fields { display: grid; gap: 6px; }
+  .ot-field { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.5; }
+  .ot-field small { flex: 0 0 78px; color: var(--muted); font-weight: 800; font-size: 11.5px; }
+  .ot-field span { flex: 1; min-width: 0; word-break: break-word; }
+  .ot-field a { color: var(--accent-ink); font-weight: 800; text-decoration: none; }
+  body.ot-mode #t-member-bar, body.ot-mode #main-tabs,
+  body.ot-mode #v-trainer, body.ot-mode #panel-workout,
+  body.ot-mode #v-posture, body.ot-mode #panel-calc { display: none !important; }
+  body:not(.ot-mode) #v-ot { display: none !important; }
   .chip {
     border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
     border-radius: 12px; padding: 11px 4px; text-align: center;
@@ -626,6 +642,10 @@
 </div>
 
 
+  <nav class="tabs tabs-two main-switch trainer-only" id="t-main-switch" role="tablist" aria-label="Screen switch">
+    <button id="t-switch-members" class="active" type="button" role="tab" aria-selected="true">Members</button>
+    <button id="t-switch-ot" type="button" role="tab" aria-selected="false">🆕 OT Bookings <span class="badge muted" id="t-ot-new-count">0</span></button>
+  </nav>
   <nav class="tabs tabs-four" id="main-tabs" role="tablist">
     <button id="tab-trainer" class="active" type="button" role="tab">PT · Macros</button>
     <button id="tab-workout" type="button" role="tab">Workouts</button>
@@ -633,6 +653,27 @@
     <button id="tab-calc" type="button" role="tab">Calorie Calc</button>
   </nav>
 
+  <!-- ================= OT bookings ================= -->
+  <section id="v-ot">
+    <div class="card">
+      <div class="card-label"><span>🆕 OT / consultation requests</span><button class="sec-btn" id="t-ot-refresh" type="button">Refresh</button></div>
+      <div class="ot-pills" id="t-ot-pills"></div>
+      <div class="delta-note" id="t-ot-status" style="text-align:left"></div>
+    </div>
+    <div class="card" id="t-ot-detail" hidden>
+      <div class="card-label"><span id="t-ot-name">—</span><span class="badge muted" id="t-ot-badge">New</span></div>
+      <div class="ot-fields" id="t-ot-fields"></div>
+      <div class="row wrap" style="margin-top:10px">
+        <button class="sec-btn" id="t-ot-cal" type="button">📅 Add to Google Calendar</button>
+        <button class="sec-btn" id="t-ot-convert" type="button">✅ Convert to member</button>
+      </div>
+      <div class="row wrap" style="margin-top:8px">
+        <button class="sec-btn" id="t-ot-done" type="button">Mark as consulted</button>
+        <button class="sec-btn danger-ghost" id="t-ot-delete" type="button" data-armed="0">Delete</button>
+      </div>
+      <div class="delta-note" id="t-ot-note" style="text-align:left"></div>
+    </div>
+  </section>
   <!-- ================= Trainer ================= -->
   <section id="v-trainer">
     <div class="card">
@@ -689,6 +730,16 @@
         <div class="macro-cell"><small>Fat (g)</small><input id="t-fat" type="number" inputmode="numeric" aria-label="Fat"></div>
       </div>
       <button class="primary-btn sm" id="t-macro-save" type="button">Save Goals</button>
+    </div>
+
+    <!-- One-line goal for the next round: it appears in the member's renewal card roadmap -->
+    <div class="card" id="t-nextgoal-card">
+      <div class="card-label"><span>Goal for the next round (one line)</span><span class="hint" id="t-nextgoal-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="row">
+        <input class="input-box" id="t-nextgoal" type="text" maxlength="120" placeholder="e.g. 3 sessions a week + 2kg down, squat 1RM 80kg" aria-label="Goal for the next round (one line)">
+      </div>
+      <button class="primary-btn sm" id="t-nextgoal-save" type="button" style="margin-top:9px">Save next-round goal</button>
+      <div class="delta-note" style="text-align:left">When the member picks "Will Renew" on the renewal card this line shows in the celebration card; with "Considering" or "This Term Only" it shows in the stage 2 roadmap.</div>
     </div>
 
     <!-- Weekly coaching note -->
@@ -3921,7 +3972,10 @@
     calcGoal = calcGoalKey(m && m.goal) || 'maintain';
     var last = calcLastWeight(m);
     var w = el('calc-weight');
-    if (w) w.value = last === null ? '70' : String(round1(last));
+    if (w) {
+      var fallbackW = num(c.weight);
+      w.value = last !== null ? String(round1(last)) : (fallbackW !== null ? String(round1(fallbackW)) : '70');
+    }
     var h = el('calc-height');
     if (h) h.value = String(num(c.height) !== null ? c.height : 170);
     var a = el('calc-age');
@@ -3966,7 +4020,9 @@
     m.carb = r.carb;
     m.pro = r.pro;
     m.fat = r.fat;
-    m.calc = { sex: r.sex, age: r.age, height: r.height, activity: r.activity };
+    m.calc = normalizeCalc(Object.assign({}, m.calc, {
+      sex: r.sex, age: r.age, height: r.height, activity: r.activity, weight: r.weight
+    }));
     saveState();
     renderTrainer();
     renderCalcGoalBadge();
@@ -3994,11 +4050,16 @@
     if ([1.2, 1.375, 1.55, 1.725, 1.9].indexOf(activity) < 0) activity = 1.55;
     var age = num(c.age);
     var height = num(c.height);
+    var weight = num(c.weight);
     return {
       sex: c.sex === 'f' ? 'f' : 'm',
       age: age === null ? 30 : Math.max(10, Math.min(100, Math.round(age))),
       height: height === null ? 170 : Math.max(100, Math.min(230, Math.round(height))),
-      activity: activity
+      activity: activity,
+      // OT members keep height/weight in calc so the calculator works before any log exists
+      weight: (weight !== null && weight > 0) ? round1(weight) : null,
+      // One-line next-round goal (travels to the member renewal card as pt_clients.calc.nextGoal)
+      nextGoal: String(c.nextGoal === null || c.nextGoal === undefined ? '' : c.nextGoal).trim().slice(0, 120)
     };
   }
 
@@ -5230,6 +5291,7 @@
     renderCoach(m);
     renderPin(m);
     renderLatestVideo(m);
+    renderNextGoal(m);
   }
 
   function bindEvents() {
@@ -5483,6 +5545,7 @@
     if (cloudOn()) setTimeout(function () { pullCloudNow(true); }, 700);
     if (authOn() && cloudOn()) setTimeout(function () { authPullClients(true); }, 1100);
     if (authOn() && cloudOn()) setTimeout(function () { authPullPresets(true); }, 1300);
+    if (authOn() && cloudOn()) setTimeout(function () { otLoad(true); }, 1500);
   }
 
   // Public API for tests & external handles
@@ -5531,6 +5594,425 @@
     return target;
   }
 
+  // =========================================================================
+  // 12. OT / consultation bookings (pt_ot_inquiries) - browse, Google Calendar, one-tap convert
+  // =========================================================================
+  var OT_TABLE = 'pt_ot_inquiries';
+  var OT_L = {
+    noCloud: 'Cloud is not configured, so OT bookings cannot load.',
+    loginNeeded: 'Sign in as the trainer to see OT requests. (Applicant phone numbers are locked to the signed-in trainer.)',
+    loadFail: 'Could not load OT bookings',
+    empty: 'No OT requests yet. They appear here when someone books a free OT from the check-in page.',
+    count: function (n, k) { return n + ' requests · ' + k + ' new'; },
+    phone: 'Phone', body: 'Sex · height · weight', goal: 'Goal', when: 'Preferred', memo: 'Notes', inquired: 'Received',
+    statusNew: 'New', statusDone: 'Consulted', statusConverted: 'Converted',
+    markDone: 'Mark as consulted', undoDone: 'Undo consulted',
+    deleteLabel: 'Delete', deleteConfirm: 'Tap again to delete',
+    deleteHint: 'Tap once more to delete this request.',
+    deleted: 'Request deleted.',
+    deleteFail: 'Could not delete',
+    loginFirst: 'Sign in to change OT requests.',
+    convertedNote: 'This request was converted to a member. Manage it under Members.',
+    note: 'The Google Calendar button drops the OT slot straight into your calendar. Converting creates a check-in link right away.',
+    calPhone: 'Phone', calGoal: 'Goal', calWhen: 'Preferred', calMemo: 'Notes',
+    calSource: 'MCT GYM Sinchon · free OT / consultation',
+    convertDone: function (name) { return 'Converted to ' + name + '. Send the check-in link to start.'; },
+    convertExisting: 'Already converted. Moved to that member.',
+    convertNeedLogin: 'Sign in so the conversion syncs to the cloud. The member was created locally.',
+    preamble: 'Adding the OT slot to Google Calendar.',
+    fallbackName: 'OT applicant',
+    goalOn: 'Shown on the member card',
+    goalOff: 'Empty = default encouraging line',
+    goalSaved: 'Saved the next-round goal.',
+    goalCleared: 'Cleared the next-round goal (default line is used).',
+    sexLabels: { m: 'Male', f: 'Female' },
+    expLabels: { beginner: 'Beginner', novice: 'Novice', intermediate: 'Intermediate', advanced: 'Advanced' },
+    goalLabels: { diet: 'Diet', posture: 'Posture', strength: 'Strength', other: 'Other' },
+    timeLabels: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', weekend: 'Weekend' }
+  };
+  var otState = { list: [], activeId: '', loaded: false, busy: false, error: '' };
+
+  function otLabel(map, v) {
+    var k = String(v === null || v === undefined ? '' : v);
+    if (!k) return '';
+    return (map && map[k]) ? map[k] : k;
+  }
+  function otQuery(path, opts) {
+    return (typeof authOn === 'function' && authOn()) ? authFetch(path, opts) : cloudFetch(path, opts);
+  }
+  function otFind(id) {
+    var list = otState.list || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function otStatusOf(row) {
+    var s = String((row && row.status) || 'new');
+    if (s === 'converted') return OT_L.statusConverted;
+    if (s === 'contacted' || s === 'done') return OT_L.statusDone;
+    return OT_L.statusNew;
+  }
+  function otNewCount() {
+    return (otState.list || []).filter(function (r) { return String(r.status || 'new') === 'new'; }).length;
+  }
+  function renderOtBadge() {
+    var b = el('t-ot-new-count');
+    if (!b) return;
+    var n = otNewCount();
+    b.textContent = String(n);
+    b.className = 'badge' + (n > 0 ? ' warn' : ' muted');
+  }
+  // Switch between managed members and OT bookings
+  function setMainView(view) {
+    var ot = view === 'ot';
+    if (document.body) document.body.classList.toggle('ot-mode', ot);
+    var a = el('t-switch-members'), b = el('t-switch-ot');
+    if (a) { a.classList.toggle('active', !ot); a.setAttribute('aria-selected', !ot ? 'true' : 'false'); }
+    if (b) { b.classList.toggle('active', ot); b.setAttribute('aria-selected', ot ? 'true' : 'false'); }
+    renderOtBadge();
+    if (ot) {
+      otRender();
+      if (!otState.loaded) otLoad(true);
+    } else {
+      renderAll();
+    }
+    return ot;
+  }
+  function otLoad(force) {
+    if (otState.busy) return Promise.resolve({ ok: false, reason: 'busy' });
+    if (!cloudOn()) {
+      otState.error = OT_L.noCloud;
+      otRender();
+      return Promise.resolve({ ok: false, reason: 'no-cloud' });
+    }
+    if (typeof authOn !== 'function' || !authOn()) {
+      otState.error = OT_L.loginNeeded;
+      otState.list = [];
+      otRender();
+      return Promise.resolve({ ok: false, reason: 'signed-out' });
+    }
+    otState.busy = true;
+    return otQuery('/rest/v1/' + OT_TABLE + '?select=*&order=created_at.desc&limit=200', { headers: {} })
+      .then(function (rows) {
+        otState.busy = false;
+        otState.list = Array.isArray(rows) ? rows : [];
+        otState.loaded = true;
+        otState.error = '';
+        var keep = otState.activeId && otState.list.some(function (r) { return r.id === otState.activeId; });
+        if (!keep) otState.activeId = otState.list.length ? otState.list[0].id : '';
+        otRender();
+        return { ok: true, rows: otState.list };
+      })
+      .catch(function (err) {
+        otState.busy = false;
+        otState.list = [];
+        otState.error = OT_L.loadFail + ' (' + err.message + ')';
+        otRender();
+        return { ok: false, reason: err.message };
+      });
+  }
+  function otField(label, valueHtml) {
+    return '<div class="ot-field"><small>' + esc(label) + '</small><span>' + valueHtml + '</span></div>';
+  }
+  function otBodyText(row) {
+    var bits = [];
+    var sex = otLabel(OT_L.sexLabels, row.sex);
+    if (sex) bits.push(sex);
+    if (num(row.height) !== null) bits.push(num(row.height) + 'cm');
+    if (num(row.weight) !== null) bits.push(num(row.weight) + 'kg');
+    var exp = otLabel(OT_L.expLabels, row.experience);
+    if (exp) bits.push(exp);
+    return bits.join(' · ');
+  }
+  function otWhenText(row) {
+    var bits = [];
+    if (row.preferred_days) bits.push(String(row.preferred_days));
+    var t = otLabel(OT_L.timeLabels, row.preferred_time);
+    if (t) bits.push(t);
+    return bits.join(' · ');
+  }
+  function otRender() {
+    renderOtBadge();
+    var pills = el('t-ot-pills');
+    if (pills) {
+      pills.innerHTML = '';
+      (otState.list || []).forEach(function (r) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ot-pill' + (String(r.status || 'new') === 'new' ? ' new' : '') +
+          (r.id === otState.activeId ? ' selected' : '');
+        b.setAttribute('data-ot-id', r.id);
+        b.textContent = (r.name || '—') + ' · ' + otStatusOf(r);
+        b.addEventListener('click', function () { otSelect(r.id); });
+        pills.appendChild(b);
+      });
+    }
+    var st = el('t-ot-status');
+    if (st) {
+      st.hidden = false;
+      if (otState.error) st.textContent = otState.error;
+      else if (!(otState.list || []).length) st.textContent = OT_L.empty;
+      else st.textContent = OT_L.count(otState.list.length, otNewCount());
+      st.className = 'delta-note' + (otState.error ? ' warn' : '');
+      st.style.textAlign = 'left';
+    }
+    var card = el('t-ot-detail');
+    var row = otFind(otState.activeId);
+    if (card) card.hidden = !row;
+    if (row) otRenderDetail(row);
+    return row;
+  }
+  function otRenderDetail(row) {
+    setText('t-ot-name', row.name || '—');
+    var badge = el('t-ot-badge');
+    if (badge) {
+      badge.textContent = otStatusOf(row);
+      badge.className = 'badge' + (String(row.status || 'new') === 'new' ? ' warn' : (String(row.status) === 'converted' ? '' : ' muted'));
+    }
+    var host = el('t-ot-fields');
+    if (host) {
+      var phoneRaw = String(row.phone || '');
+      var tel = phoneRaw.replace(/[^0-9+]/g, '');
+      var html = '';
+      html += otField(OT_L.phone, tel ? '<a href="tel:' + esc(tel) + '">' + esc(phoneRaw) + '</a>' : '—');
+      html += otField(OT_L.body, esc(otBodyText(row) || '—'));
+      html += otField(OT_L.goal, esc(otLabel(OT_L.goalLabels, row.goal) || '—'));
+      html += otField(OT_L.when, esc(otWhenText(row) || '—'));
+      html += otField(OT_L.memo, esc(row.memo || '—'));
+      html += otField(OT_L.inquired, esc(String(row.created_at || '').slice(0, 10) || '—'));
+      host.innerHTML = html;
+    }
+    var cal = el('t-ot-cal');
+    if (cal) cal.setAttribute('data-url', otCalendarUrl(row));
+    var conv = el('t-ot-convert');
+    if (conv) conv.disabled = String(row.status) === 'converted' && !!row.converted_client_id;
+    var done = el('t-ot-done');
+    if (done) done.textContent = (String(row.status) === 'contacted' || String(row.status) === 'done') ? OT_L.undoDone : OT_L.markDone;
+    var del = el('t-ot-delete');
+    if (del) { del.textContent = OT_L.deleteLabel; del.setAttribute('data-armed', '0'); }
+    var note = el('t-ot-note');
+    if (note) note.textContent = row.converted_client_id ? OT_L.convertedNote : OT_L.note;
+  }
+  function otSelect(id) {
+    otState.activeId = id || '';
+    return otRender();
+  }
+  // Google Calendar template URL - prefilled with the preferred day and time
+  function otPad2(n) { return String(n).length < 2 ? '0' + n : String(n); }
+  function otCalendarDates(row) {
+    var t = todayISO();
+    var day = String((row && row.preferred_days) || '');
+    var y = 0, mo = 0, dd = 0;
+    var full = day.match(/(\d{4})-(\d{2})-(\d{2})/);
+    var short = full ? null : day.match(/(\d{1,2})\s*[\/.\-\uc6d4]\s*(\d{1,2})/);
+    if (full) {
+      y = Number(full[1]); mo = Number(full[2]); dd = Number(full[3]);
+    } else if (short) {
+      var mm = Number(short[1]), ddd = Number(short[2]);
+      if (mm >= 1 && mm <= 12 && ddd >= 1 && ddd <= 31) {
+        y = Number(t.slice(0, 4)); mo = mm; dd = ddd;
+      }
+    }
+    if (!y || !mo || !dd) {
+      var nx = new Date();
+      nx.setDate(nx.getDate() + 1);
+      y = nx.getFullYear(); mo = nx.getMonth() + 1; dd = nx.getDate();
+    }
+    var pt = String((row && row.preferred_time) || '');
+    var h = 19;
+    if (/morning|^am$/i.test(pt)) h = 10;
+    else if (/afternoon|^pm$/i.test(pt)) h = 14;
+    else if (/evening|night/i.test(pt)) h = 19;
+    else if (/weekend/i.test(pt)) h = 10;
+    var base = '' + y + otPad2(mo) + otPad2(dd) + 'T';
+    return base + otPad2(h) + '0000/' + base + otPad2(h + 1) + '0000';
+  }
+  function otCalendarUrl(row) {
+    var r = row || {};
+    var lines = [];
+    if (r.phone) lines.push(OT_L.calPhone + ': ' + r.phone);
+    var goal = otLabel(OT_L.goalLabels, r.goal);
+    if (goal) lines.push(OT_L.calGoal + ': ' + goal);
+    var when = otWhenText(r);
+    if (when) lines.push(OT_L.calWhen + ': ' + when);
+    if (r.memo) lines.push(OT_L.calMemo + ': ' + r.memo);
+    lines.push(OT_L.calSource);
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent('[OT] ' + String(r.name || '')) +
+      '&details=' + encodeURIComponent(lines.join('\n')) +
+      '&dates=' + otCalendarDates(r) +
+      '&ctz=' + encodeURIComponent('Asia/Seoul');
+  }
+  // Survey goal -> calculator goal (cut/maintain/bulk)
+  function otGoalKey(raw) {
+    var s = String(raw || '');
+    if (/diet|cut|weight|loss/i.test(s)) return 'cut';
+    if (/strength|bulk|muscle|fitness/i.test(s)) return 'bulk';
+    if (/posture|maintain|shape/i.test(s)) return 'maintain';
+    return '';
+  }
+  // First macros for a new member with Mifflin-St Jeor (same formula as the calculator)
+  function otMacros(sex, goalKey, weight, height, age, activity) {
+    var bmr = calcBmr(sex, weight, height, age);
+    var tdee = Math.round(bmr * activity);
+    var target = goalKey === 'cut' ? Math.max(1200, tdee - 400) : (goalKey === 'bulk' ? tdee + 300 : tdee);
+    var pro = Math.round(weight * (goalKey === 'cut' ? 2.0 : 1.8));
+    var fat = Math.round(Math.max(weight * 0.7, (target * 0.25) / 9));
+    var carb = Math.round(Math.max(50, (target - pro * 4 - fat * 9) / 4));
+    return { target: target, carb: carb, pro: pro, fat: fat };
+  }
+  function otPatch(id, patch) {
+    var row = otFind(id);
+    if (!cloudOn() || typeof authOn !== 'function' || !authOn()) {
+      if (row) Object.assign(row, patch);
+      otRender();
+      return Promise.resolve({ ok: false, reason: 'signed-out' });
+    }
+    return otQuery('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify(Object.assign({ updated_at: new Date().toISOString() }, patch))
+    }).then(function (data) {
+      var out = Array.isArray(data) ? data[0] : (data && typeof data === 'object' ? data : null);
+      // Keep what we sent even when the response carries only some columns
+      if (row) { Object.assign(row, out || {}); Object.assign(row, patch); }
+      otRender();
+      return { ok: true, data: data };
+    }).catch(function (err) {
+      if (row) Object.assign(row, patch);
+      otRender();
+      return { ok: false, reason: err.message };
+    });
+  }
+  function otToggleDone(id) {
+    var row = otFind(id);
+    if (!row) return null;
+    var done = String(row.status) === 'contacted' || String(row.status) === 'done';
+    var next = done ? 'new' : 'contacted';
+    row.status = next;
+    otRender();
+    otPatch(row.id, { status: next });
+    return next;
+  }
+  // Convert to member: name, goal, height, weight and notes carry over, first macros included
+  function otConvert(id) {
+    var row = otFind(id);
+    if (!row) return { ok: false, reason: 'no-row' };
+    if (String(row.status) === 'converted' && row.converted_client_id) {
+      var exist = findMember(row.converted_client_id);
+      if (exist) {
+        appState.activeId = exist.id;
+        saveState();
+        setMainView('members');
+        showToast(OT_L.convertExisting);
+        return { ok: true, member: exist, existing: true };
+      }
+    }
+    var name = String(row.name || '').trim() || OT_L.fallbackName;
+    var m = createMember(name);
+    var goalKey = otGoalKey(row.goal);
+    if (goalKey) m.goal = goalKey;
+    var h = num(row.height), w = num(row.weight);
+    var sex = String(row.sex || '').toLowerCase() === 'f' ? 'f' : 'm';
+    m.calc = normalizeCalc({
+      sex: sex,
+      age: 30,
+      height: h === null ? 170 : h,
+      weight: w,
+      activity: 1.55,
+      nextGoal: ''
+    });
+    if (h !== null && w !== null && w > 0) {
+      var mac = otMacros(sex, goalKey || 'maintain', w, h, 30, 1.55);
+      m.kcal = mac.target;
+      m.carb = mac.carb;
+      m.pro = mac.pro;
+      m.fat = mac.fat;
+    }
+    m.coachNote = String(row.memo || '').slice(0, 400);
+    appState.members.push(m);
+    appState.activeId = m.id;
+    saveState();
+    setMainView('members');
+    showToast(OT_L.convertDone(name));
+    var patched = otPatch(row.id, { status: 'converted', converted_client_id: m.id });
+    patched.then(function (res) {
+      if (res && res.ok === false && res.reason === 'signed-out') showToast(OT_L.convertNeedLogin);
+    });
+    return { ok: true, member: m, existing: false };
+  }
+  function otDelete(id) {
+    if (!cloudOn() || typeof authOn !== 'function' || !authOn()) {
+      showToast(OT_L.loginFirst);
+      return Promise.resolve({ ok: false, reason: 'signed-out' });
+    }
+    return otQuery('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { 'Prefer': 'return=minimal' }
+    }).then(function () {
+      otState.list = (otState.list || []).filter(function (r) { return r.id !== id; });
+      if (otState.activeId === id) otState.activeId = otState.list.length ? otState.list[0].id : '';
+      otRender();
+      showToast(OT_L.deleted);
+      return { ok: true };
+    }).catch(function (err) {
+      showToast(OT_L.deleteFail + ' (' + err.message + ')');
+      return { ok: false, reason: err.message };
+    });
+  }
+  function otDeleteArmed(id) {
+    var btn = el('t-ot-delete');
+    if (!btn) { return otDelete(id); }
+    if (btn.getAttribute('data-armed') === '1') {
+      btn.setAttribute('data-armed', '0');
+      return otDelete(id);
+    }
+    btn.setAttribute('data-armed', '1');
+    btn.textContent = OT_L.deleteConfirm;
+    showToast(OT_L.deleteHint);
+    return null;
+  }
+  function otOpenCalendar(id) {
+    var row = otFind(id);
+    if (!row) return null;
+    var url = otCalendarUrl(row);
+    try { window.open(url, '_blank'); } catch (e) {}
+    return url;
+  }
+  // ------------------------------------------------ Trainer one-line next-round goal
+  function renderNextGoal(m) {
+    var c = (m && m.calc && typeof m.calc === 'object') ? m.calc : {};
+    var inp = el('t-nextgoal');
+    if (inp && document.activeElement !== inp) inp.value = String(c.nextGoal || '');
+    var st = el('t-nextgoal-state');
+    if (st) st.textContent = c.nextGoal ? OT_L.goalOn : OT_L.goalOff;
+  }
+  function saveNextGoal() {
+    var m = curMember();
+    if (!m) return '';
+    var inp = el('t-nextgoal');
+    var v = String(inp ? inp.value : '').trim().slice(0, 120);
+    m.calc = normalizeCalc(Object.assign({}, m.calc, { nextGoal: v }));
+    saveState();
+    renderTrainer();
+    renderCalcState();
+    showToast(v ? OT_L.goalSaved : OT_L.goalCleared);
+    return v;
+  }
+
+  function bindOtEvents() {
+    if (el('t-switch-members')) el('t-switch-members').addEventListener('click', function () { setMainView('members'); });
+    if (el('t-switch-ot')) el('t-switch-ot').addEventListener('click', function () { setMainView('ot'); });
+    if (el('t-ot-refresh')) el('t-ot-refresh').addEventListener('click', function () { otLoad(true); });
+    if (el('t-ot-cal')) el('t-ot-cal').addEventListener('click', function () { otOpenCalendar(otState.activeId); });
+    if (el('t-ot-convert')) el('t-ot-convert').addEventListener('click', function () { otConvert(otState.activeId); });
+    if (el('t-ot-done')) el('t-ot-done').addEventListener('click', function () { otToggleDone(otState.activeId); });
+    if (el('t-ot-delete')) el('t-ot-delete').addEventListener('click', function () { otDeleteArmed(otState.activeId); });
+    if (el('t-nextgoal-save')) el('t-nextgoal-save').addEventListener('click', function () { saveNextGoal(); });
+    if (el('t-nextgoal')) el('t-nextgoal').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); saveNextGoal(); }
+    });
+  }
+  bindOtEvents();
   window.MCT = {
     getState: function () { return appState; },
     getMember: function () { return curMember(); },
@@ -5571,6 +6053,19 @@
     prescribedTodayRecord: prescribedTodayRecord,
     savePin: savePin,
     setMemberFilter: setMemberFilter,
+    nextGoal: saveNextGoal,
+    setMainView: setMainView,
+    ot: {
+      state: function () { return otState; },
+      load: otLoad,
+      render: otRender,
+      select: otSelect,
+      calendarUrl: otCalendarUrl,
+      convert: otConvert,
+      toggleDone: otToggleDone,
+      remove: otDelete,
+      openCalendar: otOpenCalendar
+    },
     filteredMembers: filteredMembers,
     filterMatches: matchesFilter,
     auth: {

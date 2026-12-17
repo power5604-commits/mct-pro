@@ -564,6 +564,36 @@
   body.pin-locked #m-date-bar,
   body.pin-locked #m-coach-card { display: none !important; }
   .member-mode .trainer-only { display: none !important; }
+  /* Renewal 3-tier report · first-time OT booking */
+  .renewal-report { margin-top: 12px; }
+  .renewal-hero { background: var(--accent-soft); border-radius: 14px; padding: 12px 13px; }
+  .renewal-hero b { display: block; font-size: 14px; color: var(--accent-ink); }
+  .renewal-hero p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
+  .renewal-report .stat-grid { margin-top: 9px; }
+  .renewal-goal { margin-top: 10px; background: var(--surface-2); border-radius: 13px; padding: 11px 12px; }
+  .renewal-goal small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); }
+  .renewal-goal b { display: block; margin-top: 3px; font-size: 13px; line-height: 1.5; }
+  .renewal-cont { margin-top: 9px; font-size: 12px; color: var(--accent-ink); background: var(--accent-soft); border-radius: 12px; padding: 9px 11px; line-height: 1.5; }
+  .renewal-tier { border-top: 1px dashed var(--line); padding-top: 11px; margin-top: 11px; }
+  .renewal-tier:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .tier-head { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; }
+  .tier-no { width: 19px; height: 19px; border-radius: 50%; background: var(--accent); color: #ffffff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tier-body { margin-top: 7px; font-size: 12.5px; line-height: 1.6; color: var(--ink); }
+  .gauge-row { margin-top: 10px; }
+  .gauge-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .gauge-head b { font-size: 12.5px; color: var(--ink); }
+  .gauge-row.low .gauge-head b { color: var(--warn-ink); }
+  .gauge-track { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .gauge-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
+  .gauge-fill.low { background: var(--warn); }
+  .gauge-note { margin-top: 5px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+  .gauge-row.low .gauge-note { color: var(--warn-ink); font-weight: 700; }
+  .ot-entry { width: 100%; border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--accent-ink); border-radius: 14px; padding: 13px 12px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; margin: 10px 0 12px; }
+  .ot-entry:active { transform: scale(0.99); }
+  #m-ot-panel textarea { width: 100%; min-height: 74px; }
+  body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
+  body.ot-open #m-date-bar, body.ot-open #m-coach-card { display: none !important; }
+  body:not(.ot-open) #m-ot-panel { display: none !important; }
   @media (max-width: 380px) {
     .tabs button { font-size: 11px; }
     .macro-grid { gap: 5px; }
@@ -652,6 +682,7 @@
       <span class="mct-greet-text"><b>Hi there!</b> Ten seconds is all today’s check-in takes.</span>
     </div>
     <div class="cloud-status warn" id="m-demo-note" style="text-align:left">Demo mode · open the check-in link your trainer sent to connect your PT sessions and renewal intent. Without a link you can still try today’s check-in here.</div>
+    <button class="ot-entry" id="m-ot-open" type="button">👋 First time here? Book a free OT / consultation</button>
 
     <button class="hw-summary" id="m-hw-summary" type="button" aria-label="Homework done · open the Workouts tab" hidden>
       <span id="m-hw-summary-text">📋 Homework 0/0 done</span>
@@ -670,6 +701,7 @@
         <button class="chip" type="button" data-intent="will_renew">Will Renew</button>
         <button class="chip" type="button" data-intent="considering">Considering</button>
         <button class="chip" type="button" data-intent="until_this">This Term Only</button>
+      <div class="renewal-report" id="m-renewal-report" hidden></div>
       </div>
     </div>
 
@@ -787,6 +819,63 @@
     </div>
   </section>
 
+  <!-- ================= First time · Free OT / consultation ================= -->
+  <section id="m-ot-panel" hidden>
+    <div class="card" id="m-ot-form-card">
+      <div class="card-label"><span>👋 First time here? Free OT / consultation</span><button class="sec-btn" id="m-ot-close" type="button">← Back to check-in</button></div>
+      <div class="delta-note" style="text-align:left">A name and a phone number are all we need. Everything else is optional.</div>
+      <div class="row" style="margin-top:10px">
+        <input class="input-box" id="m-ot-name" type="text" maxlength="20" autocomplete="name" placeholder="Name (required)" aria-label="Name (required)">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input class="input-box" id="m-ot-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="Phone number (required)" aria-label="Phone number (required)">
+      </div>
+      <div class="sub-title"><span>Sex (optional)</span></div>
+      <div class="chips two" id="m-ot-sex">
+        <button class="chip" type="button" data-ot="sex" data-value="m" aria-pressed="false">Male</button>
+        <button class="chip" type="button" data-ot="sex" data-value="f" aria-pressed="false">Female</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input class="input-box" id="m-ot-height" type="number" inputmode="decimal" min="100" max="230" step="0.5" placeholder="Height cm (optional)" aria-label="Height cm (optional)">
+        <input class="input-box" id="m-ot-weight" type="number" inputmode="decimal" min="20" max="300" step="0.1" placeholder="Weight kg (optional)" aria-label="Weight kg (optional)">
+      </div>
+      <div class="sub-title"><span>Training experience (optional)</span></div>
+      <div class="chips" id="m-ot-experience">
+        <button class="chip" type="button" data-ot="experience" data-value="beginner" aria-pressed="false">Beginner</button>
+        <button class="chip" type="button" data-ot="experience" data-value="novice" aria-pressed="false">Novice</button>
+        <button class="chip" type="button" data-ot="experience" data-value="intermediate" aria-pressed="false">Intermediate</button>
+        <button class="chip" type="button" data-ot="experience" data-value="advanced" aria-pressed="false">Advanced</button>
+      </div>
+      <div class="sub-title"><span>Goal</span></div>
+      <div class="chips" id="m-ot-goal">
+        <button class="chip" type="button" data-ot="goal" data-value="diet" aria-pressed="false">Diet</button>
+        <button class="chip" type="button" data-ot="goal" data-value="posture" aria-pressed="false">Posture</button>
+        <button class="chip" type="button" data-ot="goal" data-value="strength" aria-pressed="false">Strength</button>
+        <button class="chip" type="button" data-ot="goal" data-value="other" aria-pressed="false">Other</button>
+      </div>
+      <div class="sub-title"><span>Preferred day</span></div>
+      <div class="row">
+        <input class="input-box" id="m-ot-days" type="text" maxlength="40" placeholder="e.g. this Saturday / 12/20 (Sat)" aria-label="Preferred day">
+      </div>
+      <div class="sub-title"><span>Preferred time</span></div>
+      <div class="chips" id="m-ot-time">
+        <button class="chip" type="button" data-ot="time" data-value="morning" aria-pressed="false">Morning</button>
+        <button class="chip" type="button" data-ot="time" data-value="afternoon" aria-pressed="false">Afternoon</button>
+        <button class="chip" type="button" data-ot="time" data-value="evening" aria-pressed="false">Evening</button>
+        <button class="chip" type="button" data-ot="time" data-value="weekend" aria-pressed="false">Weekend</button>
+      </div>
+      <div class="sub-title"><span>Anything we should know (optional)</span></div>
+      <textarea class="coach-input" id="m-ot-memo" maxlength="300" placeholder="e.g. My lower back is sensitive, so I want to avoid heavy lifts." aria-label="Anything we should know (optional)"></textarea>
+      <button class="primary-btn" id="m-ot-submit" type="button" style="margin-top:12px">Book my free OT</button>
+      <div class="cloud-status" id="m-ot-status" hidden></div>
+    </div>
+    <div class="card" id="m-ot-done" hidden>
+      <div class="card-label"><span>👋 Free OT / consultation</span><span class="badge">Received</span></div>
+      <div class="renewal-hero"><b id="m-ot-done-title">Your request is in!</b><p id="m-ot-done-body"></p></div>
+      <div class="renewal-cont" id="m-ot-done-note">Your trainer will check it and text you back.</div>
+      <button class="sec-btn" id="m-ot-again" type="button" style="margin-top:10px">Send another request</button>
+    </div>
+  </section>
   <!-- ================= Workouts ================= -->
   <section id="m-panel-workout" hidden>
     <!-- Today’s prescription: the trainer’s session routine sits above the log for a one-tap check and record -->
@@ -3058,6 +3147,7 @@
     document.querySelectorAll('#m-intent-chips .chip').forEach(function (c) {
       c.classList.toggle('selected', c.getAttribute('data-intent') === (draft.intent || m.renewalIntent));
     });
+    renderRenewalReport(m);
 
     // Weight
     var wIn = el('m-weight');
@@ -3249,6 +3339,9 @@
 
   function renderDemoNote() {
     var n = el('m-demo-note');
+    var openBtn = el('m-ot-open');
+    if (openBtn) openBtn.hidden = !!appState.linked;
+    if (appState.linked && document.body && document.body.classList.contains('ot-open')) otClose();
     if (!n) return;
     n.hidden = !!appState.linked;
   }
@@ -3344,6 +3437,378 @@
   }
 
   // =========================================================================
+  // =========================================================================
+  // 7-1. Renewal report per choice (hopeful celebration / independence check)
+  // =========================================================================
+  var RENEW_L = {
+    heroTitle: '🎉 On to the next stage',
+    heroBody: function (m, pct) {
+      return 'You have done ' + m.ptUsed + '/' + m.ptTotal + ' sessions (' + pct + '%). The change you built is already on the record.';
+    },
+    statWeight: 'Weight change',
+    statVolume: 'Weekly volume',
+    statCheckin: 'Check-ins',
+    statWorkout: 'Workouts',
+    nextGoalLabel: 'Your trainer\'s goal for the next round',
+    continuity: 'Every record you built carries straight into the next stage!',
+    tier1: 'My change (results)',
+    tier2: 'Training on your own',
+    tier3: 'Stage 1 → Stage 2 roadmap',
+    hwLabel: 'Home workout (prescription) adherence',
+    kcalLabel: 'Days within ±10% of target calories',
+    hwLow: function (v) { return 'You finished ' + v + '% of your solo days. In stage 2, fixing three homework days a week makes this far steadier.'; },
+    kcalLow: function (v) { return 'You stayed within ±10% on ' + v + '% of your days. Planning one meal ahead on eating-out days lifts this quickly.'; },
+    hwOk: 'You keep it up on your own.',
+    kcalOk: 'You hold your calorie target steadily.',
+    hwNoData: 'No homework has been prescribed yet.',
+    kcalNoData: 'No calorie records yet.',
+    defaultGoal: 'Keep the habits you built and raise the training intensity one step.',
+    tier3Body: 'Re-enrolling keeps your diet, workout and posture records going without a break. The baseline you built in stage 1 becomes your stage 2 starting point.',
+    weightLine: function (a, b, d) { return 'Weight ' + a + 'kg → ' + b + 'kg (' + d + ')'; },
+    weightNone: 'Only one weight record so far.',
+    volumeLine: function (g, v) { return 'Weekly volume ' + g + ' (last 7 days ' + v + ')'; },
+    volumeOnly: function (v) { return 'Last 7 days ' + v + ' (no previous week to compare)'; },
+    volumeNone: 'No workout records yet.',
+    days: ' days',
+    count: ''
+  };
+
+  function renewWeightText(d) {
+    if (d === null || d === undefined) return '—';
+    return (d > 0 ? '+' : '') + d.toFixed(1) + 'kg';
+  }
+  function renewPctText(v) {
+    if (v === null || v === undefined) return '—';
+    return (v > 0 ? '+' : '') + v + '%';
+  }
+  // The trainer's one-line goal for the next round (pt_clients.calc.nextGoal) - default cheer when empty
+  function renewNextGoal(m) {
+    var c = (m && m.calc && typeof m.calc === 'object') ? m.calc : {};
+    var t = String(c.nextGoal || '').trim();
+    return t || RENEW_L.defaultGoal;
+  }
+  function renewRecords(m) {
+    var out = [];
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      (((m || {}).workouts || {})[k] || []).forEach(function (w) {
+        if (w && w.deleted !== true) out.push(w);
+      });
+    });
+    return out;
+  }
+  function renewVolume(m, from, to) {
+    var total = 0;
+    renewRecords(m).forEach(function (w) {
+      var d = String(w.date || '').slice(0, 10);
+      if (d >= from && d <= to) total += woSetVolume(w);
+    });
+    return total;
+  }
+  // Independence window: 3-14 days since the first record
+  function renewWindow(m) {
+    var logs = sortedLogs(m);
+    if (!logs.length) return 7;
+    var first = parseISO(logs[0].date);
+    if (!first) return 7;
+    var days = Math.floor((Date.now() - first.getTime()) / 86400000) + 1;
+    return Math.max(3, Math.min(14, days));
+  }
+  function renewalStats(m) {
+    var logs = sortedLogs(m).filter(function (l) { return num(l.weight) !== null; });
+    var first = logs.length ? logs[0] : null;
+    var last = logs.length ? logs[logs.length - 1] : null;
+    var weightDelta = (first && last && first.date !== last.date)
+      ? round1(Number(last.weight) - Number(first.weight)) : null;
+    var today = todayISO();
+    var volNow = renewVolume(m, addDaysISO(today, -6), today);
+    var volPrev = renewVolume(m, addDaysISO(today, -13), addDaysISO(today, -7));
+    var volGrowth = volPrev > 0 ? Math.round(((volNow - volPrev) / volPrev) * 100) : null;
+    var win = renewWindow(m);
+    var from = addDaysISO(today, -(win - 1));
+    // Home workout adherence: days with a prescribed exercise filled / window days
+    var pids = {};
+    normalizePrescribed(m.prescribed).forEach(function (p) { pids[String(p.id)] = true; });
+    var hwDays = {};
+    renewRecords(m).forEach(function (w) {
+      var d = String(w.date || '').slice(0, 10);
+      if (d < from || d > today) return;
+      if (w.pid && pids[String(w.pid)]) hwDays[d] = true;
+    });
+    var hwRate = Object.keys(pids).length
+      ? Math.round((Object.keys(hwDays).length / win) * 100) : null;
+    // Share of days within +-10% of the calorie target
+    var goalKcal = num(m.kcal);
+    var kcalDays = 0, kcalOk = 0;
+    sortedLogs(m).forEach(function (l) {
+      var d = String(l.date || '').slice(0, 10);
+      if (d < from || d > today) return;
+      var k = num(l.kcal);
+      if (k === null || k <= 0) return;
+      if (goalKcal === null || goalKcal <= 0) return;
+      kcalDays++;
+      if (Math.abs(k - goalKcal) / goalKcal <= 0.10) kcalOk++;
+    });
+    var kcalRate = kcalDays ? Math.round((kcalOk / kcalDays) * 100) : null;
+    return {
+      weightDelta: weightDelta, volNow: volNow, volGrowth: volGrowth,
+      hwRate: hwRate, kcalRate: kcalRate, win: win,
+      checkinDays: sortedLogs(m).length, workoutCount: renewRecords(m).length
+    };
+  }
+  // One independence gauge row - amber warning tone with a plain insight under 70%
+  function renewGauge(label, pct, lowText, okText, noDataText) {
+    var low = pct !== null && pct < 70;
+    var note = pct === null ? noDataText : (low ? lowText(pct) : okText);
+    return '<div class="gauge-row' + (low ? ' low' : '') + '">' +
+      '<div class="gauge-head"><span>' + esc(label) + '</span><b>' +
+        (pct === null ? '—' : pct + '%') + '</b></div>' +
+      '<div class="gauge-track"><div class="gauge-fill' + (low ? ' low' : '') +
+        '" style="width:' + (pct === null ? 0 : Math.max(0, Math.min(100, pct))) + '%"></div></div>' +
+      '<div class="gauge-note">' + esc(note) + '</div>' +
+      '</div>';
+  }
+  function renewVolumeStat(s) {
+    if (s.volGrowth !== null) return renewPctText(s.volGrowth);
+    if (s.volNow > 0) return fmtInt(s.volNow) + 'kg';
+    return '—';
+  }
+  function renewChangeLine(m, s) {
+    var logs = sortedLogs(m).filter(function (l) { return num(l.weight) !== null; });
+    var bits = [];
+    if (logs.length >= 2) {
+      bits.push(RENEW_L.weightLine(fmt1(logs[0].weight), fmt1(logs[logs.length - 1].weight), renewWeightText(s.weightDelta)));
+    } else {
+      bits.push(RENEW_L.weightNone);
+    }
+    if (s.volGrowth !== null) bits.push(RENEW_L.volumeLine(renewPctText(s.volGrowth), fmtInt(s.volNow) + 'kg'));
+    else if (s.volNow > 0) bits.push(RENEW_L.volumeOnly(fmtInt(s.volNow) + 'kg'));
+    else bits.push(RENEW_L.volumeNone);
+    return bits.join(' · ');
+  }
+  function renderRenewalReport(m) {
+    var box = el('m-renewal-report');
+    if (!box) return false;
+    var pct = m ? ptPct(m) : 0;
+    var intent = m ? normalizeIntent(m.renewalIntent) : '';
+    if (!m || !m.ptTotal || pct < 70 || !intent) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return false;
+    }
+    var s = renewalStats(m);
+    var goal = renewNextGoal(m);
+    var html;
+    if (intent === 'will_renew') {
+      html = '<div class="renewal celebration" data-renewal="yes">' +
+        '<div class="renewal-hero"><b>' + esc(RENEW_L.heroTitle) + '</b><p>' + esc(RENEW_L.heroBody(m, pct)) + '</p></div>' +
+        '<div class="stat-grid">' +
+          '<div class="stat"><small>' + esc(RENEW_L.statWeight) + '</small><b class="' +
+            (s.weightDelta !== null && s.weightDelta < 0 ? 'accent' : '') + '">' + renewWeightText(s.weightDelta) + '</b></div>' +
+          '<div class="stat"><small>' + esc(RENEW_L.statVolume) + '</small><b class="' +
+            (s.volGrowth !== null && s.volGrowth > 0 ? 'accent' : '') + '">' + renewVolumeStat(s) + '</b></div>' +
+          '<div class="stat"><small>' + esc(RENEW_L.statCheckin) + '</small><b>' + s.checkinDays + RENEW_L.days + '</b></div>' +
+          '<div class="stat"><small>' + esc(RENEW_L.statWorkout) + '</small><b>' + s.workoutCount + RENEW_L.count + '</b></div>' +
+        '</div>' +
+        '<div class="renewal-goal"><small>' + esc(RENEW_L.nextGoalLabel) + '</small><b id="m-renewal-nextgoal">' + esc(goal) + '</b></div>' +
+        '<div class="renewal-cont">' + esc(RENEW_L.continuity) + '</div>' +
+      '</div>';
+    } else {
+      html = '<div class="renewal report3" data-renewal="' + esc(intent) + '">' +
+        '<div class="renewal-tier" data-tier="1">' +
+          '<div class="tier-head"><span class="tier-no">1</span><b>' + esc(RENEW_L.tier1) + '</b></div>' +
+          '<div class="tier-body">' + esc(renewChangeLine(m, s)) + '</div>' +
+        '</div>' +
+        '<div class="renewal-tier" data-tier="2">' +
+          '<div class="tier-head"><span class="tier-no">2</span><b>' + esc(RENEW_L.tier2) + '</b></div>' +
+          renewGauge(RENEW_L.hwLabel, s.hwRate, RENEW_L.hwLow, RENEW_L.hwOk, RENEW_L.hwNoData) +
+          renewGauge(RENEW_L.kcalLabel, s.kcalRate, RENEW_L.kcalLow, RENEW_L.kcalOk, RENEW_L.kcalNoData) +
+        '</div>' +
+        '<div class="renewal-tier" data-tier="3">' +
+          '<div class="tier-head"><span class="tier-no">3</span><b>' + esc(RENEW_L.tier3) + '</b></div>' +
+          '<div class="renewal-goal"><small>' + esc(RENEW_L.nextGoalLabel) + '</small><b id="m-renewal-nextgoal">' + esc(goal) + '</b></div>' +
+          '<div class="renewal-cont">' + esc(RENEW_L.tier3Body) + '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    box.innerHTML = html;
+    box.hidden = false;
+    return true;
+  }
+
+  // =========================================================================
+  // 7-2. First-time free OT / consultation booking before sign-in (anon INSERT only)
+  // =========================================================================
+  var OT_TABLE = 'pt_ot_inquiries';
+  var OT_DONE_KEY = 'mct_ot_submitted_v1';
+  var OT_L = {
+    doneTitle: 'Your request is in!',
+    doneBody: function (r) {
+      var when = [r.days, r.time].filter(Boolean).join(' ');
+      return (r.name ? r.name + ', your ' : 'Your ') + 'free OT / consultation request is received.' + (when ? ' Preferred: ' + when : '');
+    },
+    doneNote: 'Your trainer will check it and text you back. You can settle the exact time together.',
+    again: 'Send another request',
+    timeLabels: { morning: 'morning', afternoon: 'afternoon', evening: 'evening', weekend: 'weekend' },
+    needName: 'Please enter your name.',
+    needPhone: 'Please enter a valid phone number (digits only).',
+    unready: 'Booking is not set up yet. Please tell your trainer directly.',
+    sending: 'Sending your request…',
+    fail: 'Could not send the request. Please try again in a moment.'
+  };
+  var otPick = { sex: '', experience: '', goal: '', time: '' };
+
+  function otCfg() {
+    if (cloudCfg && cloudCfg.url && cloudCfg.key) return cloudCfg;
+    return DEFAULT_SB || { url: '', key: '' };
+  }
+  function otStatusLine(text, kind) {
+    var n = el('m-ot-status');
+    if (!n) return;
+    n.hidden = !text;
+    n.textContent = text || '';
+    n.className = 'cloud-status' + (kind ? ' ' + kind : '');
+  }
+  function otTimeLabel(v) {
+    var k = String(v || '');
+    return (OT_L.timeLabels && OT_L.timeLabels[k]) ? OT_L.timeLabels[k] : k;
+  }
+  function otStored() {
+    var raw = null;
+    try { raw = localStorage.getItem(OT_DONE_KEY); } catch (e) {}
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+  function otPaintPicks() {
+    var groups = { sex: '#m-ot-sex', experience: '#m-ot-experience', goal: '#m-ot-goal', time: '#m-ot-time' };
+    Object.keys(groups).forEach(function (k) {
+      var host = document.querySelector(groups[k]);
+      if (!host) return;
+      Array.prototype.forEach.call(host.querySelectorAll('[data-ot]'), function (b) {
+        var on = b.getAttribute('data-value') === otPick[k];
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+  }
+  function otShowForm() {
+    var card = el('m-ot-form-card'), done = el('m-ot-done');
+    if (card) card.hidden = false;
+    if (done) done.hidden = true;
+  }
+  function otShowDone(rec) {
+    var r = rec || otStored() || {};
+    var card = el('m-ot-form-card'), done = el('m-ot-done');
+    if (card) card.hidden = true;
+    if (done) done.hidden = false;
+    setText('m-ot-done-title', OT_L.doneTitle);
+    setText('m-ot-done-body', OT_L.doneBody(r));
+    setText('m-ot-done-note', OT_L.doneNote);
+  }
+  function otOpen() {
+    if (appState && appState.linked) return false;
+    if (document.body) document.body.classList.add('ot-open');
+    var panel = el('m-ot-panel');
+    if (panel) panel.hidden = false;
+    otPaintPicks();
+    if (otStored()) otShowDone(); else otShowForm();
+    otStatusLine('', '');
+    return true;
+  }
+  function otClose() {
+    if (document.body) document.body.classList.remove('ot-open');
+    var panel = el('m-ot-panel');
+    if (panel) panel.hidden = true;
+    return true;
+  }
+  function otPickValue(group, value) {
+    otPick[group] = otPick[group] === value ? '' : value;
+    otPaintPicks();
+    return otPick[group];
+  }
+  function otPayload() {
+    function val(id) { var n = el(id); return n ? String(n.value || '').trim() : ''; }
+    var h = num(val('m-ot-height')), w = num(val('m-ot-weight'));
+    return {
+      name: val('m-ot-name').slice(0, 20),
+      phone: val('m-ot-phone').slice(0, 20),
+      sex: otPick.sex || null,
+      height: h === null ? null : Math.round(h * 10) / 10,
+      weight: w === null ? null : Math.round(w * 10) / 10,
+      experience: otPick.experience || null,
+      goal: otPick.goal || null,
+      preferred_days: val('m-ot-days').slice(0, 40) || null,
+      preferred_time: otPick.time || null,
+      memo: val('m-ot-memo').slice(0, 300) || null
+    };
+  }
+  // Anonymous request: apikey only, anon INSERT (return=minimal leaves no response body)
+  function otSubmit() {
+    var p = otPayload();
+    var digits = String(p.phone || '').replace(/[^0-9]/g, '');
+    if (!p.name) { otStatusLine(OT_L.needName, 'warn'); return Promise.resolve({ ok: false, reason: 'name' }); }
+    if (digits.length < 9 || digits.length > 11) { otStatusLine(OT_L.needPhone, 'warn'); return Promise.resolve({ ok: false, reason: 'phone' }); }
+    var cfg = otCfg();
+    if (!cfg.url || !cfg.key) { otStatusLine(OT_L.unready, 'warn'); return Promise.resolve({ ok: false, reason: 'cloud' }); }
+    var btn = el('m-ot-submit');
+    if (btn) btn.disabled = true;
+    otStatusLine(OT_L.sending, '');
+    var row = Object.assign({ id: uuidV4(), status: 'new' }, p);
+    return fetch(cfg.url + '/rest/v1/' + OT_TABLE, {
+      method: 'POST',
+      headers: {
+        'apikey': cfg.key,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify(row)
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (text) {
+          var d = null;
+          try { d = JSON.parse(text); } catch (e) { d = null; }
+          throw new Error((d && (d.message || d.hint || d.details || d.error)) || ('HTTP ' + res.status));
+        });
+      }
+      var when = { name: row.name, days: row.preferred_days, time: otTimeLabel(row.preferred_time) };
+      try {
+        localStorage.setItem(OT_DONE_KEY, JSON.stringify(Object.assign({ at: Date.now() }, when)));
+      } catch (e) {}
+      otStatusLine('', '');
+      otShowDone(when);
+      return { ok: true, row: row };
+    }).catch(function (err) {
+      otStatusLine(OT_L.fail + ' (' + err.message + ')', 'warn');
+      return { ok: false, reason: err.message, row: row };
+    }).then(function (out) {
+      if (btn) btn.disabled = false;
+      return out;
+    });
+  }
+  function otReset() {
+    try { localStorage.removeItem(OT_DONE_KEY); } catch (e) {}
+    otPick = { sex: '', experience: '', goal: '', time: '' };
+    ['m-ot-name', 'm-ot-phone', 'm-ot-height', 'm-ot-weight', 'm-ot-days', 'm-ot-memo'].forEach(function (id) {
+      var n = el(id);
+      if (n) n.value = '';
+    });
+    otPaintPicks();
+    otShowForm();
+    otStatusLine('', '');
+    return true;
+  }
+  function bindOtEvents() {
+    if (el('m-ot-open')) el('m-ot-open').addEventListener('click', function () { otOpen(); });
+    if (el('m-ot-close')) el('m-ot-close').addEventListener('click', function () { otClose(); });
+    if (el('m-ot-submit')) el('m-ot-submit').addEventListener('click', function () { otSubmit(); });
+    if (el('m-ot-again')) el('m-ot-again').addEventListener('click', function () { otReset(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#m-ot-panel [data-ot]'), function (b) {
+      b.addEventListener('click', function () {
+        otPickValue(b.getAttribute('data-ot'), b.getAttribute('data-value'));
+      });
+    });
+  }
+  bindOtEvents();
   // 8. 7-day steps bar graph (inline SVG, no external library)
   // =========================================================================
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -3659,6 +4124,14 @@
     if (note !== undefined) m.coachNote = String(note || '');
     var intent = normalizeIntent(p.renewalIntent !== undefined ? p.renewalIntent : p.renewal_intent);
     if (intent) m.renewalIntent = intent;
+    // The trainer's one-line goal for the next round (pt_clients.calc.nextGoal) - arrives in the calc jsonb, no DB migration
+    var calcRaw = p.calc !== undefined && p.calc !== null ? p.calc : p.calc_inputs;
+    if (calcRaw && typeof calcRaw === 'object') {
+      var prevCalc = (m.calc && typeof m.calc === 'object') ? m.calc : {};
+      m.calc = Object.assign({}, prevCalc, calcRaw);
+      m.calc.nextGoal = String(calcRaw.nextGoal !== undefined && calcRaw.nextGoal !== null
+        ? calcRaw.nextGoal : (prevCalc.nextGoal || '')).trim().slice(0, 120);
+    }
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
     saveState();
@@ -4305,6 +4778,14 @@
     workoutSetVolume: woSetVolume,
     parseWorkoutVolume: woParseVolume,
     setIntent: setIntent,
+    renewalReport: renderRenewalReport,
+    renewalStats: renewalStats,
+    openOt: otOpen,
+    closeOt: otClose,
+    otPayload: otPayload,
+    otSubmit: otSubmit,
+    otReset: otReset,
+    otStored: otStored,
     normalizeIntent: normalizeIntent,
     normalizeCond: normalizeCond,
     buildCheckinRow: buildCheckinRow,

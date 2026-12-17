@@ -361,6 +361,58 @@ grant all on table public.pt_presets to authenticated, service_role;
 alter table public.pt_checkins add column if not exists video_url text;
 comment on column public.pt_checkins.video_url is '회원이 붙여넣은 폼 체크 영상/사진 링크 (유튜브·드라이브 등)';
 
+-- 7-1) OT / 상담 예약 신청 (로그인 전 '처음이에요' 설문) -------------------------
+--   · 아직 회원이 아닌 사람이 체크인 페이지에서 무료 OT/상담을 신청하면 이 표에 한 줄 쌓입니다.
+--   · anon 은 INSERT 만: 다른 신청자의 이름·전화번호를 절대 읽을 수 없습니다.
+--     (앱은 Prefer: return=minimal 로 보내 응답 본문을 받지 않습니다.)
+--   · 트레이너(authenticated = power5604@gmail.com)만 조회·수정·삭제할 수 있습니다.
+create table if not exists public.pt_ot_inquiries (
+  id                  text         primary key,               -- 신청 ID (웹앱 UUID)
+  name                text         not null,                  -- 이름
+  phone               text         not null,                  -- 전화번호
+  sex                 text,                                   -- m | f
+  height              numeric(5,1),                           -- 키 cm
+  weight              numeric(5,1),                           -- 체중 kg
+  experience          text,                                   -- beginner | novice | intermediate | advanced
+  goal                text,                                   -- diet | posture | strength | other
+  preferred_days      text,                                   -- 희망 날짜/요일 (자유 문장)
+  preferred_time      text,                                   -- morning | afternoon | evening | weekend
+  memo                text,                                   -- 고민 메모
+  status              text         not null default 'new',     -- new | contacted | converted
+  converted_client_id text,                                   -- 정식 회원으로 전환된 pt_clients.id
+  created_at          timestamptz  not null default now(),
+  updated_at          timestamptz  not null default now()
+);
+
+comment on table public.pt_ot_inquiries is 'MCT PRO · 로그인 전 무료 OT/상담 예약 신청 (anon INSERT 전용)';
+comment on column public.pt_ot_inquiries.status is 'new(신규) | contacted(상담 완료) | converted(정식 회원 전환)';
+comment on column public.pt_ot_inquiries.converted_client_id is '정식 회원으로 전환했을 때 만들어진 pt_clients.id';
+
+create index if not exists pt_ot_inquiries_created_idx on public.pt_ot_inquiries (created_at desc);
+create index if not exists pt_ot_inquiries_status_idx on public.pt_ot_inquiries (status);
+
+alter table public.pt_ot_inquiries enable row level security;
+
+-- 신청(익명): INSERT 만 허용 · 다른 신청자 정보는 조회 불가
+drop policy if exists "anon_insert_pt_ot_inquiries" on public.pt_ot_inquiries;
+create policy "anon_insert_pt_ot_inquiries"
+  on public.pt_ot_inquiries
+  for insert
+  to anon
+  with check (true);
+
+-- 트레이너(로그인): 조회·수정·삭제 전부
+drop policy if exists "trainer_all_pt_ot_inquiries" on public.pt_ot_inquiries;
+create policy "trainer_all_pt_ot_inquiries"
+  on public.pt_ot_inquiries
+  for all
+  to authenticated
+  using (true)
+  with check (true);
+
+grant insert on public.pt_ot_inquiries to anon;
+grant select, insert, update, delete on public.pt_ot_inquiries to authenticated, service_role;
+
 -- 7) 회원 체크인 프로필 함수 (로그인 없이 링크 토큰 + PIN 으로만) ------------
 --   · 체크인 링크를 열면 웹앱이 이 함수를 호출해 최신 PT 회차·목표·매크로·루틴·
 --     처방·코칭 메모를 받습니다. (링크를 다시 보내지 않아도 새로고침만으로 최신화)
@@ -434,7 +486,10 @@ begin
       'splitMode', coalesce(v_row.split_mode, '3'),
       'weekPlan', v_row.week_plan,
       'prescribed', v_row.prescribed,
-      'coachNote', coalesce(v_row.coach_note, '')
+      'coachNote', coalesce(v_row.coach_note, ''),
+      -- 칼로리 계산기 입력값 + 트레이너가 적은 '다음 회차 목표 1줄'(calc.nextGoal)
+      -- 컬럼 추가 없이 calc jsonb 그대로 내려 회원 재등록 카드의 2단계 로드맵에 쓴다
+      'calc', v_row.calc
     )
   );
 end;
@@ -453,7 +508,10 @@ select
   (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_checkins') as checkin_policies,
   (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_clients')  as client_policies,
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.proname = 'get_member_checkin_profile') as profile_function;
+     where n.nspname = 'public' and p.proname = 'get_member_checkin_profile') as profile_function,
+  (select count(*) from public.pt_ot_inquiries) as ot_rows,
+  (select relrowsecurity from pg_class where oid = 'public.pt_ot_inquiries'::regclass) as ot_rls,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_ot_inquiries') as ot_policies;
 
 notify pgrst, 'reload schema';
 
@@ -527,7 +585,18 @@ notify pgrst, 'reload schema';
 --              "deleted":false,"updated_at":"2026-12-17T10:00:00.000Z"}]
 --    GET {SUPABASE_URL}/rest/v1/pt_presets?select=*&order=updated_at.asc
 --
--- ⑦ 수동 확인용 샘플 쿼리 (SQL Editor)
+-- ⑦ OT / 상담 예약 신청 (로그인 전 익명 INSERT · 트레이너만 조회)
+--    POST {SUPABASE_URL}/rest/v1/pt_ot_inquiries
+--    headers: apikey:{PUBLISHABLE_KEY}
+--             Content-Type: application/json
+--             Prefer: return=minimal          ← anon 은 SELECT 권한이 없어 반드시 minimal
+--    body:   {"id":"9b1c…","status":"new","name":"박신규","phone":"010-1234-5678",
+--             "sex":"f","height":165,"weight":58.5,"experience":"beginner","goal":"diet",
+--             "preferred_days":"12/20(토)","preferred_time":"evening","memo":"허리가 안 좋아요"}
+--    GET {SUPABASE_URL}/rest/v1/pt_ot_inquiries?select=*&order=created_at.desc&limit=200
+--    headers: apikey:{PUBLISHABLE_KEY}, Authorization: Bearer {트레이너 access_token}
+--
+-- ⑧ 수동 확인용 샘플 쿼리 (SQL Editor)
 --    select * from public.pt_checkins order by log_date desc limit 20;
 --    select id, name, pt_used, pt_total, pin, deleted, updated_at from public.pt_clients order by updated_at desc;
 --    select id, name, split, deleted, updated_at from public.pt_presets order by updated_at desc;

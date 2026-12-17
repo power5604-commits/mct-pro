@@ -564,6 +564,36 @@
   body.pin-locked #m-date-bar,
   body.pin-locked #m-coach-card { display: none !important; }
   .member-mode .trainer-only { display: none !important; }
+  /* 재등록 3단 리포트 · 처음이에요 OT 예약 */
+  .renewal-report { margin-top: 12px; }
+  .renewal-hero { background: var(--accent-soft); border-radius: 14px; padding: 12px 13px; }
+  .renewal-hero b { display: block; font-size: 14px; color: var(--accent-ink); }
+  .renewal-hero p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
+  .renewal-report .stat-grid { margin-top: 9px; }
+  .renewal-goal { margin-top: 10px; background: var(--surface-2); border-radius: 13px; padding: 11px 12px; }
+  .renewal-goal small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); }
+  .renewal-goal b { display: block; margin-top: 3px; font-size: 13px; line-height: 1.5; }
+  .renewal-cont { margin-top: 9px; font-size: 12px; color: var(--accent-ink); background: var(--accent-soft); border-radius: 12px; padding: 9px 11px; line-height: 1.5; }
+  .renewal-tier { border-top: 1px dashed var(--line); padding-top: 11px; margin-top: 11px; }
+  .renewal-tier:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .tier-head { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; }
+  .tier-no { width: 19px; height: 19px; border-radius: 50%; background: var(--accent); color: #ffffff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tier-body { margin-top: 7px; font-size: 12.5px; line-height: 1.6; color: var(--ink); }
+  .gauge-row { margin-top: 10px; }
+  .gauge-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .gauge-head b { font-size: 12.5px; color: var(--ink); }
+  .gauge-row.low .gauge-head b { color: var(--warn-ink); }
+  .gauge-track { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .gauge-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
+  .gauge-fill.low { background: var(--warn); }
+  .gauge-note { margin-top: 5px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+  .gauge-row.low .gauge-note { color: var(--warn-ink); font-weight: 700; }
+  .ot-entry { width: 100%; border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--accent-ink); border-radius: 14px; padding: 13px 12px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; margin: 10px 0 12px; }
+  .ot-entry:active { transform: scale(0.99); }
+  #m-ot-panel textarea { width: 100%; min-height: 74px; }
+  body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
+  body.ot-open #m-date-bar, body.ot-open #m-coach-card { display: none !important; }
+  body:not(.ot-open) #m-ot-panel { display: none !important; }
   @media (max-width: 380px) {
     .tabs button { font-size: 11px; }
     .macro-grid { gap: 5px; }
@@ -652,6 +682,7 @@
       <span class="mct-greet-text"><b>안녕하세요!</b> 오늘도 10초만 기록하고 가요.</span>
     </div>
     <div class="cloud-status warn" id="m-demo-note" style="text-align:left">체험 모드 · 트레이너에게 받은 체크인 링크로 열면 내 PT 회차·재등록 의사와 연결돼요. 링크가 없으면 오늘 기록을 직접 연습해 볼 수 있어요.</div>
+    <button class="ot-entry" id="m-ot-open" type="button">👋 처음이에요 · 무료 OT/상담 예약</button>
 
     <button class="hw-summary" id="m-hw-summary" type="button" aria-label="오늘 숙제 완료 · 운동일지 탭 열기" hidden>
       <span id="m-hw-summary-text">📋 오늘 숙제 0/0 완료</span>
@@ -670,6 +701,7 @@
         <button class="chip" type="button" data-intent="will_renew">재등록 예정</button>
         <button class="chip" type="button" data-intent="considering">고민 중</button>
         <button class="chip" type="button" data-intent="until_this">이번 회차까지</button>
+      <div class="renewal-report" id="m-renewal-report" hidden></div>
       </div>
     </div>
 
@@ -787,6 +819,63 @@
     </div>
   </section>
 
+  <!-- ================= 처음이에요 · 무료 OT/상담 예약 ================= -->
+  <section id="m-ot-panel" hidden>
+    <div class="card" id="m-ot-form-card">
+      <div class="card-label"><span>👋 처음이에요 · 무료 OT/상담 예약</span><button class="sec-btn" id="m-ot-close" type="button">← 체크인으로</button></div>
+      <div class="delta-note" style="text-align:left">이름과 전화번호만 있으면 신청돼요. 나머지는 비워도 괜찮아요.</div>
+      <div class="row" style="margin-top:10px">
+        <input class="input-box" id="m-ot-name" type="text" maxlength="20" autocomplete="name" placeholder="이름 (필수)" aria-label="이름 (필수)">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input class="input-box" id="m-ot-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="전화번호 (필수)" aria-label="전화번호 (필수)">
+      </div>
+      <div class="sub-title"><span>성별 (선택)</span></div>
+      <div class="chips two" id="m-ot-sex">
+        <button class="chip" type="button" data-ot="sex" data-value="m" aria-pressed="false">남</button>
+        <button class="chip" type="button" data-ot="sex" data-value="f" aria-pressed="false">여</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input class="input-box" id="m-ot-height" type="number" inputmode="decimal" min="100" max="230" step="0.5" placeholder="키 cm (선택)" aria-label="키 cm (선택)">
+        <input class="input-box" id="m-ot-weight" type="number" inputmode="decimal" min="20" max="300" step="0.1" placeholder="체중 kg (선택)" aria-label="체중 kg (선택)">
+      </div>
+      <div class="sub-title"><span>운동 경험 (선택)</span></div>
+      <div class="chips" id="m-ot-experience">
+        <button class="chip" type="button" data-ot="experience" data-value="beginner" aria-pressed="false">입문</button>
+        <button class="chip" type="button" data-ot="experience" data-value="novice" aria-pressed="false">초급</button>
+        <button class="chip" type="button" data-ot="experience" data-value="intermediate" aria-pressed="false">중급</button>
+        <button class="chip" type="button" data-ot="experience" data-value="advanced" aria-pressed="false">상급</button>
+      </div>
+      <div class="sub-title"><span>운동 목적</span></div>
+      <div class="chips" id="m-ot-goal">
+        <button class="chip" type="button" data-ot="goal" data-value="diet" aria-pressed="false">다이어트</button>
+        <button class="chip" type="button" data-ot="goal" data-value="posture" aria-pressed="false">체형교정</button>
+        <button class="chip" type="button" data-ot="goal" data-value="strength" aria-pressed="false">근력·체력</button>
+        <button class="chip" type="button" data-ot="goal" data-value="other" aria-pressed="false">기타</button>
+      </div>
+      <div class="sub-title"><span>희망 날짜·요일</span></div>
+      <div class="row">
+        <input class="input-box" id="m-ot-days" type="text" maxlength="40" placeholder="예: 이번 주 토요일 / 12/20(토)" aria-label="희망 날짜·요일">
+      </div>
+      <div class="sub-title"><span>희망 시간대</span></div>
+      <div class="chips" id="m-ot-time">
+        <button class="chip" type="button" data-ot="time" data-value="morning" aria-pressed="false">오전</button>
+        <button class="chip" type="button" data-ot="time" data-value="afternoon" aria-pressed="false">오후</button>
+        <button class="chip" type="button" data-ot="time" data-value="evening" aria-pressed="false">저녁</button>
+        <button class="chip" type="button" data-ot="time" data-value="weekend" aria-pressed="false">주말</button>
+      </div>
+      <div class="sub-title"><span>고민 메모 (선택)</span></div>
+      <textarea class="coach-input" id="m-ot-memo" maxlength="300" placeholder="예: 허리가 안 좋아서 무리한 운동은 피하고 싶어요." aria-label="고민 메모 (선택)"></textarea>
+      <button class="primary-btn" id="m-ot-submit" type="button" style="margin-top:12px">무료 OT 신청하기</button>
+      <div class="cloud-status" id="m-ot-status" hidden></div>
+    </div>
+    <div class="card" id="m-ot-done" hidden>
+      <div class="card-label"><span>👋 무료 OT/상담 예약</span><span class="badge">접수 완료</span></div>
+      <div class="renewal-hero"><b id="m-ot-done-title">신청이 접수됐어요!</b><p id="m-ot-done-body"></p></div>
+      <div class="renewal-cont" id="m-ot-done-note">트레이너가 확인한 뒤 문자로 연락드려요.</div>
+      <button class="sec-btn" id="m-ot-again" type="button" style="margin-top:10px">새로 신청하기</button>
+    </div>
+  </section>
   <!-- ================= 운동일지 ================= -->
   <section id="m-panel-workout" hidden>
     <!-- 오늘의 처방 루틴: 트레이너가 정한 회차별 루틴을 일지 위에 보여주고 바로 체크·기록 -->
@@ -3016,6 +3105,7 @@
     document.querySelectorAll('#m-intent-chips .chip').forEach(function (c) {
       c.classList.toggle('selected', c.getAttribute('data-intent') === (draft.intent || m.renewalIntent));
     });
+    renderRenewalReport(m);
 
     // 체중
     var wIn = el('m-weight');
@@ -3215,6 +3305,9 @@
 
   function renderDemoNote() {
     var n = el('m-demo-note');
+    var openBtn = el('m-ot-open');
+    if (openBtn) openBtn.hidden = !!appState.linked;
+    if (appState.linked && document.body && document.body.classList.contains('ot-open')) otClose();
     if (!n) return;
     n.hidden = !!appState.linked;
   }
@@ -3310,6 +3403,378 @@
   }
 
   // =========================================================================
+  // =========================================================================
+  // 7-1. 재등록 선택지별 3단 리포트 (희망·격려형 / 자립도 점검형)
+  // =========================================================================
+  var RENEW_L = {
+    heroTitle: '🎉 다음 단계로 이어집니다',
+    heroBody: function (m, pct) {
+      return 'PT ' + m.ptUsed + '/' + m.ptTotal + '회(' + pct + '%)를 채우며 여기까지 왔어요. 몸에 남은 변화는 이미 기록으로 남아 있어요.';
+    },
+    statWeight: '체중 변화',
+    statVolume: '주간 운동량',
+    statCheckin: '체크인',
+    statWorkout: '운동 기록',
+    nextGoalLabel: '트레이너의 다음 회차 목표',
+    continuity: '지금까지 쌓은 기록 그대로 다음 단계 도약으로 이어갑니다!',
+    tier1: '내 변화 (성과)',
+    tier2: '혼자 운동 자립도',
+    tier3: '1단계 → 2단계 로드맵',
+    hwLabel: '개인운동(숙제) 이행률',
+    kcalLabel: '목표 칼로리 ±10% 유지율',
+    hwLow: function (v) { return '혼자 채운 날이 ' + v + '%예요. 2단계에서는 숙제 요일을 주 3일로 고정하면 훨씬 안정적이에요.'; },
+    kcalLow: function (v) { return '목표 ±10% 안에 든 날이 ' + v + '%예요. 외식이 있는 날 한 끼만 미리 맞춰도 바로 올라가요.'; },
+    hwOk: '혼자서도 꾸준히 채우고 있어요.',
+    kcalOk: '목표 열량을 안정적으로 지키고 있어요.',
+    hwNoData: '처방된 숙제가 아직 없어요.',
+    kcalNoData: '칼로리 기록이 아직 없어요.',
+    defaultGoal: '지금까지 만든 습관을 그대로 이어가며 운동 강도를 한 단계 올려 봐요.',
+    tier3Body: '재등록하면 식단·운동·체형 기록이 끊김 없이 그대로 이어져요. 1단계에서 만든 기준선이 2단계 출발점이 돼요.',
+    weightLine: function (a, b, d) { return '체중 ' + a + 'kg → ' + b + 'kg (' + d + ')'; },
+    weightNone: '체중 기록이 아직 한 번뿐이에요.',
+    volumeLine: function (g, v) { return '주간 운동량 ' + g + ' (최근 7일 ' + v + ')'; },
+    volumeOnly: function (v) { return '최근 7일 운동량 ' + v + ' (비교할 지난주 기록 없음)'; },
+    volumeNone: '운동 기록이 아직 없어요.',
+    days: '일',
+    count: '개'
+  };
+
+  function renewWeightText(d) {
+    if (d === null || d === undefined) return '—';
+    return (d > 0 ? '+' : '') + d.toFixed(1) + 'kg';
+  }
+  function renewPctText(v) {
+    if (v === null || v === undefined) return '—';
+    return (v > 0 ? '+' : '') + v + '%';
+  }
+  // 트레이너가 적은 '다음 회차 목표 1줄' (pt_clients.calc.nextGoal) — 없으면 기본 응원 문구
+  function renewNextGoal(m) {
+    var c = (m && m.calc && typeof m.calc === 'object') ? m.calc : {};
+    var t = String(c.nextGoal || '').trim();
+    return t || RENEW_L.defaultGoal;
+  }
+  function renewRecords(m) {
+    var out = [];
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      (((m || {}).workouts || {})[k] || []).forEach(function (w) {
+        if (w && w.deleted !== true) out.push(w);
+      });
+    });
+    return out;
+  }
+  function renewVolume(m, from, to) {
+    var total = 0;
+    renewRecords(m).forEach(function (w) {
+      var d = String(w.date || '').slice(0, 10);
+      if (d >= from && d <= to) total += woSetVolume(w);
+    });
+    return total;
+  }
+  // 자립도 계산 창: 첫 기록 이후 3~14일
+  function renewWindow(m) {
+    var logs = sortedLogs(m);
+    if (!logs.length) return 7;
+    var first = parseISO(logs[0].date);
+    if (!first) return 7;
+    var days = Math.floor((Date.now() - first.getTime()) / 86400000) + 1;
+    return Math.max(3, Math.min(14, days));
+  }
+  function renewalStats(m) {
+    var logs = sortedLogs(m).filter(function (l) { return num(l.weight) !== null; });
+    var first = logs.length ? logs[0] : null;
+    var last = logs.length ? logs[logs.length - 1] : null;
+    var weightDelta = (first && last && first.date !== last.date)
+      ? round1(Number(last.weight) - Number(first.weight)) : null;
+    var today = todayISO();
+    var volNow = renewVolume(m, addDaysISO(today, -6), today);
+    var volPrev = renewVolume(m, addDaysISO(today, -13), addDaysISO(today, -7));
+    var volGrowth = volPrev > 0 ? Math.round(((volNow - volPrev) / volPrev) * 100) : null;
+    var win = renewWindow(m);
+    var from = addDaysISO(today, -(win - 1));
+    // 개인운동(숙제) 이행률: 처방 종목을 채운 날 / 창 일수
+    var pids = {};
+    normalizePrescribed(m.prescribed).forEach(function (p) { pids[String(p.id)] = true; });
+    var hwDays = {};
+    renewRecords(m).forEach(function (w) {
+      var d = String(w.date || '').slice(0, 10);
+      if (d < from || d > today) return;
+      if (w.pid && pids[String(w.pid)]) hwDays[d] = true;
+    });
+    var hwRate = Object.keys(pids).length
+      ? Math.round((Object.keys(hwDays).length / win) * 100) : null;
+    // 목표 칼로리 ±10% 이내 유지율
+    var goalKcal = num(m.kcal);
+    var kcalDays = 0, kcalOk = 0;
+    sortedLogs(m).forEach(function (l) {
+      var d = String(l.date || '').slice(0, 10);
+      if (d < from || d > today) return;
+      var k = num(l.kcal);
+      if (k === null || k <= 0) return;
+      if (goalKcal === null || goalKcal <= 0) return;
+      kcalDays++;
+      if (Math.abs(k - goalKcal) / goalKcal <= 0.10) kcalOk++;
+    });
+    var kcalRate = kcalDays ? Math.round((kcalOk / kcalDays) * 100) : null;
+    return {
+      weightDelta: weightDelta, volNow: volNow, volGrowth: volGrowth,
+      hwRate: hwRate, kcalRate: kcalRate, win: win,
+      checkinDays: sortedLogs(m).length, workoutCount: renewRecords(m).length
+    };
+  }
+  // 자립도 게이지 1줄 — 70% 미만이면 주황 경고 톤 + 객관적 한 줄
+  function renewGauge(label, pct, lowText, okText, noDataText) {
+    var low = pct !== null && pct < 70;
+    var note = pct === null ? noDataText : (low ? lowText(pct) : okText);
+    return '<div class="gauge-row' + (low ? ' low' : '') + '">' +
+      '<div class="gauge-head"><span>' + esc(label) + '</span><b>' +
+        (pct === null ? '—' : pct + '%') + '</b></div>' +
+      '<div class="gauge-track"><div class="gauge-fill' + (low ? ' low' : '') +
+        '" style="width:' + (pct === null ? 0 : Math.max(0, Math.min(100, pct))) + '%"></div></div>' +
+      '<div class="gauge-note">' + esc(note) + '</div>' +
+      '</div>';
+  }
+  function renewVolumeStat(s) {
+    if (s.volGrowth !== null) return renewPctText(s.volGrowth);
+    if (s.volNow > 0) return fmtInt(s.volNow) + 'kg';
+    return '—';
+  }
+  function renewChangeLine(m, s) {
+    var logs = sortedLogs(m).filter(function (l) { return num(l.weight) !== null; });
+    var bits = [];
+    if (logs.length >= 2) {
+      bits.push(RENEW_L.weightLine(fmt1(logs[0].weight), fmt1(logs[logs.length - 1].weight), renewWeightText(s.weightDelta)));
+    } else {
+      bits.push(RENEW_L.weightNone);
+    }
+    if (s.volGrowth !== null) bits.push(RENEW_L.volumeLine(renewPctText(s.volGrowth), fmtInt(s.volNow) + 'kg'));
+    else if (s.volNow > 0) bits.push(RENEW_L.volumeOnly(fmtInt(s.volNow) + 'kg'));
+    else bits.push(RENEW_L.volumeNone);
+    return bits.join(' · ');
+  }
+  function renderRenewalReport(m) {
+    var box = el('m-renewal-report');
+    if (!box) return false;
+    var pct = m ? ptPct(m) : 0;
+    var intent = m ? normalizeIntent(m.renewalIntent) : '';
+    if (!m || !m.ptTotal || pct < 70 || !intent) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return false;
+    }
+    var s = renewalStats(m);
+    var goal = renewNextGoal(m);
+    var html;
+    if (intent === 'will_renew') {
+      html = '<div class="renewal celebration" data-renewal="yes">' +
+        '<div class="renewal-hero"><b>' + esc(RENEW_L.heroTitle) + '</b><p>' + esc(RENEW_L.heroBody(m, pct)) + '</p></div>' +
+        '<div class="stat-grid">' +
+          '<div class="stat"><small>' + esc(RENEW_L.statWeight) + '</small><b class="' +
+            (s.weightDelta !== null && s.weightDelta < 0 ? 'accent' : '') + '">' + renewWeightText(s.weightDelta) + '</b></div>' +
+          '<div class="stat"><small>' + esc(RENEW_L.statVolume) + '</small><b class="' +
+            (s.volGrowth !== null && s.volGrowth > 0 ? 'accent' : '') + '">' + renewVolumeStat(s) + '</b></div>' +
+          '<div class="stat"><small>' + esc(RENEW_L.statCheckin) + '</small><b>' + s.checkinDays + RENEW_L.days + '</b></div>' +
+          '<div class="stat"><small>' + esc(RENEW_L.statWorkout) + '</small><b>' + s.workoutCount + RENEW_L.count + '</b></div>' +
+        '</div>' +
+        '<div class="renewal-goal"><small>' + esc(RENEW_L.nextGoalLabel) + '</small><b id="m-renewal-nextgoal">' + esc(goal) + '</b></div>' +
+        '<div class="renewal-cont">' + esc(RENEW_L.continuity) + '</div>' +
+      '</div>';
+    } else {
+      html = '<div class="renewal report3" data-renewal="' + esc(intent) + '">' +
+        '<div class="renewal-tier" data-tier="1">' +
+          '<div class="tier-head"><span class="tier-no">1</span><b>' + esc(RENEW_L.tier1) + '</b></div>' +
+          '<div class="tier-body">' + esc(renewChangeLine(m, s)) + '</div>' +
+        '</div>' +
+        '<div class="renewal-tier" data-tier="2">' +
+          '<div class="tier-head"><span class="tier-no">2</span><b>' + esc(RENEW_L.tier2) + '</b></div>' +
+          renewGauge(RENEW_L.hwLabel, s.hwRate, RENEW_L.hwLow, RENEW_L.hwOk, RENEW_L.hwNoData) +
+          renewGauge(RENEW_L.kcalLabel, s.kcalRate, RENEW_L.kcalLow, RENEW_L.kcalOk, RENEW_L.kcalNoData) +
+        '</div>' +
+        '<div class="renewal-tier" data-tier="3">' +
+          '<div class="tier-head"><span class="tier-no">3</span><b>' + esc(RENEW_L.tier3) + '</b></div>' +
+          '<div class="renewal-goal"><small>' + esc(RENEW_L.nextGoalLabel) + '</small><b id="m-renewal-nextgoal">' + esc(goal) + '</b></div>' +
+          '<div class="renewal-cont">' + esc(RENEW_L.tier3Body) + '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    box.innerHTML = html;
+    box.hidden = false;
+    return true;
+  }
+
+  // =========================================================================
+  // 7-2. 로그인 전 '처음이에요' 무료 OT/상담 예약 (anon INSERT 전용)
+  // =========================================================================
+  var OT_TABLE = 'pt_ot_inquiries';
+  var OT_DONE_KEY = 'mct_ot_submitted_v1';
+  var OT_L = {
+    doneTitle: '신청이 접수됐어요!',
+    doneBody: function (r) {
+      var when = [r.days, r.time].filter(Boolean).join(' ');
+      return (r.name ? r.name + '님, ' : '') + '무료 OT/상담 신청이 접수됐어요.' + (when ? ' 희망 일정: ' + when : '');
+    },
+    doneNote: '트레이너가 확인한 뒤 문자로 연락드려요. 시간은 서로 맞춰서 정하면 돼요.',
+    again: '새로 신청하기',
+    timeLabels: { morning: '오전', afternoon: '오후', evening: '저녁', weekend: '주말' },
+    needName: '이름을 입력해 주세요.',
+    needPhone: '전화번호를 숫자로 정확히 입력해 주세요.',
+    unready: '예약 접수처가 아직 준비되지 않았어요. 트레이너에게 직접 알려 주세요.',
+    sending: '신청서를 보내는 중…',
+    fail: '신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+  };
+  var otPick = { sex: '', experience: '', goal: '', time: '' };
+
+  function otCfg() {
+    if (cloudCfg && cloudCfg.url && cloudCfg.key) return cloudCfg;
+    return DEFAULT_SB || { url: '', key: '' };
+  }
+  function otStatusLine(text, kind) {
+    var n = el('m-ot-status');
+    if (!n) return;
+    n.hidden = !text;
+    n.textContent = text || '';
+    n.className = 'cloud-status' + (kind ? ' ' + kind : '');
+  }
+  function otTimeLabel(v) {
+    var k = String(v || '');
+    return (OT_L.timeLabels && OT_L.timeLabels[k]) ? OT_L.timeLabels[k] : k;
+  }
+  function otStored() {
+    var raw = null;
+    try { raw = localStorage.getItem(OT_DONE_KEY); } catch (e) {}
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+  function otPaintPicks() {
+    var groups = { sex: '#m-ot-sex', experience: '#m-ot-experience', goal: '#m-ot-goal', time: '#m-ot-time' };
+    Object.keys(groups).forEach(function (k) {
+      var host = document.querySelector(groups[k]);
+      if (!host) return;
+      Array.prototype.forEach.call(host.querySelectorAll('[data-ot]'), function (b) {
+        var on = b.getAttribute('data-value') === otPick[k];
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+  }
+  function otShowForm() {
+    var card = el('m-ot-form-card'), done = el('m-ot-done');
+    if (card) card.hidden = false;
+    if (done) done.hidden = true;
+  }
+  function otShowDone(rec) {
+    var r = rec || otStored() || {};
+    var card = el('m-ot-form-card'), done = el('m-ot-done');
+    if (card) card.hidden = true;
+    if (done) done.hidden = false;
+    setText('m-ot-done-title', OT_L.doneTitle);
+    setText('m-ot-done-body', OT_L.doneBody(r));
+    setText('m-ot-done-note', OT_L.doneNote);
+  }
+  function otOpen() {
+    if (appState && appState.linked) return false;
+    if (document.body) document.body.classList.add('ot-open');
+    var panel = el('m-ot-panel');
+    if (panel) panel.hidden = false;
+    otPaintPicks();
+    if (otStored()) otShowDone(); else otShowForm();
+    otStatusLine('', '');
+    return true;
+  }
+  function otClose() {
+    if (document.body) document.body.classList.remove('ot-open');
+    var panel = el('m-ot-panel');
+    if (panel) panel.hidden = true;
+    return true;
+  }
+  function otPickValue(group, value) {
+    otPick[group] = otPick[group] === value ? '' : value;
+    otPaintPicks();
+    return otPick[group];
+  }
+  function otPayload() {
+    function val(id) { var n = el(id); return n ? String(n.value || '').trim() : ''; }
+    var h = num(val('m-ot-height')), w = num(val('m-ot-weight'));
+    return {
+      name: val('m-ot-name').slice(0, 20),
+      phone: val('m-ot-phone').slice(0, 20),
+      sex: otPick.sex || null,
+      height: h === null ? null : Math.round(h * 10) / 10,
+      weight: w === null ? null : Math.round(w * 10) / 10,
+      experience: otPick.experience || null,
+      goal: otPick.goal || null,
+      preferred_days: val('m-ot-days').slice(0, 40) || null,
+      preferred_time: otPick.time || null,
+      memo: val('m-ot-memo').slice(0, 300) || null
+    };
+  }
+  // 익명 신청: apikey 만 붙여 anon INSERT (return=minimal 이라 응답 본문이 없어요)
+  function otSubmit() {
+    var p = otPayload();
+    var digits = String(p.phone || '').replace(/[^0-9]/g, '');
+    if (!p.name) { otStatusLine(OT_L.needName, 'warn'); return Promise.resolve({ ok: false, reason: 'name' }); }
+    if (digits.length < 9 || digits.length > 11) { otStatusLine(OT_L.needPhone, 'warn'); return Promise.resolve({ ok: false, reason: 'phone' }); }
+    var cfg = otCfg();
+    if (!cfg.url || !cfg.key) { otStatusLine(OT_L.unready, 'warn'); return Promise.resolve({ ok: false, reason: 'cloud' }); }
+    var btn = el('m-ot-submit');
+    if (btn) btn.disabled = true;
+    otStatusLine(OT_L.sending, '');
+    var row = Object.assign({ id: uuidV4(), status: 'new' }, p);
+    return fetch(cfg.url + '/rest/v1/' + OT_TABLE, {
+      method: 'POST',
+      headers: {
+        'apikey': cfg.key,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify(row)
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (text) {
+          var d = null;
+          try { d = JSON.parse(text); } catch (e) { d = null; }
+          throw new Error((d && (d.message || d.hint || d.details || d.error)) || ('HTTP ' + res.status));
+        });
+      }
+      var when = { name: row.name, days: row.preferred_days, time: otTimeLabel(row.preferred_time) };
+      try {
+        localStorage.setItem(OT_DONE_KEY, JSON.stringify(Object.assign({ at: Date.now() }, when)));
+      } catch (e) {}
+      otStatusLine('', '');
+      otShowDone(when);
+      return { ok: true, row: row };
+    }).catch(function (err) {
+      otStatusLine(OT_L.fail + ' (' + err.message + ')', 'warn');
+      return { ok: false, reason: err.message, row: row };
+    }).then(function (out) {
+      if (btn) btn.disabled = false;
+      return out;
+    });
+  }
+  function otReset() {
+    try { localStorage.removeItem(OT_DONE_KEY); } catch (e) {}
+    otPick = { sex: '', experience: '', goal: '', time: '' };
+    ['m-ot-name', 'm-ot-phone', 'm-ot-height', 'm-ot-weight', 'm-ot-days', 'm-ot-memo'].forEach(function (id) {
+      var n = el(id);
+      if (n) n.value = '';
+    });
+    otPaintPicks();
+    otShowForm();
+    otStatusLine('', '');
+    return true;
+  }
+  function bindOtEvents() {
+    if (el('m-ot-open')) el('m-ot-open').addEventListener('click', function () { otOpen(); });
+    if (el('m-ot-close')) el('m-ot-close').addEventListener('click', function () { otClose(); });
+    if (el('m-ot-submit')) el('m-ot-submit').addEventListener('click', function () { otSubmit(); });
+    if (el('m-ot-again')) el('m-ot-again').addEventListener('click', function () { otReset(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#m-ot-panel [data-ot]'), function (b) {
+      b.addEventListener('click', function () {
+        otPickValue(b.getAttribute('data-ot'), b.getAttribute('data-value'));
+      });
+    });
+  }
+  bindOtEvents();
   // 8. 7일 걸음 수 막대 그래프 (내장 SVG, 외부 라이브러리 없음)
   // =========================================================================
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -3625,6 +4090,14 @@
     if (note !== undefined) m.coachNote = String(note || '');
     var intent = normalizeIntent(p.renewalIntent !== undefined ? p.renewalIntent : p.renewal_intent);
     if (intent) m.renewalIntent = intent;
+    // 트레이너가 적은 '다음 회차 목표 1줄' (pt_clients.calc.nextGoal) — DB 마이그레이션 없이 calc jsonb 로 내려온다
+    var calcRaw = p.calc !== undefined && p.calc !== null ? p.calc : p.calc_inputs;
+    if (calcRaw && typeof calcRaw === 'object') {
+      var prevCalc = (m.calc && typeof m.calc === 'object') ? m.calc : {};
+      m.calc = Object.assign({}, prevCalc, calcRaw);
+      m.calc.nextGoal = String(calcRaw.nextGoal !== undefined && calcRaw.nextGoal !== null
+        ? calcRaw.nextGoal : (prevCalc.nextGoal || '')).trim().slice(0, 120);
+    }
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
     saveState();
@@ -4271,6 +4744,14 @@
     workoutSetVolume: woSetVolume,
     parseWorkoutVolume: woParseVolume,
     setIntent: setIntent,
+    renewalReport: renderRenewalReport,
+    renewalStats: renewalStats,
+    openOt: otOpen,
+    closeOt: otClose,
+    otPayload: otPayload,
+    otSubmit: otSubmit,
+    otReset: otReset,
+    otStored: otStored,
     normalizeIntent: normalizeIntent,
     normalizeCond: normalizeCond,
     buildCheckinRow: buildCheckinRow,
