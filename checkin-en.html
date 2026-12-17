@@ -3118,6 +3118,8 @@
     var m = curMember();
     var out = el('m-weight-delta');
     if (!out || !m) return;
+    var lastDate = el('m-last-date');
+    if (lastDate) lastDate.textContent = labelEditHint();
     var w = num(draft.weight);
     if (w === null) {
       out.textContent = 'Enter your weight or adjust it with − / +';
@@ -3125,8 +3127,6 @@
     }
     var logs = sortedLogs(m).filter(function (l) { return l.date !== draftDate && num(l.weight) !== null; });
     var prev = logs.length ? logs[logs.length - 1] : null;
-    var lastDate = el('m-last-date');
-    if (lastDate) lastDate.textContent = labelEditHint();
     if (prev) {
       var diff = round1(w - Number(prev.weight));
       var sign = diff > 0 ? '+' : '';
