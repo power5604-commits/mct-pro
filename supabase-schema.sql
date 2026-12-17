@@ -311,6 +311,52 @@ create policy "trainer_all_pt_clients"
 
 grant all on table public.pt_clients to authenticated, service_role;
 
+-- 8) 트레이너 루틴 프리셋 (pt_presets) --------------------------------------
+--   · 트레이너가 앱 안에서 직접 만들고 저장·적용·삭제하는 루틴 프리셋입니다.
+--     기본 제공(하드코딩) 프리셋은 없고, 트레이너가 만든 것만 이 표에 쌓입니다.
+--   · 한 행 = 프리셋 1개. routine 은 회차(1~4)별 처방 목록 JSONB 입니다.
+--       {"1":[{"cat":"하체","exercise":"백스쿼트","weight":70,"reps":8,"sets":4,"text":"호흡 유지"}],
+--        "2":[...], "3":[...]}
+--   · 삭제는 행을 지우지 않고 deleted:true 로 남겨 다른 기기에서 되살아나지 않게 합니다.
+create table if not exists public.pt_presets (
+  id            text         primary key,                    -- 프리셋 ID (웹앱이 만든 ps-xxxxxxxx)
+  trainer_email text         not null default '',            -- 만든 트레이너 이메일
+  trainer_uid   uuid         references auth.users(id),      -- 담당 트레이너 계정 (선택)
+  name          text         not null,                       -- 프리셋 이름
+  split         text         not null default '3',           -- 2 | 2x2 | 3
+  routine       jsonb        not null default '{}'::jsonb,   -- 회차별 처방 { "1":[{cat,exercise,weight,reps,sets,text}], ... }
+  deleted       boolean      not null default false,         -- 삭제 표시 (되살아나지 않게)
+  updated_at    timestamptz  not null default now()
+);
+
+comment on table public.pt_presets is 'MCT PRO 트레이너 루틴 프리셋 (트레이너가 직접 만든 처방 묶음)';
+comment on column public.pt_presets.routine is '회차별 처방 JSONB {"1":[{cat,exercise,weight,reps,sets,text}], "2":[…]…}';
+comment on column public.pt_presets.deleted is '프리셋 삭제 표시 · true 인 행은 앱이 목록에 보여주지 않음';
+
+create index if not exists pt_presets_email_idx on public.pt_presets (trainer_email);
+create index if not exists pt_presets_updated_at_idx on public.pt_presets (updated_at desc);
+
+-- RLS: 로그인한 트레이너만 자기 프리셋을 읽고 쓴다 (회원 링크로는 접근 불가)
+alter table public.pt_presets enable row level security;
+
+drop policy if exists "trainer_all_pt_presets" on public.pt_presets;
+create policy "trainer_all_pt_presets"
+  on public.pt_presets
+  for all
+  to authenticated
+  using (
+    trainer_uid = auth.uid()
+    or (trainer_email <> '' and lower(trainer_email) = lower(coalesce(auth.jwt() ->> 'email', '')))
+    or lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com'
+  )
+  with check (
+    trainer_uid = auth.uid()
+    or (trainer_email <> '' and lower(trainer_email) = lower(coalesce(auth.jwt() ->> 'email', '')))
+    or lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com'
+  );
+
+grant all on table public.pt_presets to authenticated, service_role;
+
 -- 체크인 행의 폼 체크 영상/사진 링크
 alter table public.pt_checkins add column if not exists video_url text;
 comment on column public.pt_checkins.video_url is '회원이 붙여넣은 폼 체크 영상/사진 링크 (유튜브·드라이브 등)';
@@ -473,9 +519,18 @@ notify pgrst, 'reload schema';
 --            {"ok":false,"pin_required":true,"locked":true}    ← 5회 실패로 5분 잠금
 --            {"ok":false,"error":"not_found"}                  ← 링크 토큰 불일치
 --
--- ⑥ 수동 확인용 샘플 쿼리 (SQL Editor)
+-- ⑥ 루틴 프리셋 (트레이너 로그인 전용 · 앱의 '내 루틴 프리셋' 패널)
+--    POST {SUPABASE_URL}/rest/v1/pt_presets?on_conflict=id
+--    headers: apikey:{PUBLISHABLE_KEY}, Authorization: Bearer {트레이너 access_token}
+--    body:   [{"id":"ps-1a2b3c4d","trainer_email":"power5604@gmail.com","name":"하체 A","split":"3",
+--              "routine":{"1":[{"cat":"하체","exercise":"백스쿼트","weight":70,"reps":8,"sets":4,"text":""}]},
+--              "deleted":false,"updated_at":"2026-12-17T10:00:00.000Z"}]
+--    GET {SUPABASE_URL}/rest/v1/pt_presets?select=*&order=updated_at.asc
+--
+-- ⑦ 수동 확인용 샘플 쿼리 (SQL Editor)
 --    select * from public.pt_checkins order by log_date desc limit 20;
 --    select id, name, pt_used, pt_total, pin, deleted, updated_at from public.pt_clients order by updated_at desc;
+--    select id, name, split, deleted, updated_at from public.pt_presets order by updated_at desc;
 -- ============================================================================
 --
 -- [선택 · 디버깅용] 토큰 제한을 잠시 풀어 열람을 허용해야 할 때만 사용하세요 (권장하지 않음)

@@ -494,6 +494,22 @@
   .prescribed-empty { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
   .prescribe-grid { display: grid; grid-template-columns: 1.4fr 1fr 0.9fr 0.9fr; gap: 6px; }
   .prescribe-grid .input-box { padding: 9px 8px; font-size: 12.5px; }
+  .hw-summary {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-family: inherit; font-size: 12.5px; font-weight: 800; text-align: left;
+    color: var(--accent-ink); background: var(--accent-soft); border: 1px solid var(--accent);
+    border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; cursor: pointer;
+  }
+  .hw-summary[hidden] { display: none; }
+  .hw-summary .hw-summary-go { white-space: nowrap; font-weight: 800; }
+  .hw-summary:active { transform: scale(0.99); }
+  .hw-actual { font-size: 11px; font-weight: 800; color: var(--accent-ink); }
+  .workout-badge-prescribed {
+    font-size: 10px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft);
+    border-radius: 999px; padding: 1px 6px; margin-left: 5px;
+  }
+  .workout-target { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); margin: 2px 0 0; }
+  .workout-memo-line { font-size: 11px; font-weight: 700; color: var(--muted); margin: 2px 0 4px; }
   .hw-item { align-items: flex-start; }
   .hw-check {
     flex: 0 0 auto; border: 0; background: transparent; font-size: 17px; line-height: 1.1;
@@ -572,12 +588,9 @@
 
   <!-- Trainer coaching & prescribed routine -->
   <div class="card" id="m-coach-card" hidden>
-    <div class="card-label"><span>💬 Trainer coaching & prescribed routine</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">Note from your trainer</span></div>
+    <div class="card-label"><span>💬 Trainer coaching</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">Note from your trainer</span></div>
     <div class="coach-note" id="m-coach-note-view"></div>
-    <div id="m-prescribed-block">
-      <div class="sub-title"><span>📋 Prescribed routine</span><span class="badge" id="m-hw-progress">Homework Completion: 0 / 0 (0%)</span></div>
-      <div class="prescribed-list" id="m-prescribed-list"></div>
-    </div>
+    <button class="sec-btn" id="m-coach-hw-link" type="button" style="margin-top:8px">📋 Prescribed routine goes in the Workouts tab →</button>
   </div>
 
   <section id="v-member">
@@ -616,6 +629,11 @@
       <span class="mct-greet-text"><b>Hi there!</b> Ten seconds is all today’s check-in takes.</span>
     </div>
     <div class="cloud-status warn" id="m-demo-note" style="text-align:left">Demo mode · open the check-in link your trainer sent to connect your PT sessions and renewal intent. Without a link you can still try today’s check-in here.</div>
+
+    <button class="hw-summary" id="m-hw-summary" type="button" aria-label="Homework done · open the Workouts tab" hidden>
+      <span id="m-hw-summary-text">📋 Homework 0/0 done</span>
+      <span class="hw-summary-go">Log it in Workouts →</span>
+    </button>
 
     <div class="card" id="card-pt">
       <div class="card-label"><span>My PT Sessions</span><span class="badge" id="m-pt-badge">0%</span></div>
@@ -748,6 +766,16 @@
 
   <!-- ================= Workouts ================= -->
   <section id="m-panel-workout" hidden>
+    <!-- Today’s prescription: the trainer’s session routine sits above the log for a one-tap check and record -->
+    <div class="card" id="m-prescribed-card" hidden>
+      <div class="card-label">
+        <span>📋 Today’s prescribed routine <span class="badge" id="m-prescribed-session">1</span></span>
+        <span class="badge muted" id="m-hw-progress">Homework Completion: 0 / 0 (0%)</span>
+      </div>
+      <div class="prescribed-list" id="m-prescribed-list"></div>
+      <div class="delta-note" style="text-align:left">Checking marks today’s homework done. The log below is pre-filled with as many blank sets as your trainer set.</div>
+    </div>
+
     <div class="card">
       <div class="card-label">
         <span>Workout Log (2-Split / 2-Split ×2 / 3-Split)</span>
@@ -2130,6 +2158,7 @@
     else if (field === 'rpe') sets[idx].rpe = v;
     else return;
     woSyncSummary(m, w);
+    if (w.hwBlank === true) delete w.hwBlank;
     w.updatedAt = Date.now();
     woPersist();
     try {
@@ -2164,7 +2193,7 @@
     var rpe = woEl('workout-rpe'); if (rpe) rpe.value = '';
     woUpdatePrev();
   }
-  function woInputEl(field, wid, idx, value, type, label) {
+  function woInputEl(field, wid, idx, value, type, label, ph) {
     var inp = document.createElement('input');
     inp.type = type;
     inp.className = 'set-input set-' + field;
@@ -2176,6 +2205,7 @@
     if (field === 'weight') { inp.setAttribute('step', 'any'); inp.setAttribute('min', '0'); }
     if (field === 'reps') { inp.setAttribute('min', '0'); }
     inp.value = value === null || value === undefined ? '' : String(value);
+    if (ph !== undefined && ph !== null && ph !== '') inp.setAttribute('placeholder', String(ph));
     return inp;
   }
   function woRpeSelect(wid, idx, value) {
@@ -2300,12 +2330,24 @@
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
+    var panel = el('m-panel-workout');
+    if (panel && panel.hidden === false) ensureHwBlanks(m);
     var mode = splitModeOf(m);
     var key = splitKey(mode);
     var all = (m.workouts && m.workouts[key]) || [];
     var slot = ensureActiveSlot(m);
-    // The list shows only the selected session, so sessions never mix
+    // Only the open session is listed (sessions never mix)
     var list = all.filter(function (w) { return w && w.deleted !== true && woSlotOf(m, w) === slot; });
+    // Prescribed routines first in the trainer’s order, extra records added by hand below
+    var presIds = prescribedForSession(m, slot + 1).map(function (p) { return p.id; });
+    list.sort(function (a, b) {
+      var ia = (a && a.pid) ? presIds.indexOf(String(a.pid)) : -1;
+      var ib = (b && b.pid) ? presIds.indexOf(String(b.pid)) : -1;
+      if (ia < 0 && ib < 0) return 0;
+      if (ia < 0) return 1;
+      if (ib < 0) return -1;
+      return ia - ib;
+    });
     woRenderSplitButtons(m);
     woRenderWeekPlan(m);
     woRenderCatTabs(m);
@@ -2321,7 +2363,7 @@
       e.appendChild(woIco);
       var woTxt = document.createElement('span');
       woTxt.className = 'workout-empty-text';
-      woTxt.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + ' log is empty. Add a line below.';
+      woTxt.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + '  log is empty. Add a line below.';
       e.appendChild(woTxt);
       box.appendChild(e);
       woUpdatePrev();
@@ -2357,6 +2399,32 @@
       head.appendChild(del);
       card.appendChild(head);
 
+      // Prescribed card: show the target and the trainer memo together
+      var rx = w.pid ? prescribedById(m, w.pid) : null;
+      var tgtW = null, tgtR = null;
+      if (rx) {
+        var rxBadge = document.createElement('span');
+        rxBadge.className = 'workout-badge-prescribed';
+        rxBadge.textContent = 'Plan';
+        title.appendChild(rxBadge);
+        var tline = homeworkTargetText(rx);
+        if (tline) {
+          var tEl = document.createElement('div');
+          tEl.className = 'workout-target';
+          tEl.setAttribute('data-workout-target', w.id);
+          tEl.textContent = tline;
+          card.appendChild(tEl);
+        }
+        if (rx.text) {
+          var memoLine = document.createElement('div');
+          memoLine.className = 'workout-memo-line';
+          memoLine.textContent = rx.text;
+          card.appendChild(memoLine);
+        }
+        tgtW = homeworkWeightOf(m, rx);
+        tgtR = num(rx.reps);
+      }
+
       var sets = woSetsOf(w);
       var setsWrap = document.createElement('div');
       setsWrap.className = 'workout-sets';
@@ -2368,12 +2436,12 @@
         no.className = 'set-no';
         no.textContent = woSetNoLabel(idx + 1);
         row.appendChild(no);
-        row.appendChild(woInputEl('weight', w.id, idx, st.weight, 'number', 'Weight (kg)'));
+        row.appendChild(woInputEl('weight', w.id, idx, st.weight, 'number', 'Weight (kg)', tgtW));
         var kg = document.createElement('span');
         kg.className = 'set-unit';
         kg.textContent = 'kg ×';
         row.appendChild(kg);
-        row.appendChild(woInputEl('reps', w.id, idx, st.reps, 'number', 'Reps'));
+        row.appendChild(woInputEl('reps', w.id, idx, st.reps, 'number', 'Reps', tgtR));
         var rw = document.createElement('span');
         rw.className = 'set-unit';
         rw.textContent = 'reps · RPE';
@@ -2435,6 +2503,10 @@
         if (at >= 0) slot = at;
       }
     }
+    if (o.slot !== undefined && o.slot !== null) {
+      var wantSlot = num(o.slot);
+      if (wantSlot !== null && wantSlot >= 0 && wantSlot < woSessionCount(mode)) slot = Math.round(wantSlot);
+    }
     activeWorkoutSlot = slot;
     activeWorkoutCat = cat;
     activeCatMemberId = m.id;
@@ -2468,6 +2540,7 @@
     }
     var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat, slot: slot,
                 exercise: raw, memo: memo, sets: sets, updatedAt: Date.now() };
+    if (o.pid) rec.pid = String(o.pid);
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
     woSyncSummary(m, rec);
     var key = splitKey(mode);
@@ -2760,7 +2833,13 @@
   function switchMemberTab(tab) {
     memberTab = tab === 'workout' ? 'workout' : 'checkin';
     applyMemberTabs();
-    if (memberTab === 'workout') woRenderList();
+    if (memberTab === 'workout') {
+      var m = curMember();
+      if (m) ensureHwBlanks(m);
+      woRenderList();
+    } else {
+      renderHomeworkBanner(curMember());
+    }
   }
   function woCloudPush() {
     var m = curMember();
@@ -2770,7 +2849,12 @@
       if (res && res.ok) setMemberCloudStatus('Workout log saved to the cloud too.');
     }).catch(function () {});
   }
-  WO_REFRESH = function () { woRenderList(); };
+  WO_REFRESH = function () {
+    var mm = curMember();
+    renderPrescribedCard(mm);
+    renderHomeworkBanner(mm);
+    woRenderList();
+  };
   WO_PERSIST = function () { saveState(); woCloudPush(); };
 
   // Saved check-in banner: done character with a one-line message (new / edited)
@@ -3199,6 +3283,7 @@
       out.push({
         id: String(p.id || ('pr-' + uuidV4().slice(0, 8))),
         cat: String(p.cat || ''),
+        session: (num(p.session) !== null && num(p.session) >= 1 && num(p.session) <= 4) ? Math.round(num(p.session)) : null,
         exercise: exercise.slice(0, 40),
         weight: (w !== null && w > 0) ? round1(w) : null,
         reps: (r !== null && r > 0) ? Math.round(r) : null,
@@ -3238,7 +3323,7 @@
     return h;
   }
   function homeworkSummary(m) {
-    var list = normalizePrescribed(m && m.prescribed);
+    var list = prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
     var h = homeworkToday(m);
     var done = 0;
     list.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -3380,24 +3465,184 @@
     renderAll();
     return true;
   }
-  function renderCoachCard() {
-    var card = el('m-coach-card');
-    var m = curMember();
-    if (!card || !m) return;
-    var note = String(m.coachNote || '').trim();
-    var list = normalizePrescribed(m.prescribed);
-    card.hidden = !(note || list.length);
-    var noteView = el('m-coach-note-view');
-    if (noteView) {
-      noteView.textContent = note;
-      noteView.hidden = !note;
+  // ---------------------------------------------- prescription / homework <-> workout log
+  // The trainer’s session (1-4) prescription becomes the blank set rows in the member workout log.
+  function prescribedSessionOf(m, p) {
+    var s = num(p && p.session);
+    if (s !== null && s >= 1 && s <= 4) return Math.round(s);
+    return 1;
+  }
+  function hasExplicitSession(m) {
+    var list = (m && Array.isArray(m.prescribed)) ? m.prescribed : [];
+    return list.some(function (p) {
+      var s = num(p && p.session);
+      return s !== null && s >= 1 && s <= 4;
+    });
+  }
+  function prescribedForSession(m, session) {
+    var want = num(session);
+    var list = (m && Array.isArray(m.prescribed)) ? m.prescribed.filter(function (p) { return !!p; }) : [];
+    var out = list.filter(function (p) { return prescribedSessionOf(m, p) === want; });
+    // With only legacy prescriptions (no session), the routine shows on whichever session is open
+    if (!out.length && !hasExplicitSession(m)) return list;
+    return out;
+  }
+  function prescribedTodayRecord(m, p) {
+    var out = null;
+    if (!m || !p) return null;
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (!w || w.deleted === true) return;
+        if (String(w.pid || '') !== String(p.id)) return;
+        if (String(w.date || '') !== todayISO()) return;
+        out = w;
+      });
+    });
+    return out;
+  }
+  function prescribedActualText(m, p) {
+    var w = prescribedTodayRecord(m, p);
+    if (!w) return '';
+    var sets = Array.isArray(w.sets) ? w.sets.filter(function (s) {
+      return s && (num(s.weight) !== null || num(s.reps) !== null);
+    }) : [];
+    if (!sets.length) return '';
+    var first = sets[0];
+    var bits = [];
+    if (num(first.weight) !== null) bits.push(num(first.weight) + 'kg');
+    if (num(first.reps) !== null) bits.push(num(first.reps) + ' reps');
+    bits.push(sets.length + ' sets');
+    return 'Actual ' + bits.join(' × ') + ' · volume ' + fmtInt(woSetVolume(w)) + 'kg';
+  }
+  // One blank record with as many set rows as prescribed, so the member only types numbers
+  function hwBlankRecord(p, slot) {
+    var n = (num(p.sets) !== null && num(p.sets) >= 1) ? Math.min(20, Math.round(num(p.sets))) : 1;
+    var sets = [];
+    for (var i = 0; i < n; i++) sets.push({ weight: null, reps: null, rpe: null });
+    return {
+      id: 'w_' + newToken().slice(0, 8),
+      text: '', date: todayISO(), cat: p.cat || '', slot: slot,
+      exercise: prescribedTitle(p), memo: '', sets: sets,
+      pid: p.id, hwBlank: true, updatedAt: Date.now()
+    };
+  }
+  function hwSetCount(w) {
+    if (!w || !Array.isArray(w.sets)) return 0;
+    return w.sets.filter(function (s) { return s && (num(s.weight) !== null || num(s.reps) !== null); }).length;
+  }
+  function pruneHwBlanks(m) {
+    if (!m) return 0;
+    var ids = {};
+    (Array.isArray(m.prescribed) ? m.prescribed : []).forEach(function (p) { if (p) ids[p.id] = true; });
+    var today = todayISO();
+    var n = 0;
+    var groups = {};
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (!w || w.deleted === true || !w.pid) return;
+        var pid = String(w.pid);
+        if (!groups[pid]) groups[pid] = [];
+        groups[pid].push(w);
+      });
+    });
+    Object.keys(groups).forEach(function (pid) {
+      var arr = groups[pid];
+      var todays = arr.filter(function (w) { return String(w.date || '') === today; });
+      // If two devices each made a card for the same prescription, keep the most-filled one
+      var keep = null;
+      todays.forEach(function (w) {
+        if (!keep) { keep = w; return; }
+        var cw = hwSetCount(w), ck = hwSetCount(keep);
+        if (cw > ck || (cw === ck && (w.updatedAt || 0) > (keep.updatedAt || 0))) keep = w;
+      });
+      todays.forEach(function (w) {
+        if (w === keep) return;
+        w.deleted = true;
+        w.updatedAt = Date.now();
+        n++;
+      });
+      arr.forEach(function (w) {
+        if (w.deleted === true || w.hwBlank !== true) return;
+        if (hwSetCount(w) > 0) { delete w.hwBlank; w.updatedAt = Date.now(); return; }
+        if (String(w.date || '') < today || !ids[pid]) {
+          w.deleted = true;
+          w.updatedAt = Date.now();
+          n++;
+        }
+      });
+    });
+    return n;
+  }
+  function ensureHwBlanks(m) {
+    if (!m) return 0;
+    pruneHwBlanks(m);
+    var slot = ensureActiveSlot(m);
+    var list = prescribedForSession(m, slot + 1);
+    if (!list.length) return 0;
+    var key = splitKey(splitModeOf(m));
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts[key])) m.workouts[key] = [];
+    var made = 0;
+    list.forEach(function (p) {
+      var rec = prescribedTodayRecord(m, p);
+      if (rec) {
+        // A blank with nothing written follows the session that is open now
+        if (rec.hwBlank === true && num(rec.slot) !== slot) {
+          rec.slot = slot;
+          rec.updatedAt = Date.now();
+          made++;
+        }
+        return;
+      }
+      m.workouts[key].push(hwBlankRecord(p, slot));
+      made++;
+    });
+    if (made) saveState();
+    return made;
+  }
+  // On a check or a weight change, fill the linked workout card from the prescription
+  function fillHwRecord(m, p, weight, withReps) {
+    var rec = prescribedTodayRecord(m, p);
+    if (!rec) return false;
+    var sets = Array.isArray(rec.sets) ? rec.sets : [];
+    var changed = false;
+    sets.forEach(function (s) {
+      if (!s) return;
+      if (num(s.weight) === null && weight !== null && weight !== undefined) { s.weight = weight; changed = true; }
+      if (withReps && num(s.reps) === null && num(p.reps) !== null) { s.reps = num(p.reps); changed = true; }
+    });
+    if (changed) {
+      if (rec.hwBlank === true) delete rec.hwBlank;
+      woSyncSummary(m, rec);
+      rec.updatedAt = Date.now();
     }
-    var block = el('m-prescribed-block');
-    if (block) block.hidden = !list.length;
-    renderHomeworkProgress(m, list);
+    return changed;
+  }
+  function renderHomeworkBanner(m) {
+    var btn = el('m-hw-summary');
+    if (!btn) return;
+    var list = prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
+    var h = homeworkToday(m);
+    var done = 0;
+    list.forEach(function (p) { if (h.done[p.id]) done++; });
+    var total = list.length;
+    btn.hidden = !total;
+    btn.setAttribute('data-hw-total', String(total));
+    btn.setAttribute('data-hw-done', String(done));
+    if (!total) return;
+    setText('m-hw-summary-text', '📋 Homework ' + done + '/' + total + ' done');
+  }
+  function renderPrescribedCard(m) {
+    var card = el('m-prescribed-card');
     var host = el('m-prescribed-list');
-    if (!host) return;
+    if (!card || !host || !m) return;
+    var slot = ensureActiveSlot(m);
+    var list = prescribedForSession(m, slot + 1);
+    renderHomeworkProgress(m, list);
+    card.hidden = !list.length;
     host.innerHTML = '';
+    if (!list.length) return;
+    setText('m-prescribed-session', sessionLabel(slot));
     var h = homeworkToday(m);
     list.forEach(function (p) {
       var done = !!h.done[p.id];
@@ -3410,7 +3655,7 @@
       check.className = 'hw-check';
       check.setAttribute('data-hw-done', p.id);
       check.setAttribute('aria-pressed', done ? 'true' : 'false');
-      check.setAttribute('aria-label', prescribedTitle(p) + ' ' + (done ? 'Done' : 'Not yet'));
+      check.setAttribute('aria-label', prescribedTitle(p) + ' ' + (done ? 'done' : 'not done'));
       check.textContent = done ? '✅' : '⬜';
 
       var body = document.createElement('div');
@@ -3419,10 +3664,10 @@
       title.className = 'hw-title';
       title.textContent = prescribedTitle(p);
       if (p.cat) {
-        var cat = document.createElement('span');
-        cat.className = 'prescribed-cat';
-        cat.textContent = p.cat;
-        title.appendChild(cat);
+        var catEl = document.createElement('span');
+        catEl.className = 'prescribed-cat';
+        catEl.textContent = p.cat;
+        title.appendChild(catEl);
       }
       body.appendChild(title);
       var target = homeworkTargetText(p);
@@ -3444,6 +3689,14 @@
       st.setAttribute('data-hw-state', p.id);
       st.textContent = stateText || 'No target weight · adjust to how you feel';
       body.appendChild(st);
+      var actual = prescribedActualText(m, p);
+      if (actual) {
+        var ac = document.createElement('div');
+        ac.className = 'hw-actual';
+        ac.setAttribute('data-hw-actual', p.id);
+        ac.textContent = actual;
+        body.appendChild(ac);
+      }
 
       var actions = document.createElement('div');
       actions.className = 'hw-actions';
@@ -3472,10 +3725,23 @@
       host.appendChild(row);
     });
   }
+
+  function renderCoachCard() {
+    var card = el('m-coach-card');
+    var m = curMember();
+    if (!card || !m) return;
+    var note = String(m.coachNote || '').trim();
+    card.hidden = !note;
+    var noteView = el('m-coach-note-view');
+    if (noteView) {
+      noteView.textContent = note;
+      noteView.hidden = !note;
+    }
+  }
   function renderHomeworkProgress(m, list) {
     var badge = el('m-hw-progress');
     if (!badge) return;
-    var items = list || normalizePrescribed(m && m.prescribed);
+    var items = list || prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
     var h = homeworkToday(m);
     var done = 0;
     items.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -3498,9 +3764,13 @@
     else h.done[pid] = true;
     h.ts[pid] = Date.now();
     var on = !!h.done[pid];
+    // Checking fills today’s blank rows from the prescription so volume is kept too
+    if (on) fillHwRecord(m, p, homeworkWeightOf(m, p), true);
     woPersist();
-    renderCoachCard();
-    showToast(on ? 'Homework marked done.' : 'Homework marked not done.');
+    renderPrescribedCard(m);
+    renderHomeworkBanner(m);
+    woRenderList();
+    showToast(on ? 'Homework marked done.' : 'Homework un-checked.');
     return on;
   }
   function adjustHomeworkWeight(pid, delta) {
@@ -3515,9 +3785,12 @@
     var h = homeworkState(m);
     h.weight[pid] = next;
     h.wts[pid] = Date.now();
+    fillHwRecord(m, p, next, false);
     woPersist();
-    renderCoachCard();
-    showToast('Weight adjusted · ' + next + 'kg');
+    renderPrescribedCard(m);
+    renderHomeworkBanner(m);
+    woRenderList();
+    showToast('Training weight adjusted · ' + next + 'kg');
     return next;
   }
   function logHomework(pid) {
@@ -3526,15 +3799,39 @@
     if (!m || !p) return false;
     var weight = homeworkWeightOf(m, p);
     var name = prescribedTitle(p);
-    // fromHomework: woAddWorkout never reads leftover form values (#m-workout-weight/reps/sets) and uses
-    // only the prescribed values. Keep reps/sets even when weight is null.
+    // An item with an explicit session goes to that session; a legacy item goes to the session that is open
+    var ps = num(p.session);
+    var slot = (ps !== null && ps >= 1 && ps <= 4) ? Math.round(ps) - 1 : ensureActiveSlot(m);
+    var rec = prescribedTodayRecord(m, p);
+    if (rec) {
+      // If a blank card already exists, fill it instead of adding a second card
+      var n = (num(p.sets) !== null && num(p.sets) >= 1) ? Math.min(20, Math.round(num(p.sets))) : 1;
+      var wv = weight === null ? 0 : weight;
+      var sets = [];
+      for (var i = 0; i < n; i++) sets.push({ weight: wv, reps: num(p.reps), rpe: null });
+      rec.sets = sets;
+      rec.exercise = name;
+      if (p.cat) rec.cat = p.cat;
+      if (slot !== null) rec.slot = slot;
+      if (rec.hwBlank === true) delete rec.hwBlank;
+      woSyncSummary(m, rec);
+      rec.updatedAt = Date.now();
+      woPersist();
+      renderPrescribedCard(m);
+      renderHomeworkBanner(m);
+      woRenderList();
+      showToast('Filled into today’s workout log.');
+      return true;
+    }
+    // fromHomework: woAddWorkout never reads leftover form values and uses only the prescribed values.
     var opts = {
       cat: p.cat || '', weight: weight, reps: num(p.reps), sets: num(p.sets),
-      memo: p.text || '', fromHomework: true
+      memo: p.text || '', fromHomework: true, slot: slot, pid: p.id
     };
     var added = woAddWorkout(name, opts);
-    if (added) showToast('Logged in today workout.');
-    renderCoachCard();
+    if (added) showToast('Logged in today’s workout log.');
+    renderPrescribedCard(m);
+    renderHomeworkBanner(m);
     return !!added;
   }
   function initPinGate() {
@@ -3607,7 +3904,10 @@
     });
   }
   function renderOptCheckin() {
+    var m = curMember();
     renderCoachCard();
+    renderPrescribedCard(m);
+    renderHomeworkBanner(m);
   }
 
   function bindEvents() {
@@ -3617,6 +3917,8 @@
     });
     on('m-tab-checkin', 'click', function () { switchMemberTab('checkin'); });
     on('m-tab-workout', 'click', function () { switchMemberTab('workout'); });
+    on('m-hw-summary', 'click', function () { switchMemberTab('workout'); });
+    on('m-coach-hw-link', 'click', function () { switchMemberTab('workout'); });
     woBindEvents();
 
     // Member view
@@ -3773,6 +4075,10 @@
     homeworkState: homeworkState,
     cloudHeaders: cloudHeaders,
     homeworkSummary: function () { return homeworkSummary(curMember()); },
+    prescribedSessionOf: prescribedSessionOf,
+    prescribedForSession: prescribedForSession,
+    prescribedTodayRecord: prescribedTodayRecord,
+    ensureHwBlanks: ensureHwBlanks,
     switchMemberTab: switchMemberTab,
     addWorkout: woAddWorkout,
     deleteWorkout: woDeleteWorkout,

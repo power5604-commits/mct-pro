@@ -7,11 +7,11 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 기본 주소(`/`)로 접속했을 때 열리는 트레이너 페이지 (`trainer.html`과 동일) |
-| `trainer.html` | 국문 트레이너 페이지 — 4탭(PT·매크로 / 운동일지 / 체형평가 6컷 / 칼로리 계산기). 회원 관리, **🔐 트레이너 로그인(Supabase Auth) + `pt_clients` 클라우드 명부 동기화**, 회원 상태 필터 4종(전체·미체크인·칼로리 이탈·재등록 임박), 주간 코칭 메모, 회원 처방 숙제(종목·무게·횟수·세트·메모)와 **회원 숙제 완료도(%)·중량 조절 확인**, 4자리 체크인 PIN, 폼 체크 영상 링크, 운동일지(2·2분할×2·3분할, **1·2·3·4 회차 주간 루틴 + 이번 주 완료 X / Y회 + 회차별 기록 분리**, 부위별 프리셋(하체 16·상체 20·밀기 9·당기기 11), 세트별 무게·횟수·RPE·볼륨·직전 기록), 체중·걸음수·섭취 칼로리·운동량 7일 추이 그래프(칼로리 계산기 탭), 클라우드 동기화 설정 |
-| `checkin.html` | 국문 회원 페이지 — 2탭(오늘 체크인 / 운동일지). 체중·걸음수·섭취 칼로리·컨디션·🎥 폼 체크 영상 링크 입력, 트레이너 코칭·처방 숙제 카드(**완료 체크 · −5kg/−2.5kg/+2.5kg 중량 조절 · 일지에 기록**, 새로고침만으로 최신화), 1·2·3·4 회차 주간 루틴과 이번 주 완료 횟수, **회차별로 따로 보이는 운동 기록**, PIN 잠금 회원은 4자리 PIN 입력 후 시작 |
+| `trainer.html` | 국문 트레이너 페이지 — 4탭(PT·매크로 / 운동일지 / 체형평가 6컷 / 칼로리 계산기). 회원 관리, **🔐 트레이너 로그인(Supabase Auth) + `pt_clients` 클라우드 명부 동기화**, 회원 상태 필터 4종(전체·미체크인·칼로리 이탈·재등록 임박), 주간 코칭 메모, 회원 처방 숙제(종목·무게·횟수·세트·메모)와 **회원 숙제 완료도(%)·중량 조절 확인**, 4자리 체크인 PIN, 폼 체크 영상 링크, 운동일지(2·2분할×2·3분할, **1·2·3·4 회차 주간 루틴 + 이번 주 완료 X / Y회 + 회차별 기록 분리**, **회차별 처방 루틴 편집(회차 선택 · 종목 프리셋/직접 입력 · 세트·횟수·무게·메모 · 순서 바꾸기)**, **내 루틴 프리셋(트레이너가 직접 저장·한 번에 적용·삭제, 기본 제공 프리셋 없음, `pt_presets` 동기화)**, 부위별 프리셋(하체 16·상체 20·밀기 9·당기기 11), 세트별 무게·횟수·RPE·볼륨·직전 기록, 회원이 실제로 채운 세트·볼륨), 체중·걸음수·섭취 칼로리·운동량 7일 추이 그래프(칼로리 계산기 탭), 클라우드 동기화 설정 |
+| `checkin.html` | 국문 회원 페이지 — 2탭(오늘 체크인 / 운동일지). 체중·걸음수·섭취 칼로리·컨디션·🎥 폼 체크 영상 링크 입력, 오늘 숙제 요약 배너(**2/5 완료 · 누르면 운동일지 탭으로**), 운동일지 탭의 처방 카드(**완료 체크 · −5kg/−2.5kg/+2.5kg 중량 조절 · 일지에 기록**), 트레이너가 정한 회차의 **처방 종목이 세트 빈칸으로 자동으로 채워져 숫자만 입력**, 1·2·3·4 회차 주간 루틴과 이번 주 완료 횟수, **회차별로 따로 보이는 운동 기록**, PIN 잠금 회원은 4자리 PIN 입력 후 시작 |
 | `trainer-en.html` | 영문 트레이너 페이지 (English trainer page) |
 | `checkin-en.html` | 영문 회원 체크인 페이지 (English check-in page) |
-| `supabase-schema.sql` | Supabase SQL Editor에서 1회 실행하는 스키마 — `pt_checkins`(체크인)·`pt_clients`(회원 명부)·RLS 정책·트리거·`get_member_checkin_profile()` 함수 |
+| `supabase-schema.sql` | Supabase SQL Editor에서 1회 실행하는 스키마 — `pt_checkins`(체크인)·`pt_clients`(회원 명부)·`pt_presets`(트레이너 루틴 프리셋)·RLS 정책·트리거·`get_member_checkin_profile()` 함수 |
 
 ## 한/영 원터치 전환
 
@@ -63,9 +63,9 @@ MCT PRO is a static HTML web app for personal-training member management and sel
 | File | Description |
 | --- | --- |
 | `index.html` | Trainer page served at the site root (same as `trainer.html`) |
-| `trainer.html` / `trainer-en.html` | Trainer pages (Korean / English): 4 tabs — PT/macros (trainer sign-in with Supabase Auth, `pt_clients` sync, member status filters, weekly coaching note, prescribed routine, 4-digit check-in PIN, form-check video link), workout log (2 / 2×2 / 3 split, session-based weekly routine 1-4 with this-week completion, **each session keeps its own records**, presets by body part, per-set weight·reps·RPE·volume, last-record comparison), homework prescriptions with member completion and weight adjustment, posture 6-cut, calorie calculator with 7-day trend charts |
-| `checkin.html` / `checkin-en.html` | Member pages (Korean / English): 2 tabs — check-in (form-check video link, trainer coaching/homework card with done check, −5/−2.5/+2.5 kg adjustment and Log to Workout, optional 4-digit PIN gate) and workout log |
-| `supabase-schema.sql` | One-time Supabase SQL schema (tables, RLS policies incl. PIN-gated check-in access, triggers) |
+| `trainer.html` / `trainer-en.html` | Trainer pages (Korean / English): 4 tabs — PT/macros (trainer sign-in with Supabase Auth, `pt_clients` sync, member status filters, weekly coaching note, prescribed routine, 4-digit check-in PIN, form-check video link), workout log (2 / 2×2 / 3 split, session-based weekly routine 1-4 with this-week completion, **each session keeps its own records**, **per-session prescription editor (pick a session, add from the exercise preset or type your own, sets·reps·weight·memo, reorder)**, **My Routine Presets you build yourself (save current routine, one-tap apply, delete; no built-in presets, synced to `pt_presets`)**, presets by body part, per-set weight·reps·RPE·volume, last-record comparison, the sets and volume the member actually logged), homework prescriptions with member completion and weight adjustment, posture 6-cut, calorie calculator with 7-day trend charts |
+| `checkin.html` / `checkin-en.html` | Member pages (Korean / English): 2 tabs — check-in (form-check video link, trainer coaching note, **homework summary banner that jumps to the workout tab**, optional 4-digit PIN gate) and workout log (**prescription card with done check, −5/−2.5/+2.5 kg adjustment and Log to Workout; the trainer’s exercises arrive as blank set rows for the open session so the member only types numbers**) |
+| `supabase-schema.sql` | One-time Supabase SQL schema (tables incl. `pt_presets` for trainer routine presets, RLS policies incl. PIN-gated check-in access, triggers) |
 
 ## One-touch KO/EN switch
 

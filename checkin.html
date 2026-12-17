@@ -494,6 +494,22 @@
   .prescribed-empty { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
   .prescribe-grid { display: grid; grid-template-columns: 1.4fr 1fr 0.9fr 0.9fr; gap: 6px; }
   .prescribe-grid .input-box { padding: 9px 8px; font-size: 12.5px; }
+  .hw-summary {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-family: inherit; font-size: 12.5px; font-weight: 800; text-align: left;
+    color: var(--accent-ink); background: var(--accent-soft); border: 1px solid var(--accent);
+    border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; cursor: pointer;
+  }
+  .hw-summary[hidden] { display: none; }
+  .hw-summary .hw-summary-go { white-space: nowrap; font-weight: 800; }
+  .hw-summary:active { transform: scale(0.99); }
+  .hw-actual { font-size: 11px; font-weight: 800; color: var(--accent-ink); }
+  .workout-badge-prescribed {
+    font-size: 10px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft);
+    border-radius: 999px; padding: 1px 6px; margin-left: 5px;
+  }
+  .workout-target { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); margin: 2px 0 0; }
+  .workout-memo-line { font-size: 11px; font-weight: 700; color: var(--muted); margin: 2px 0 4px; }
   .hw-item { align-items: flex-start; }
   .hw-check {
     flex: 0 0 auto; border: 0; background: transparent; font-size: 17px; line-height: 1.1;
@@ -572,12 +588,9 @@
 
   <!-- 트레이너 코칭 & 처방 루틴 -->
   <div class="card" id="m-coach-card" hidden>
-    <div class="card-label"><span>💬 트레이너 코칭 & 처방 루틴</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">트레이너가 보낸 메모</span></div>
+    <div class="card-label"><span>💬 트레이너 코칭</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">트레이너가 보낸 메모</span></div>
     <div class="coach-note" id="m-coach-note-view"></div>
-    <div id="m-prescribed-block">
-      <div class="sub-title"><span>📋 처방 루틴</span><span class="badge" id="m-hw-progress">숙제 완료도: 0 / 0 (0%)</span></div>
-      <div class="prescribed-list" id="m-prescribed-list"></div>
-    </div>
+    <button class="sec-btn" id="m-coach-hw-link" type="button" style="margin-top:8px">📋 처방 루틴은 운동일지 탭에서 채워요 →</button>
   </div>
 
   <section id="v-member">
@@ -616,6 +629,11 @@
       <span class="mct-greet-text"><b>안녕하세요!</b> 오늘도 10초만 기록하고 가요.</span>
     </div>
     <div class="cloud-status warn" id="m-demo-note" style="text-align:left">체험 모드 · 트레이너에게 받은 체크인 링크로 열면 내 PT 회차·재등록 의사와 연결돼요. 링크가 없으면 오늘 기록을 직접 연습해 볼 수 있어요.</div>
+
+    <button class="hw-summary" id="m-hw-summary" type="button" aria-label="오늘 숙제 완료 · 운동일지 탭 열기" hidden>
+      <span id="m-hw-summary-text">📋 오늘 숙제 0/0 완료</span>
+      <span class="hw-summary-go">운동일지에서 기록하기 →</span>
+    </button>
 
     <div class="card" id="card-pt">
       <div class="card-label"><span>내 PT 수업 현황</span><span class="badge" id="m-pt-badge">0%</span></div>
@@ -748,6 +766,16 @@
 
   <!-- ================= 운동일지 ================= -->
   <section id="m-panel-workout" hidden>
+    <!-- 오늘의 처방 루틴: 트레이너가 정한 회차별 루틴을 일지 위에 보여주고 바로 체크·기록 -->
+    <div class="card" id="m-prescribed-card" hidden>
+      <div class="card-label">
+        <span>📋 오늘의 처방 루틴 <span class="badge" id="m-prescribed-session">1</span></span>
+        <span class="badge muted" id="m-hw-progress">숙제 완료도: 0 / 0 (0%)</span>
+      </div>
+      <div class="prescribed-list" id="m-prescribed-list"></div>
+      <div class="delta-note" style="text-align:left">체크하면 오늘 숙제 완료로 기록돼요. 아래 일지에 트레이너가 정한 세트 수만큼 빈칸이 채워져 있어요.</div>
+    </div>
+
     <div class="card">
       <div class="card-label">
         <span>운동일지 (2분할 / 2분할×2 / 3분할)</span>
@@ -2102,6 +2130,7 @@
     else if (field === 'rpe') sets[idx].rpe = v;
     else return;
     woSyncSummary(m, w);
+    if (w.hwBlank === true) delete w.hwBlank;
     w.updatedAt = Date.now();
     woPersist();
     try {
@@ -2136,7 +2165,7 @@
     var rpe = woEl('workout-rpe'); if (rpe) rpe.value = '';
     woUpdatePrev();
   }
-  function woInputEl(field, wid, idx, value, type, label) {
+  function woInputEl(field, wid, idx, value, type, label, ph) {
     var inp = document.createElement('input');
     inp.type = type;
     inp.className = 'set-input set-' + field;
@@ -2148,6 +2177,7 @@
     if (field === 'weight') { inp.setAttribute('step', 'any'); inp.setAttribute('min', '0'); }
     if (field === 'reps') { inp.setAttribute('min', '0'); }
     inp.value = value === null || value === undefined ? '' : String(value);
+    if (ph !== undefined && ph !== null && ph !== '') inp.setAttribute('placeholder', String(ph));
     return inp;
   }
   function woRpeSelect(wid, idx, value) {
@@ -2272,12 +2302,24 @@
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
+    var panel = el('m-panel-workout');
+    if (panel && panel.hidden === false) ensureHwBlanks(m);
     var mode = splitModeOf(m);
     var key = splitKey(mode);
     var all = (m.workouts && m.workouts[key]) || [];
     var slot = ensureActiveSlot(m);
     // 목록에는 지금 선택한 회차의 기록만 보여준다 (회차끼리 섞이지 않게)
     var list = all.filter(function (w) { return w && w.deleted !== true && woSlotOf(m, w) === slot; });
+    // 처방 루틴은 트레이너가 정한 순서대로 위에, 직접 추가한 기록은 그 아래에
+    var presIds = prescribedForSession(m, slot + 1).map(function (p) { return p.id; });
+    list.sort(function (a, b) {
+      var ia = (a && a.pid) ? presIds.indexOf(String(a.pid)) : -1;
+      var ib = (b && b.pid) ? presIds.indexOf(String(b.pid)) : -1;
+      if (ia < 0 && ib < 0) return 0;
+      if (ia < 0) return 1;
+      if (ib < 0) return -1;
+      return ia - ib;
+    });
     woRenderSplitButtons(m);
     woRenderWeekPlan(m);
     woRenderCatTabs(m);
@@ -2293,7 +2335,7 @@
       e.appendChild(woIco);
       var woTxt = document.createElement('span');
       woTxt.className = 'workout-empty-text';
-      woTxt.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + ' 일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
+      woTxt.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + '  일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
       e.appendChild(woTxt);
       box.appendChild(e);
       woUpdatePrev();
@@ -2329,6 +2371,32 @@
       head.appendChild(del);
       card.appendChild(head);
 
+      // 처방 카드: 목표와 트레이너 메모를 함께 보여준다
+      var rx = w.pid ? prescribedById(m, w.pid) : null;
+      var tgtW = null, tgtR = null;
+      if (rx) {
+        var rxBadge = document.createElement('span');
+        rxBadge.className = 'workout-badge-prescribed';
+        rxBadge.textContent = '처방';
+        title.appendChild(rxBadge);
+        var tline = homeworkTargetText(rx);
+        if (tline) {
+          var tEl = document.createElement('div');
+          tEl.className = 'workout-target';
+          tEl.setAttribute('data-workout-target', w.id);
+          tEl.textContent = tline;
+          card.appendChild(tEl);
+        }
+        if (rx.text) {
+          var memoLine = document.createElement('div');
+          memoLine.className = 'workout-memo-line';
+          memoLine.textContent = rx.text;
+          card.appendChild(memoLine);
+        }
+        tgtW = homeworkWeightOf(m, rx);
+        tgtR = num(rx.reps);
+      }
+
       var sets = woSetsOf(w);
       var setsWrap = document.createElement('div');
       setsWrap.className = 'workout-sets';
@@ -2340,12 +2408,12 @@
         no.className = 'set-no';
         no.textContent = woSetNoLabel(idx + 1);
         row.appendChild(no);
-        row.appendChild(woInputEl('weight', w.id, idx, st.weight, 'number', '무게(kg)'));
+        row.appendChild(woInputEl('weight', w.id, idx, st.weight, 'number', '무게(kg)', tgtW));
         var kg = document.createElement('span');
         kg.className = 'set-unit';
         kg.textContent = 'kg ×';
         row.appendChild(kg);
-        row.appendChild(woInputEl('reps', w.id, idx, st.reps, 'number', '반복수'));
+        row.appendChild(woInputEl('reps', w.id, idx, st.reps, 'number', '반복수', tgtR));
         var rw = document.createElement('span');
         rw.className = 'set-unit';
         rw.textContent = '회 · RPE';
@@ -2407,6 +2475,10 @@
         if (at >= 0) slot = at;
       }
     }
+    if (o.slot !== undefined && o.slot !== null) {
+      var wantSlot = num(o.slot);
+      if (wantSlot !== null && wantSlot >= 0 && wantSlot < woSessionCount(mode)) slot = Math.round(wantSlot);
+    }
     activeWorkoutSlot = slot;
     activeWorkoutCat = cat;
     activeCatMemberId = m.id;
@@ -2440,6 +2512,7 @@
     }
     var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat, slot: slot,
                 exercise: raw, memo: memo, sets: sets, updatedAt: Date.now() };
+    if (o.pid) rec.pid = String(o.pid);
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
     woSyncSummary(m, rec);
     var key = splitKey(mode);
@@ -2732,7 +2805,13 @@
   function switchMemberTab(tab) {
     memberTab = tab === 'workout' ? 'workout' : 'checkin';
     applyMemberTabs();
-    if (memberTab === 'workout') woRenderList();
+    if (memberTab === 'workout') {
+      var m = curMember();
+      if (m) ensureHwBlanks(m);
+      woRenderList();
+    } else {
+      renderHomeworkBanner(curMember());
+    }
   }
   function woCloudPush() {
     var m = curMember();
@@ -2742,7 +2821,12 @@
       if (res && res.ok) setMemberCloudStatus('운동일지까지 클라우드로 보냈어요.');
     }).catch(function () {});
   }
-  WO_REFRESH = function () { woRenderList(); };
+  WO_REFRESH = function () {
+    var mm = curMember();
+    renderPrescribedCard(mm);
+    renderHomeworkBanner(mm);
+    woRenderList();
+  };
   WO_PERSIST = function () { saveState(); woCloudPush(); };
 
   // 저장 완료 축하 카드: 완료 캐릭터 + 한 줄 문구 (새 기록 / 수정)
@@ -3179,6 +3263,7 @@
       out.push({
         id: String(p.id || ('pr-' + uuidV4().slice(0, 8))),
         cat: String(p.cat || ''),
+        session: (num(p.session) !== null && num(p.session) >= 1 && num(p.session) <= 4) ? Math.round(num(p.session)) : null,
         exercise: exercise.slice(0, 40),
         weight: (w !== null && w > 0) ? round1(w) : null,
         reps: (r !== null && r > 0) ? Math.round(r) : null,
@@ -3218,7 +3303,7 @@
     return h;
   }
   function homeworkSummary(m) {
-    var list = normalizePrescribed(m && m.prescribed);
+    var list = prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
     var h = homeworkToday(m);
     var done = 0;
     list.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -3360,24 +3445,184 @@
     renderAll();
     return true;
   }
-  function renderCoachCard() {
-    var card = el('m-coach-card');
-    var m = curMember();
-    if (!card || !m) return;
-    var note = String(m.coachNote || '').trim();
-    var list = normalizePrescribed(m.prescribed);
-    card.hidden = !(note || list.length);
-    var noteView = el('m-coach-note-view');
-    if (noteView) {
-      noteView.textContent = note;
-      noteView.hidden = !note;
+  // ---------------------------------------------- 처방 루틴 · 숙제 ↔ 운동일지
+  // 트레이너가 회차(1~4)별로 처방한 루틴을 회원 운동일지의 빈칸으로 채운다.
+  function prescribedSessionOf(m, p) {
+    var s = num(p && p.session);
+    if (s !== null && s >= 1 && s <= 4) return Math.round(s);
+    return 1;
+  }
+  function hasExplicitSession(m) {
+    var list = (m && Array.isArray(m.prescribed)) ? m.prescribed : [];
+    return list.some(function (p) {
+      var s = num(p && p.session);
+      return s !== null && s >= 1 && s <= 4;
+    });
+  }
+  function prescribedForSession(m, session) {
+    var want = num(session);
+    var list = (m && Array.isArray(m.prescribed)) ? m.prescribed.filter(function (p) { return !!p; }) : [];
+    var out = list.filter(function (p) { return prescribedSessionOf(m, p) === want; });
+    // 옛 처방(회차 없음)만 있는 회원은 어느 회차를 열어도 그 처방이 보이게 한다 (숙제가 사라지면 안 되니까)
+    if (!out.length && !hasExplicitSession(m)) return list;
+    return out;
+  }
+  function prescribedTodayRecord(m, p) {
+    var out = null;
+    if (!m || !p) return null;
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (!w || w.deleted === true) return;
+        if (String(w.pid || '') !== String(p.id)) return;
+        if (String(w.date || '') !== todayISO()) return;
+        out = w;
+      });
+    });
+    return out;
+  }
+  function prescribedActualText(m, p) {
+    var w = prescribedTodayRecord(m, p);
+    if (!w) return '';
+    var sets = Array.isArray(w.sets) ? w.sets.filter(function (s) {
+      return s && (num(s.weight) !== null || num(s.reps) !== null);
+    }) : [];
+    if (!sets.length) return '';
+    var first = sets[0];
+    var bits = [];
+    if (num(first.weight) !== null) bits.push(num(first.weight) + 'kg');
+    if (num(first.reps) !== null) bits.push(num(first.reps) + '회');
+    bits.push(sets.length + '세트');
+    return '실제 ' + bits.join(' × ') + ' · 볼륨 ' + fmtInt(woSetVolume(w)) + 'kg';
+  }
+  // 처방한 세트 수만큼 빈칸을 만들어 회원이 숫자만 채우면 되게 한다
+  function hwBlankRecord(p, slot) {
+    var n = (num(p.sets) !== null && num(p.sets) >= 1) ? Math.min(20, Math.round(num(p.sets))) : 1;
+    var sets = [];
+    for (var i = 0; i < n; i++) sets.push({ weight: null, reps: null, rpe: null });
+    return {
+      id: 'w_' + newToken().slice(0, 8),
+      text: '', date: todayISO(), cat: p.cat || '', slot: slot,
+      exercise: prescribedTitle(p), memo: '', sets: sets,
+      pid: p.id, hwBlank: true, updatedAt: Date.now()
+    };
+  }
+  function hwSetCount(w) {
+    if (!w || !Array.isArray(w.sets)) return 0;
+    return w.sets.filter(function (s) { return s && (num(s.weight) !== null || num(s.reps) !== null); }).length;
+  }
+  function pruneHwBlanks(m) {
+    if (!m) return 0;
+    var ids = {};
+    (Array.isArray(m.prescribed) ? m.prescribed : []).forEach(function (p) { if (p) ids[p.id] = true; });
+    var today = todayISO();
+    var n = 0;
+    var groups = {};
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (!w || w.deleted === true || !w.pid) return;
+        var pid = String(w.pid);
+        if (!groups[pid]) groups[pid] = [];
+        groups[pid].push(w);
+      });
+    });
+    Object.keys(groups).forEach(function (pid) {
+      var arr = groups[pid];
+      var todays = arr.filter(function (w) { return String(w.date || '') === today; });
+      // 두 기기에서 같은 처방 카드를 각자 만들었으면 가장 많이 채운 하나만 남긴다
+      var keep = null;
+      todays.forEach(function (w) {
+        if (!keep) { keep = w; return; }
+        var cw = hwSetCount(w), ck = hwSetCount(keep);
+        if (cw > ck || (cw === ck && (w.updatedAt || 0) > (keep.updatedAt || 0))) keep = w;
+      });
+      todays.forEach(function (w) {
+        if (w === keep) return;
+        w.deleted = true;
+        w.updatedAt = Date.now();
+        n++;
+      });
+      arr.forEach(function (w) {
+        if (w.deleted === true || w.hwBlank !== true) return;
+        if (hwSetCount(w) > 0) { delete w.hwBlank; w.updatedAt = Date.now(); return; }
+        if (String(w.date || '') < today || !ids[pid]) {
+          w.deleted = true;
+          w.updatedAt = Date.now();
+          n++;
+        }
+      });
+    });
+    return n;
+  }
+  function ensureHwBlanks(m) {
+    if (!m) return 0;
+    pruneHwBlanks(m);
+    var slot = ensureActiveSlot(m);
+    var list = prescribedForSession(m, slot + 1);
+    if (!list.length) return 0;
+    var key = splitKey(splitModeOf(m));
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts[key])) m.workouts[key] = [];
+    var made = 0;
+    list.forEach(function (p) {
+      var rec = prescribedTodayRecord(m, p);
+      if (rec) {
+        // 아직 아무것도 안 적은 빈칸은 지금 연 회차로 따라온다
+        if (rec.hwBlank === true && num(rec.slot) !== slot) {
+          rec.slot = slot;
+          rec.updatedAt = Date.now();
+          made++;
+        }
+        return;
+      }
+      m.workouts[key].push(hwBlankRecord(p, slot));
+      made++;
+    });
+    if (made) saveState();
+    return made;
+  }
+  // ✅ 체크 · 중량 조절 때 연결된 운동일지 카드의 빈칸을 처방값으로 채운다
+  function fillHwRecord(m, p, weight, withReps) {
+    var rec = prescribedTodayRecord(m, p);
+    if (!rec) return false;
+    var sets = Array.isArray(rec.sets) ? rec.sets : [];
+    var changed = false;
+    sets.forEach(function (s) {
+      if (!s) return;
+      if (num(s.weight) === null && weight !== null && weight !== undefined) { s.weight = weight; changed = true; }
+      if (withReps && num(s.reps) === null && num(p.reps) !== null) { s.reps = num(p.reps); changed = true; }
+    });
+    if (changed) {
+      if (rec.hwBlank === true) delete rec.hwBlank;
+      woSyncSummary(m, rec);
+      rec.updatedAt = Date.now();
     }
-    var block = el('m-prescribed-block');
-    if (block) block.hidden = !list.length;
-    renderHomeworkProgress(m, list);
+    return changed;
+  }
+  function renderHomeworkBanner(m) {
+    var btn = el('m-hw-summary');
+    if (!btn) return;
+    var list = prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
+    var h = homeworkToday(m);
+    var done = 0;
+    list.forEach(function (p) { if (h.done[p.id]) done++; });
+    var total = list.length;
+    btn.hidden = !total;
+    btn.setAttribute('data-hw-total', String(total));
+    btn.setAttribute('data-hw-done', String(done));
+    if (!total) return;
+    setText('m-hw-summary-text', '📋 오늘 숙제 ' + done + '/' + total + ' 완료');
+  }
+  function renderPrescribedCard(m) {
+    var card = el('m-prescribed-card');
     var host = el('m-prescribed-list');
-    if (!host) return;
+    if (!card || !host || !m) return;
+    var slot = ensureActiveSlot(m);
+    var list = prescribedForSession(m, slot + 1);
+    renderHomeworkProgress(m, list);
+    card.hidden = !list.length;
     host.innerHTML = '';
+    if (!list.length) return;
+    setText('m-prescribed-session', sessionLabel(slot));
     var h = homeworkToday(m);
     list.forEach(function (p) {
       var done = !!h.done[p.id];
@@ -3399,10 +3644,10 @@
       title.className = 'hw-title';
       title.textContent = prescribedTitle(p);
       if (p.cat) {
-        var cat = document.createElement('span');
-        cat.className = 'prescribed-cat';
-        cat.textContent = p.cat;
-        title.appendChild(cat);
+        var catEl = document.createElement('span');
+        catEl.className = 'prescribed-cat';
+        catEl.textContent = p.cat;
+        title.appendChild(catEl);
       }
       body.appendChild(title);
       var target = homeworkTargetText(p);
@@ -3424,6 +3669,14 @@
       st.setAttribute('data-hw-state', p.id);
       st.textContent = stateText || '목표 무게 없음 · 몸 상태에 맞춰 조절해 보세요';
       body.appendChild(st);
+      var actual = prescribedActualText(m, p);
+      if (actual) {
+        var ac = document.createElement('div');
+        ac.className = 'hw-actual';
+        ac.setAttribute('data-hw-actual', p.id);
+        ac.textContent = actual;
+        body.appendChild(ac);
+      }
 
       var actions = document.createElement('div');
       actions.className = 'hw-actions';
@@ -3452,10 +3705,23 @@
       host.appendChild(row);
     });
   }
+
+  function renderCoachCard() {
+    var card = el('m-coach-card');
+    var m = curMember();
+    if (!card || !m) return;
+    var note = String(m.coachNote || '').trim();
+    card.hidden = !note;
+    var noteView = el('m-coach-note-view');
+    if (noteView) {
+      noteView.textContent = note;
+      noteView.hidden = !note;
+    }
+  }
   function renderHomeworkProgress(m, list) {
     var badge = el('m-hw-progress');
     if (!badge) return;
-    var items = list || normalizePrescribed(m && m.prescribed);
+    var items = list || prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
     var h = homeworkToday(m);
     var done = 0;
     items.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -3478,8 +3744,12 @@
     else h.done[pid] = true;
     h.ts[pid] = Date.now();
     var on = !!h.done[pid];
+    // 체크하면 오늘 운동일지 빈칸을 처방값으로 채워 볼륨까지 남긴다
+    if (on) fillHwRecord(m, p, homeworkWeightOf(m, p), true);
     woPersist();
-    renderCoachCard();
+    renderPrescribedCard(m);
+    renderHomeworkBanner(m);
+    woRenderList();
     showToast(on ? '숙제 완료로 체크했어요.' : '숙제 완료를 해제했어요.');
     return on;
   }
@@ -3495,8 +3765,11 @@
     var h = homeworkState(m);
     h.weight[pid] = next;
     h.wts[pid] = Date.now();
+    fillHwRecord(m, p, next, false);
     woPersist();
-    renderCoachCard();
+    renderPrescribedCard(m);
+    renderHomeworkBanner(m);
+    woRenderList();
     showToast('수행 중량을 조절했어요 · ' + next + 'kg');
     return next;
   }
@@ -3506,15 +3779,39 @@
     if (!m || !p) return false;
     var weight = homeworkWeightOf(m, p);
     var name = prescribedTitle(p);
-    // fromHomework: woAddWorkout never reads leftover form values (#m-workout-weight/reps/sets) and uses
-    // only the prescribed values. Keep reps/sets even when weight is null.
+    // 회차가 명시된 처방은 그 회차로, 옛 처방(회차 없음)은 지금 연 회차로 기록한다
+    var ps = num(p.session);
+    var slot = (ps !== null && ps >= 1 && ps <= 4) ? Math.round(ps) - 1 : ensureActiveSlot(m);
+    var rec = prescribedTodayRecord(m, p);
+    if (rec) {
+      // 이미 일지 빈칸이 있으면 처방값으로 채운다 (카드를 두 번 만들지 않는다)
+      var n = (num(p.sets) !== null && num(p.sets) >= 1) ? Math.min(20, Math.round(num(p.sets))) : 1;
+      var wv = weight === null ? 0 : weight;
+      var sets = [];
+      for (var i = 0; i < n; i++) sets.push({ weight: wv, reps: num(p.reps), rpe: null });
+      rec.sets = sets;
+      rec.exercise = name;
+      if (p.cat) rec.cat = p.cat;
+      if (slot !== null) rec.slot = slot;
+      if (rec.hwBlank === true) delete rec.hwBlank;
+      woSyncSummary(m, rec);
+      rec.updatedAt = Date.now();
+      woPersist();
+      renderPrescribedCard(m);
+      renderHomeworkBanner(m);
+      woRenderList();
+      showToast('오늘 운동일지에 채웠어요.');
+      return true;
+    }
+    // fromHomework: woAddWorkout never reads leftover form values and uses only the prescribed values.
     var opts = {
       cat: p.cat || '', weight: weight, reps: num(p.reps), sets: num(p.sets),
-      memo: p.text || '', fromHomework: true
+      memo: p.text || '', fromHomework: true, slot: slot, pid: p.id
     };
     var added = woAddWorkout(name, opts);
     if (added) showToast('오늘 운동일지에 기록했어요.');
-    renderCoachCard();
+    renderPrescribedCard(m);
+    renderHomeworkBanner(m);
     return !!added;
   }
   function initPinGate() {
@@ -3587,7 +3884,10 @@
     });
   }
   function renderOptCheckin() {
+    var m = curMember();
     renderCoachCard();
+    renderPrescribedCard(m);
+    renderHomeworkBanner(m);
   }
 
   function bindEvents() {
@@ -3597,6 +3897,8 @@
     });
     on('m-tab-checkin', 'click', function () { switchMemberTab('checkin'); });
     on('m-tab-workout', 'click', function () { switchMemberTab('workout'); });
+    on('m-hw-summary', 'click', function () { switchMemberTab('workout'); });
+    on('m-coach-hw-link', 'click', function () { switchMemberTab('workout'); });
     woBindEvents();
 
     // 회원 화면
@@ -3753,6 +4055,10 @@
     homeworkState: homeworkState,
     cloudHeaders: cloudHeaders,
     homeworkSummary: function () { return homeworkSummary(curMember()); },
+    prescribedSessionOf: prescribedSessionOf,
+    prescribedForSession: prescribedForSession,
+    prescribedTodayRecord: prescribedTodayRecord,
+    ensureHwBlanks: ensureHwBlanks,
     switchMemberTab: switchMemberTab,
     addWorkout: woAddWorkout,
     deleteWorkout: woDeleteWorkout,
