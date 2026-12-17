@@ -1568,6 +1568,20 @@
     }
     html[data-theme="light"] .service-media img { background: #ffffff; }
     html[data-theme="light"] .hero-visual { background: #f0f4f1; border-color: var(--border); }
+
+    /* ── 모바일(≤640px): 버튼 줄바꿈·차트 가독성 ── */
+    @media (max-width: 640px) {
+      .btn { white-space: normal; text-align: center; line-height: 1.35; }
+      .btn-lg { width: 100%; padding: 15px 18px; font-size: 15px; }
+      .hero-actions .btn, .hero-actions a.btn { width: 100%; }
+      .meta-chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .meta-chart-wrap #metabolicSvg { min-width: 520px; }
+      .cta-sub-links .sub-link-btn { width: 100%; justify-content: center; }
+      .section { padding: 56px 0; }
+      .section-title { font-size: 25px; line-height: 1.3; }
+      .price-table { font-size: 12.5px; }
+      .price-table td, .price-table th { padding: 8px 6px; }
+    }
   </style>
 </head>
 <body>
