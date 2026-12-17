@@ -583,6 +583,7 @@
   .gauge-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--muted); }
   .gauge-head b { font-size: 12.5px; color: var(--ink); }
   .gauge-row.low .gauge-head b { color: var(--warn-ink); }
+  .gauge-head .gauge-denom { font-size: 10px; font-weight: 700; opacity: .85; margin-left: 4px; }
   .gauge-track { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 5px; }
   .gauge-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
   .gauge-fill.low { background: var(--warn); }
@@ -3597,6 +3598,8 @@
     tier3: '1단계 → 2단계 로드맵',
     hwLabel: '개인운동(숙제) 이행률',
     kcalLabel: '목표 칼로리 ±10% 유지율',
+    hwDenom: function (n) { return '최근 ' + n + '일 기준'; },
+    kcalDenom: function (n) { return n > 0 ? '기록된 ' + n + '일 중' : ''; },
     hwLow: function (v) { return '혼자 채운 날이 ' + v + '%예요. 2단계에서는 숙제 요일을 주 3일로 고정하면 훨씬 안정적이에요.'; },
     kcalLow: function (v) { return '목표 ±10% 안에 든 날이 ' + v + '%예요. 외식이 있는 날 한 끼만 미리 맞춰도 바로 올라가요.'; },
     hwOk: '혼자서도 꾸준히 채우고 있어요.',
@@ -3625,7 +3628,7 @@
   // 트레이너가 적은 '다음 회차 목표 1줄' (pt_clients.calc.nextGoal) — 없으면 기본 응원 문구
   function renewNextGoal(m) {
     var c = (m && m.calc && typeof m.calc === 'object') ? m.calc : {};
-    var t = String(c.nextGoal || '').trim();
+    var t = String((m && m.nextGoal) || c.nextGoal || '').trim();
     return t || RENEW_L.defaultGoal;
   }
   function renewRecords(m) {
@@ -3692,16 +3695,17 @@
     var kcalRate = kcalDays ? Math.round((kcalOk / kcalDays) * 100) : null;
     return {
       weightDelta: weightDelta, volNow: volNow, volGrowth: volGrowth,
-      hwRate: hwRate, kcalRate: kcalRate, win: win,
+      hwRate: hwRate, kcalRate: kcalRate, kcalDays: kcalDays, win: win,
       checkinDays: sortedLogs(m).length, workoutCount: renewRecords(m).length
     };
   }
   // 자립도 게이지 1줄 — 70% 미만이면 주황 경고 톤 + 객관적 한 줄
-  function renewGauge(label, pct, lowText, okText, noDataText) {
+  function renewGauge(label, pct, lowText, okText, noDataText, denomText) {
     var low = pct !== null && pct < 70;
     var note = pct === null ? noDataText : (low ? lowText(pct) : okText);
     return '<div class="gauge-row' + (low ? ' low' : '') + '">' +
-      '<div class="gauge-head"><span>' + esc(label) + '</span><b>' +
+      '<div class="gauge-head"><span>' + esc(label) +
+        (denomText ? ' <small class="gauge-denom">' + esc(denomText) + '</small>' : '') + '</span><b>' +
         (pct === null ? '—' : pct + '%') + '</b></div>' +
       '<div class="gauge-track"><div class="gauge-fill' + (low ? ' low' : '') +
         '" style="width:' + (pct === null ? 0 : Math.max(0, Math.min(100, pct))) + '%"></div></div>' +
@@ -3761,8 +3765,8 @@
         '</div>' +
         '<div class="renewal-tier" data-tier="2">' +
           '<div class="tier-head"><span class="tier-no">2</span><b>' + esc(RENEW_L.tier2) + '</b></div>' +
-          renewGauge(RENEW_L.hwLabel, s.hwRate, RENEW_L.hwLow, RENEW_L.hwOk, RENEW_L.hwNoData) +
-          renewGauge(RENEW_L.kcalLabel, s.kcalRate, RENEW_L.kcalLow, RENEW_L.kcalOk, RENEW_L.kcalNoData) +
+          renewGauge(RENEW_L.hwLabel, s.hwRate, RENEW_L.hwLow, RENEW_L.hwOk, RENEW_L.hwNoData, RENEW_L.hwDenom(s.win)) +
+          renewGauge(RENEW_L.kcalLabel, s.kcalRate, RENEW_L.kcalLow, RENEW_L.kcalOk, RENEW_L.kcalNoData, RENEW_L.kcalDenom(s.kcalDays)) +
         '</div>' +
         '<div class="renewal-tier" data-tier="3">' +
           '<div class="tier-head"><span class="tier-no">3</span><b>' + esc(RENEW_L.tier3) + '</b></div>' +
@@ -3893,7 +3897,8 @@
     var btn = el('m-ot-submit');
     if (btn) btn.disabled = true;
     otStatusLine(OT_L.sending, '');
-    var row = Object.assign({ id: uuidV4(), status: 'new' }, p);
+    // status 는 보내지 않는다 — anon 에는 status 컬럼 권한이 없고 DB 기본값(new)으로 들어간다
+    var row = Object.assign({ id: uuidV4() }, p);
     return fetch(cfg.url + '/rest/v1/' + OT_TABLE, {
       method: 'POST',
       headers: {
@@ -4296,13 +4301,18 @@
     if (note !== undefined) m.coachNote = String(note || '');
     var intent = normalizeIntent(p.renewalIntent !== undefined ? p.renewalIntent : p.renewal_intent);
     if (intent) m.renewalIntent = intent;
-    // 트레이너가 적은 '다음 회차 목표 1줄' (pt_clients.calc.nextGoal) — DB 마이그레이션 없이 calc jsonb 로 내려온다
+    // 트레이너가 적은 '다음 회차 목표 1줄' — 서버는 nextGoal 한 줄만 내려준다(성별·나이·키·체중 노출 차단).
+    // 배포 직후 캐시된 예전 응답(p.calc)도 함께 읽어 호환한다.
     var calcRaw = p.calc !== undefined && p.calc !== null ? p.calc : p.calc_inputs;
-    if (calcRaw && typeof calcRaw === 'object') {
+    var hasCalc = !!(calcRaw && typeof calcRaw === 'object');
+    var nextRaw = p.nextGoal !== undefined && p.nextGoal !== null
+      ? p.nextGoal : (hasCalc ? calcRaw.nextGoal : undefined);
+    if (hasCalc || nextRaw !== undefined) {
       var prevCalc = (m.calc && typeof m.calc === 'object') ? m.calc : {};
-      m.calc = Object.assign({}, prevCalc, calcRaw);
-      m.calc.nextGoal = String(calcRaw.nextGoal !== undefined && calcRaw.nextGoal !== null
-        ? calcRaw.nextGoal : (prevCalc.nextGoal || '')).trim().slice(0, 120);
+      var merged = hasCalc ? Object.assign({}, prevCalc, calcRaw) : Object.assign({}, prevCalc);
+      var goalRaw = nextRaw !== undefined && nextRaw !== null ? nextRaw : merged.nextGoal;
+      merged.nextGoal = String(goalRaw === undefined || goalRaw === null ? '' : goalRaw).trim().slice(0, 120);
+      m.calc = merged;
     }
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));

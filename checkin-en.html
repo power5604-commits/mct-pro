@@ -583,6 +583,7 @@
   .gauge-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--muted); }
   .gauge-head b { font-size: 12.5px; color: var(--ink); }
   .gauge-row.low .gauge-head b { color: var(--warn-ink); }
+  .gauge-head .gauge-denom { font-size: 10px; font-weight: 700; opacity: .85; margin-left: 4px; }
   .gauge-track { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 5px; }
   .gauge-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
   .gauge-fill.low { background: var(--warn); }
@@ -3631,6 +3632,8 @@
     tier3: 'Stage 1 → Stage 2 roadmap',
     hwLabel: 'Home workout (prescription) adherence',
     kcalLabel: 'Days within ±10% of target calories',
+    hwDenom: function (n) { return 'Last ' + n + ' days'; },
+    kcalDenom: function (n) { return n > 0 ? 'of ' + n + ' logged days' : ''; },
     hwLow: function (v) { return 'You finished ' + v + '% of your solo days. In stage 2, fixing three homework days a week makes this far steadier.'; },
     kcalLow: function (v) { return 'You stayed within ±10% on ' + v + '% of your days. Planning one meal ahead on eating-out days lifts this quickly.'; },
     hwOk: 'You keep it up on your own.',
@@ -3659,7 +3662,7 @@
   // The trainer's one-line goal for the next round (pt_clients.calc.nextGoal) - default cheer when empty
   function renewNextGoal(m) {
     var c = (m && m.calc && typeof m.calc === 'object') ? m.calc : {};
-    var t = String(c.nextGoal || '').trim();
+    var t = String((m && m.nextGoal) || c.nextGoal || '').trim();
     return t || RENEW_L.defaultGoal;
   }
   function renewRecords(m) {
@@ -3726,16 +3729,17 @@
     var kcalRate = kcalDays ? Math.round((kcalOk / kcalDays) * 100) : null;
     return {
       weightDelta: weightDelta, volNow: volNow, volGrowth: volGrowth,
-      hwRate: hwRate, kcalRate: kcalRate, win: win,
+      hwRate: hwRate, kcalRate: kcalRate, kcalDays: kcalDays, win: win,
       checkinDays: sortedLogs(m).length, workoutCount: renewRecords(m).length
     };
   }
   // One independence gauge row - amber warning tone with a plain insight under 70%
-  function renewGauge(label, pct, lowText, okText, noDataText) {
+  function renewGauge(label, pct, lowText, okText, noDataText, denomText) {
     var low = pct !== null && pct < 70;
     var note = pct === null ? noDataText : (low ? lowText(pct) : okText);
     return '<div class="gauge-row' + (low ? ' low' : '') + '">' +
-      '<div class="gauge-head"><span>' + esc(label) + '</span><b>' +
+      '<div class="gauge-head"><span>' + esc(label) +
+        (denomText ? ' <small class="gauge-denom">' + esc(denomText) + '</small>' : '') + '</span><b>' +
         (pct === null ? '—' : pct + '%') + '</b></div>' +
       '<div class="gauge-track"><div class="gauge-fill' + (low ? ' low' : '') +
         '" style="width:' + (pct === null ? 0 : Math.max(0, Math.min(100, pct))) + '%"></div></div>' +
@@ -3795,8 +3799,8 @@
         '</div>' +
         '<div class="renewal-tier" data-tier="2">' +
           '<div class="tier-head"><span class="tier-no">2</span><b>' + esc(RENEW_L.tier2) + '</b></div>' +
-          renewGauge(RENEW_L.hwLabel, s.hwRate, RENEW_L.hwLow, RENEW_L.hwOk, RENEW_L.hwNoData) +
-          renewGauge(RENEW_L.kcalLabel, s.kcalRate, RENEW_L.kcalLow, RENEW_L.kcalOk, RENEW_L.kcalNoData) +
+          renewGauge(RENEW_L.hwLabel, s.hwRate, RENEW_L.hwLow, RENEW_L.hwOk, RENEW_L.hwNoData, RENEW_L.hwDenom(s.win)) +
+          renewGauge(RENEW_L.kcalLabel, s.kcalRate, RENEW_L.kcalLow, RENEW_L.kcalOk, RENEW_L.kcalNoData, RENEW_L.kcalDenom(s.kcalDays)) +
         '</div>' +
         '<div class="renewal-tier" data-tier="3">' +
           '<div class="tier-head"><span class="tier-no">3</span><b>' + esc(RENEW_L.tier3) + '</b></div>' +
@@ -3921,13 +3925,14 @@
     var p = otPayload();
     var digits = String(p.phone || '').replace(/[^0-9]/g, '');
     if (!p.name) { otStatusLine(OT_L.needName, 'warn'); return Promise.resolve({ ok: false, reason: 'name' }); }
-    if (digits.length < 9 || digits.length > 11) { otStatusLine(OT_L.needPhone, 'warn'); return Promise.resolve({ ok: false, reason: 'phone' }); }
+    if (digits.length < 7 || digits.length > 15) { otStatusLine(OT_L.needPhone, 'warn'); return Promise.resolve({ ok: false, reason: 'phone' }); }
     var cfg = otCfg();
     if (!cfg.url || !cfg.key) { otStatusLine(OT_L.unready, 'warn'); return Promise.resolve({ ok: false, reason: 'cloud' }); }
     var btn = el('m-ot-submit');
     if (btn) btn.disabled = true;
     otStatusLine(OT_L.sending, '');
-    var row = Object.assign({ id: uuidV4(), status: 'new' }, p);
+    // status is not sent - anon has no column privilege on it and the DB default (new) applies
+    var row = Object.assign({ id: uuidV4() }, p);
     return fetch(cfg.url + '/rest/v1/' + OT_TABLE, {
       method: 'POST',
       headers: {
@@ -4330,13 +4335,18 @@
     if (note !== undefined) m.coachNote = String(note || '');
     var intent = normalizeIntent(p.renewalIntent !== undefined ? p.renewalIntent : p.renewal_intent);
     if (intent) m.renewalIntent = intent;
-    // The trainer's one-line goal for the next round (pt_clients.calc.nextGoal) - arrives in the calc jsonb, no DB migration
+    // The trainer's one-line next goal - the server now returns nextGoal only (sex/age/height/weight stay private).
+    // A cached older response (p.calc) is still read for compatibility.
     var calcRaw = p.calc !== undefined && p.calc !== null ? p.calc : p.calc_inputs;
-    if (calcRaw && typeof calcRaw === 'object') {
+    var hasCalc = !!(calcRaw && typeof calcRaw === 'object');
+    var nextRaw = p.nextGoal !== undefined && p.nextGoal !== null
+      ? p.nextGoal : (hasCalc ? calcRaw.nextGoal : undefined);
+    if (hasCalc || nextRaw !== undefined) {
       var prevCalc = (m.calc && typeof m.calc === 'object') ? m.calc : {};
-      m.calc = Object.assign({}, prevCalc, calcRaw);
-      m.calc.nextGoal = String(calcRaw.nextGoal !== undefined && calcRaw.nextGoal !== null
-        ? calcRaw.nextGoal : (prevCalc.nextGoal || '')).trim().slice(0, 120);
+      var merged = hasCalc ? Object.assign({}, prevCalc, calcRaw) : Object.assign({}, prevCalc);
+      var goalRaw = nextRaw !== undefined && nextRaw !== null ? nextRaw : merged.nextGoal;
+      merged.nextGoal = String(goalRaw === undefined || goalRaw === null ? '' : goalRaw).trim().slice(0, 120);
+      m.calc = merged;
     }
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));

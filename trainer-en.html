@@ -667,6 +667,7 @@
         <button class="sec-btn" id="t-ot-cal" type="button">📅 Add to Google Calendar</button>
         <button class="sec-btn" id="t-ot-convert" type="button">✅ Convert to member</button>
       </div>
+      <div class="delta-note" id="t-ot-cal-hint" style="text-align:left;color:#b45309;font-weight:700" hidden></div>
       <div class="row wrap" style="margin-top:8px">
         <button class="sec-btn" id="t-ot-done" type="button">Mark as consulted</button>
         <button class="sec-btn danger-ghost" id="t-ot-delete" type="button" data-armed="0">Delete</button>
@@ -999,6 +1000,20 @@
       <button class="sec-btn danger-solid" id="delete-member-confirm" type="button" style="flex:1">Delete</button>
     </div>
     <p class="modal-note">This cannot be undone. Check-ins already synced to the cloud stay in Supabase, but they are not pulled back in.</p>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="ot-reconvert-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ot-reconvert-title">
+    <div class="modal-head">
+      <h2 id="ot-reconvert-title">Recreate the member</h2>
+      <button class="icon-btn" id="ot-reconvert-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="cloud-status warn" id="ot-reconvert-body"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="sec-btn" id="ot-reconvert-cancel" type="button">Cancel</button>
+      <button class="sec-btn" id="ot-reconvert-confirm" type="button" style="flex:1">Create member</button>
+    </div>
   </div>
 </div>
 
@@ -5619,6 +5634,10 @@
     convertDone: function (name) { return 'Converted to ' + name + '. Send the check-in link to start.'; },
     convertExisting: 'Already converted. Moved to that member.',
     convertNeedLogin: 'Sign in so the conversion syncs to the cloud. The member was created locally.',
+    convertAgain: "This request was already converted once, and that member has since been deleted. Create a new member again?",
+    convertFail: "Could not save the conversion to the cloud, so the member was not created. Please try again in a moment.",
+    patchFail: "Could not save to the cloud. The screen stays on the previous state.",
+    calFallback: "Date not recognized · using tomorrow",
     preamble: 'Adding the OT slot to Google Calendar.',
     fallbackName: 'OT applicant',
     goalOn: 'Shown on the member card',
@@ -5630,7 +5649,7 @@
     goalLabels: { diet: 'Diet', posture: 'Posture', strength: 'Strength', other: 'Other' },
     timeLabels: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', weekend: 'Weekend' }
   };
-  var otState = { list: [], activeId: '', loaded: false, busy: false, error: '' };
+  var otState = { list: [], activeId: '', loaded: false, busy: false, converting: '', error: '' };
 
   function otLabel(map, v) {
     var k = String(v === null || v === undefined ? '' : v);
@@ -5781,8 +5800,17 @@
       html += otField(OT_L.inquired, esc(String(row.created_at || '').slice(0, 10) || '—'));
       host.innerHTML = html;
     }
+    var plan = otCalendarPlan(row);
     var cal = el('t-ot-cal');
-    if (cal) cal.setAttribute('data-url', otCalendarUrl(row));
+    if (cal) {
+      cal.setAttribute('data-url', otCalendarUrl(row));
+      cal.setAttribute('title', plan.parsed ? '' : OT_L.calFallback);
+    }
+    var calHint = el('t-ot-cal-hint');
+    if (calHint) {
+      calHint.textContent = plan.parsed ? '' : OT_L.calFallback;
+      calHint.hidden = plan.parsed;
+    }
     var conv = el('t-ot-convert');
     if (conv) conv.disabled = String(row.status) === 'converted' && !!row.converted_client_id;
     var done = el('t-ot-done');
@@ -5798,24 +5826,38 @@
   }
   // Google Calendar template URL - prefilled with the preferred day and time
   function otPad2(n) { return String(n).length < 2 ? '0' + n : String(n); }
-  function otCalendarDates(row) {
+  // Does the calendar date really exist? (blocks 2/31 rolling into 3/3)
+  function otDateExists(y, mo, dd) {
+    var d = new Date(y, mo - 1, dd);
+    return d.getFullYear() === y && d.getMonth() === mo - 1 && d.getDate() === dd;
+  }
+  // First appointment date from the preferred slot - parsed:false means "tomorrow, provisional"
+  function otCalendarPlan(row) {
     var t = todayISO();
+    var ty = Number(t.slice(0, 4)), tm = Number(t.slice(5, 7)), td = Number(t.slice(8, 10));
     var day = String((row && row.preferred_days) || '');
-    var y = 0, mo = 0, dd = 0;
+    var y = 0, mo = 0, dd = 0, parsed = false, rolled = false;
     var full = day.match(/(\d{4})-(\d{2})-(\d{2})/);
     var short = full ? null : day.match(/(\d{1,2})\s*[\/.\-\uc6d4]\s*(\d{1,2})/);
     if (full) {
       y = Number(full[1]); mo = Number(full[2]); dd = Number(full[3]);
+      if (!otDateExists(y, mo, dd)) { y = 0; mo = 0; dd = 0; }
     } else if (short) {
       var mm = Number(short[1]), ddd = Number(short[2]);
-      if (mm >= 1 && mm <= 12 && ddd >= 1 && ddd <= 31) {
-        y = Number(t.slice(0, 4)); mo = mm; dd = ddd;
+      if (mm >= 1 && mm <= 12 && ddd >= 1 && ddd <= 31) { y = ty; mo = mm; dd = ddd; }
+      // '1/5' written in December has already passed -> roll to next year
+      if (y && (y * 10000 + mo * 100 + dd) < (ty * 10000 + tm * 100 + td)) {
+        if (otDateExists(y + 1, mo, dd)) { y = y + 1; rolled = true; }
+        else { y = 0; mo = 0; dd = 0; }
       }
+      if (y && !otDateExists(y, mo, dd)) { y = 0; mo = 0; dd = 0; }
     }
-    if (!y || !mo || !dd) {
+    if (y && mo && dd) parsed = true;
+    if (!parsed) {
       var nx = new Date();
       nx.setDate(nx.getDate() + 1);
       y = nx.getFullYear(); mo = nx.getMonth() + 1; dd = nx.getDate();
+      rolled = false;
     }
     var pt = String((row && row.preferred_time) || '');
     var h = 19;
@@ -5824,7 +5866,15 @@
     else if (/evening|night/i.test(pt)) h = 19;
     else if (/weekend/i.test(pt)) h = 10;
     var base = '' + y + otPad2(mo) + otPad2(dd) + 'T';
-    return base + otPad2(h) + '0000/' + base + otPad2(h + 1) + '0000';
+    return {
+      parsed: parsed,
+      rolled: rolled,
+      date: y + '-' + otPad2(mo) + '-' + otPad2(dd),
+      dates: base + otPad2(h) + '0000/' + base + otPad2(h + 1) + '0000'
+    };
+  }
+  function otCalendarDates(row) {
+    return otCalendarPlan(row).dates;
   }
   function otCalendarUrl(row) {
     var r = row || {};
@@ -5878,8 +5928,9 @@
       otRender();
       return { ok: true, data: data };
     }).catch(function (err) {
-      if (row) Object.assign(row, patch);
+      // On failure keep the local row as it was, so the screen never disagrees with the server
       otRender();
+      showToast(OT_L.patchFail + ' (' + err.message + ')');
       return { ok: false, reason: err.message };
     });
   }
@@ -5888,23 +5939,46 @@
     if (!row) return null;
     var done = String(row.status) === 'contacted' || String(row.status) === 'done';
     var next = done ? 'new' : 'contacted';
-    row.status = next;
-    otRender();
+    // The screen changes only after the server answers; a failed save leaves the old state
     otPatch(row.id, { status: next });
     return next;
   }
   // Convert to member: name, goal, height, weight and notes carry over, first macros included
-  function otConvert(id) {
+  // The member made from this request was deleted - ask again in an in-app modal, never with a browser dialog
+  var otReconvertId = '';
+  function openOtReconvertModal(row) {
+    otReconvertId = (row && row.id) ? String(row.id) : '';
+    var body = el('ot-reconvert-body');
+    if (body) body.textContent = OT_L.convertAgain;
+    var modal = el('ot-reconvert-modal');
+    if (modal) modal.hidden = false;
+    return otReconvertId;
+  }
+  function closeOtReconvertModal() {
+    otReconvertId = '';
+    var modal = el('ot-reconvert-modal');
+    if (modal) modal.hidden = true;
+    return true;
+  }
+  function otConvert(id, opts) {
+    var force = !!(opts && opts.force);
     var row = otFind(id);
-    if (!row) return { ok: false, reason: 'no-row' };
-    if (String(row.status) === 'converted' && row.converted_client_id) {
-      var exist = findMember(row.converted_client_id);
+    if (!row) return Promise.resolve({ ok: false, reason: 'no-row' });
+    if (otState.converting) return Promise.resolve({ ok: false, reason: 'busy' });
+    var priorId = String(row.converted_client_id || '');
+    if (priorId) {
+      var exist = findMember(priorId);
       if (exist) {
         appState.activeId = exist.id;
         saveState();
         setMainView('members');
         showToast(OT_L.convertExisting);
-        return { ok: true, member: exist, existing: true };
+        return Promise.resolve({ ok: true, member: exist, existing: true });
+      }
+      // The member made from this request was deleted later - ask before making another one
+      if (!force) {
+        openOtReconvertModal(row);
+        return Promise.resolve({ ok: false, reason: 'needs-confirm' });
       }
     }
     var name = String(row.name || '').trim() || OT_L.fallbackName;
@@ -5929,16 +6003,31 @@
       m.fat = mac.fat;
     }
     m.coachNote = String(row.memo || '').slice(0, 400);
-    appState.members.push(m);
-    appState.activeId = m.id;
-    saveState();
-    setMainView('members');
-    showToast(OT_L.convertDone(name));
-    var patched = otPatch(row.id, { status: 'converted', converted_client_id: m.id });
-    patched.then(function (res) {
-      if (res && res.ok === false && res.reason === 'signed-out') showToast(OT_L.convertNeedLogin);
+    var pushMember = function () {
+      appState.members.push(m);
+      appState.activeId = m.id;
+      saveState();
+      setMainView('members');
+    };
+    if (!cloudOn() || typeof authOn !== 'function' || !authOn()) {
+      // Signed out: no cloud save, but the local member can start right away
+      pushMember();
+      showToast(OT_L.convertNeedLogin);
+      otPatch(row.id, { status: 'converted', converted_client_id: m.id });
+      return Promise.resolve({ ok: true, member: m, existing: false, local: true });
+    }
+    // Signed in: mark the request converted first; if that fails, no member is created (no duplicate, no partial save)
+    otState.converting = row.id;
+    return otPatch(row.id, { status: 'converted', converted_client_id: m.id }).then(function (res) {
+      otState.converting = '';
+      if (!res || res.ok !== true) {
+        showToast(OT_L.convertFail + (res && res.reason ? ' (' + res.reason + ')' : ''));
+        return { ok: false, reason: (res && res.reason) || 'patch-failed' };
+      }
+      pushMember();
+      showToast(OT_L.convertDone(name));
+      return { ok: true, member: m, existing: false };
     });
-    return { ok: true, member: m, existing: false };
   }
   function otDelete(id) {
     if (!cloudOn() || typeof authOn !== 'function' || !authOn()) {
@@ -6005,6 +6094,13 @@
     if (el('t-ot-refresh')) el('t-ot-refresh').addEventListener('click', function () { otLoad(true); });
     if (el('t-ot-cal')) el('t-ot-cal').addEventListener('click', function () { otOpenCalendar(otState.activeId); });
     if (el('t-ot-convert')) el('t-ot-convert').addEventListener('click', function () { otConvert(otState.activeId); });
+    if (el('ot-reconvert-confirm')) el('ot-reconvert-confirm').addEventListener('click', function () {
+      var target = otReconvertId;
+      closeOtReconvertModal();
+      if (target) otConvert(target, { force: true });
+    });
+    if (el('ot-reconvert-close')) el('ot-reconvert-close').addEventListener('click', closeOtReconvertModal);
+    if (el('ot-reconvert-cancel')) el('ot-reconvert-cancel').addEventListener('click', closeOtReconvertModal);
     if (el('t-ot-done')) el('t-ot-done').addEventListener('click', function () { otToggleDone(otState.activeId); });
     if (el('t-ot-delete')) el('t-ot-delete').addEventListener('click', function () { otDeleteArmed(otState.activeId); });
     if (el('t-nextgoal-save')) el('t-nextgoal-save').addEventListener('click', function () { saveNextGoal(); });
@@ -6061,6 +6157,8 @@
       render: otRender,
       select: otSelect,
       calendarUrl: otCalendarUrl,
+      calendarPlan: otCalendarPlan,
+      reconvertTarget: function () { return otReconvertId; },
       convert: otConvert,
       toggleDone: otToggleDone,
       remove: otDelete,

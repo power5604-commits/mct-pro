@@ -38,6 +38,10 @@
 --     전송되지 않습니다.
 --   · public.pt_clients(회원 명부)는 로그인한 트레이너만 읽고 씁니다. 회원은 로그인 없이
 --     get_member_checkin_profile(링크 토큰 + 4자리 PIN)로 자기 프로필만 받습니다.
+--     이 함수가 돌려주는 것은 트레이너가 적은 '다음 회차 목표' 한 줄까지이며,
+--     칼로리 계산기 입력값(calc: 성별·나이·키·체중)은 내려주지 않습니다.
+--   · public.pt_ot_inquiries(무료 OT 신청)는 anon 은 정해진 칸만 INSERT,
+--     조회·수정·삭제는 트레이너 계정(power5604@gmail.com)만 가능합니다.
 -- ============================================================================
 
 -- 0) 확장 (Supabase 기본 활성. 없을 때만 필요)
@@ -394,24 +398,74 @@ create index if not exists pt_ot_inquiries_status_idx on public.pt_ot_inquiries 
 alter table public.pt_ot_inquiries enable row level security;
 
 -- 신청(익명): INSERT 만 허용 · 다른 신청자 정보는 조회 불가
+--   · 들어올 수 있는 값은 '이름·전화가 채워진 신규 신청'뿐입니다.
+--     status(전환됨)·converted_client_id(남의 회원 ID)를 미리 넣거나, 길이 제한을 넘겨
+--     스팸·조작 행을 심는 길을 RLS 에서 막습니다. (컬럼 권한은 아래 grant 에서도 한 번 더 좁힙니다)
 drop policy if exists "anon_insert_pt_ot_inquiries" on public.pt_ot_inquiries;
+drop policy if exists "pt_ot_anon_insert" on public.pt_ot_inquiries;
 create policy "anon_insert_pt_ot_inquiries"
   on public.pt_ot_inquiries
   for insert
   to anon
-  with check (true);
+  with check (
+    status = 'new'
+    and converted_client_id is null
+    and length(trim(name)) between 1 and 40
+    and length(regexp_replace(phone, '[^0-9]', '', 'g')) between 7 and 15
+  );
 
--- 트레이너(로그인): 조회·수정·삭제 전부
+-- 트레이너(로그인): 조회·수정·삭제 — 이 프로젝트의 트레이너 계정만
+--   · using(true) 로 두면 이 프로젝트에 Auth 사용자가 하나라도 생기는 순간
+--     신청자 전화번호 전체가 그 계정에 열립니다. 이메일 기준으로 좁힙니다.
 drop policy if exists "trainer_all_pt_ot_inquiries" on public.pt_ot_inquiries;
-create policy "trainer_all_pt_ot_inquiries"
+drop policy if exists "pt_ot_trainer_select" on public.pt_ot_inquiries;
+drop policy if exists "pt_ot_trainer_update" on public.pt_ot_inquiries;
+drop policy if exists "pt_ot_trainer_delete" on public.pt_ot_inquiries;
+create policy "pt_ot_trainer_select"
   on public.pt_ot_inquiries
-  for all
+  for select
   to authenticated
-  using (true)
-  with check (true);
+  using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com');
+create policy "pt_ot_trainer_update"
+  on public.pt_ot_inquiries
+  for update
+  to authenticated
+  using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com')
+  with check (lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com');
+create policy "pt_ot_trainer_delete"
+  on public.pt_ot_inquiries
+  for delete
+  to authenticated
+  using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com');
 
-grant insert on public.pt_ot_inquiries to anon;
+-- 컬럼 길이·범위 제한 (앱 slice 를 우회한 직접 요청도 DB 에서 막는다)
+alter table public.pt_ot_inquiries drop constraint if exists pt_ot_inquiries_name_len;
+alter table public.pt_ot_inquiries add constraint pt_ot_inquiries_name_len
+  check (char_length(name) between 1 and 500);
+alter table public.pt_ot_inquiries drop constraint if exists pt_ot_inquiries_phone_len;
+alter table public.pt_ot_inquiries add constraint pt_ot_inquiries_phone_len
+  check (char_length(phone) <= 500);
+alter table public.pt_ot_inquiries drop constraint if exists pt_ot_inquiries_memo_len;
+alter table public.pt_ot_inquiries add constraint pt_ot_inquiries_memo_len
+  check (memo is null or char_length(memo) <= 500);
+alter table public.pt_ot_inquiries drop constraint if exists pt_ot_inquiries_height_range;
+alter table public.pt_ot_inquiries add constraint pt_ot_inquiries_height_range
+  check (height is null or (height >= 100 and height <= 250));
+alter table public.pt_ot_inquiries drop constraint if exists pt_ot_inquiries_weight_range;
+alter table public.pt_ot_inquiries add constraint pt_ot_inquiries_weight_range
+  check (weight is null or (weight >= 25 and weight <= 300));
+
+-- anon 은 '신청에 필요한 칸'만 INSERT 할 수 있다.
+--   · 테이블 단위 INSERT 권한을 먼저 회수해야 합니다. (안 그러면 status·converted_client_id·
+--     created_at·updated_at 까지 anon 이 직접 넣을 수 있는 길이 남습니다)
+--   · status 는 DB 기본값(new)으로 들어가고, 트레이너만 나중에 바꿀 수 있습니다.
+revoke all on public.pt_ot_inquiries from anon;
+grant insert (id, name, phone, sex, height, weight, experience, goal, preferred_days, preferred_time, memo)
+  on public.pt_ot_inquiries to anon;
 grant select, insert, update, delete on public.pt_ot_inquiries to authenticated, service_role;
+
+-- 정책·권한을 바꾼 뒤 PostgREST 스키마 캐시를 새로 읽게 한다
+notify pgrst, 'reload schema';
 
 -- 7) 회원 체크인 프로필 함수 (로그인 없이 링크 토큰 + PIN 으로만) ------------
 --   · 체크인 링크를 열면 웹앱이 이 함수를 호출해 최신 PT 회차·목표·매크로·루틴·
@@ -487,9 +541,10 @@ begin
       'weekPlan', v_row.week_plan,
       'prescribed', v_row.prescribed,
       'coachNote', coalesce(v_row.coach_note, ''),
-      -- 칼로리 계산기 입력값 + 트레이너가 적은 '다음 회차 목표 1줄'(calc.nextGoal)
-      -- 컬럼 추가 없이 calc jsonb 그대로 내려 회원 재등록 카드의 2단계 로드맵에 쓴다
-      'calc', v_row.calc
+      -- 트레이너가 적은 '다음 회차 목표 1줄'만 내려준다 (calc.nextGoal)
+      -- calc jsonb 를 통째로 내리면 PIN 없는 링크로도 성별·나이·키·체중이 노출되므로
+      -- 재등록 카드가 실제로 쓰는 한 줄만 골라 보낸다 (컬럼 추가 없음)
+      'nextGoal', coalesce(v_row.calc ->> 'nextGoal', '')
     )
   );
 end;
@@ -571,7 +626,7 @@ notify pgrst, 'reload schema';
 --    headers: apikey:{PUBLISHABLE_KEY}
 --    body:   {"p_cid":"3f2c9a1e-…","p_token":"4c1f…","p_pin":"1234"}
 --    응답:   {"ok":true,"profile":{"ptUsed":14,"ptTotal":20,"kcal":2000,…,
---              "prescribed":[…],"coachNote":"이번 주 하체 집중"}}
+--              "prescribed":[…],"coachNote":"이번 주 하체 집중","nextGoal":"주 3회 고정 + 체중 -2kg"}}
 --            {"ok":false,"pin_required":true}                  ← PIN 필요(PIN 없이 호출)
 --            {"ok":false,"pin_required":true}                  ← PIN 불일치 (실명은 돌려주지 않음)
 --            {"ok":false,"pin_required":true,"locked":true}    ← 5회 실패로 5분 잠금
@@ -590,9 +645,11 @@ notify pgrst, 'reload schema';
 --    headers: apikey:{PUBLISHABLE_KEY}
 --             Content-Type: application/json
 --             Prefer: return=minimal          ← anon 은 SELECT 권한이 없어 반드시 minimal
---    body:   {"id":"9b1c…","status":"new","name":"박신규","phone":"010-1234-5678",
+--    body:   {"id":"9b1c…","name":"박신규","phone":"010-1234-5678",
 --             "sex":"f","height":165,"weight":58.5,"experience":"beginner","goal":"diet",
 --             "preferred_days":"12/20(토)","preferred_time":"evening","memo":"허리가 안 좋아요"}
+--    ↑ status 는 보내지 않습니다. anon 에게는 status·converted_client_id·created_at·updated_at
+--      컬럼 권한이 없고, DB 기본값(new)으로 들어갑니다.
 --    GET {SUPABASE_URL}/rest/v1/pt_ot_inquiries?select=*&order=created_at.desc&limit=200
 --    headers: apikey:{PUBLISHABLE_KEY}, Authorization: Bearer {트레이너 access_token}
 --
