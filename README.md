@@ -8,7 +8,7 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 | --- | --- |
 | `index.html` | 기본 주소(`/`)로 접속했을 때 열리는 트레이너 페이지 (`trainer.html`과 동일) |
 | `trainer.html` | 국문 트레이너 페이지 — 4탭(PT·매크로 / 운동일지 / 체형평가 6컷 / 칼로리 계산기). 회원 관리, **🔐 트레이너 로그인(Supabase Auth) + `pt_clients` 클라우드 명부 동기화**, 회원 상태 필터 4종(전체·미체크인·칼로리 이탈·재등록 임박), 주간 코칭 메모, 회원 처방 숙제(종목·무게·횟수·세트·메모)와 **회원 숙제 완료도(%)·중량 조절 확인**, 4자리 체크인 PIN, 폼 체크 영상 링크, 운동일지(2·2분할×2·3분할, **1·2·3·4 회차 주간 루틴 + 이번 주 완료 X / Y회 + 회차별 기록 분리**, 부위별 프리셋(하체 16·상체 20·밀기 9·당기기 11), 세트별 무게·횟수·RPE·볼륨·직전 기록), 체중·걸음수·섭취 칼로리·운동량 7일 추이 그래프(칼로리 계산기 탭), 클라우드 동기화 설정 |
-| `checkin.html` | 국문 회원 페이지 — 2탭(오늘 체크인 / 운동일지). 체중·걸음수·섭취 칼로리·컨디션·메모·🎥 폼 체크 영상 링크 입력, 트레이너 코칭·처방 숙제 카드(**완료 체크 · −5kg/−2.5kg/+2.5kg 중량 조절 · 일지에 기록**, 새로고침만으로 최신화), 1·2·3·4 회차 주간 루틴과 이번 주 완료 횟수, **회차별로 따로 보이는 운동 기록**, PIN 잠금 회원은 4자리 PIN 입력 후 시작 |
+| `checkin.html` | 국문 회원 페이지 — 2탭(오늘 체크인 / 운동일지). 체중·걸음수·섭취 칼로리·컨디션·🎥 폼 체크 영상 링크 입력, 트레이너 코칭·처방 숙제 카드(**완료 체크 · −5kg/−2.5kg/+2.5kg 중량 조절 · 일지에 기록**, 새로고침만으로 최신화), 1·2·3·4 회차 주간 루틴과 이번 주 완료 횟수, **회차별로 따로 보이는 운동 기록**, PIN 잠금 회원은 4자리 PIN 입력 후 시작 |
 | `trainer-en.html` | 영문 트레이너 페이지 (English trainer page) |
 | `checkin-en.html` | 영문 회원 체크인 페이지 (English check-in page) |
 | `supabase-schema.sql` | Supabase SQL Editor에서 1회 실행하는 스키마 — `pt_checkins`(체크인)·`pt_clients`(회원 명부)·RLS 정책·트리거·`get_member_checkin_profile()` 함수 |
@@ -50,7 +50,8 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 ## 보안 참고
 
 - 내장된 `DEFAULT_SB` 값은 브라우저에 공개되는 publishable(anon) 키이며, 실제 접근 범위는 Supabase RLS가 제한합니다. `service_role` 키, 회원별 체크인 토큰, 회원 개인정보는 파일에 직접 적지 마세요.
-- 회원 체크인 데이터는 Supabase RLS(행 수준 보안)로 회원별 토큰(`x-checkin-token`)이 일치하는 행만 조회·저장할 수 있습니다.
+- 회원 체크인 데이터는 Supabase RLS(행 수준 보안)로 회원별 토큰(`x-checkin-token`)이 일치하는 행만 조회·저장할 수 있습니다. PIN 잠금 회원은 PIN 을 푼 뒤 `x-member-pin` 헤더까지 함께 보내야 통과하고, PIN 을 5회 틀리면 5분 동안 잠깁니다. PIN 이 맞기 전에는 실명도 돌려주지 않습니다.
+- 로그인한 트레이너는 액세스 토큰으로 `pt_checkins` 전체를 조회합니다. 로그인하지 않은 트레이너 화면은 체크인 기록을 불러오지 않으므로, 회원 체크인을 보려면 **🔐 트레이너 로그인**이 필요합니다.
 - 링크 없이 연 체크인 페이지(체험 모드)는 클라우드 설정이 있어도 읽기·쓰기를 하지 않습니다.
 
 ---
@@ -64,7 +65,7 @@ MCT PRO is a static HTML web app for personal-training member management and sel
 | `index.html` | Trainer page served at the site root (same as `trainer.html`) |
 | `trainer.html` / `trainer-en.html` | Trainer pages (Korean / English): 4 tabs — PT/macros (trainer sign-in with Supabase Auth, `pt_clients` sync, member status filters, weekly coaching note, prescribed routine, 4-digit check-in PIN, form-check video link), workout log (2 / 2×2 / 3 split, session-based weekly routine 1-4 with this-week completion, **each session keeps its own records**, presets by body part, per-set weight·reps·RPE·volume, last-record comparison), homework prescriptions with member completion and weight adjustment, posture 6-cut, calorie calculator with 7-day trend charts |
 | `checkin.html` / `checkin-en.html` | Member pages (Korean / English): 2 tabs — check-in (form-check video link, trainer coaching/homework card with done check, −5/−2.5/+2.5 kg adjustment and Log to Workout, optional 4-digit PIN gate) and workout log |
-| `supabase-schema.sql` | One-time Supabase SQL schema (tables, RLS policies, triggers) |
+| `supabase-schema.sql` | One-time Supabase SQL schema (tables, RLS policies incl. PIN-gated check-in access, triggers) |
 
 ## One-touch KO/EN switch
 

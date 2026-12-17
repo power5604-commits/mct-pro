@@ -593,11 +593,6 @@
       <div class="steps-note" id="m-kcal-note">Type just the number. Leave it blank to skip today’s calories.</div>
     </div>
 
-    <div class="card">
-      <div class="card-label"><span>Today's Meals in a Line</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">Optional</span></div>
-      <input class="input-box" id="m-memo" type="text" placeholder="e.g. Chicken breast salad, Greek yogurt" maxlength="120">
-    </div>
-
     <!-- Form-check video / photo link -->
     <div class="card">
       <div class="card-label"><span>🎥 Form-check video / photo link (optional)</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">Optional</span></div>
@@ -898,6 +893,16 @@
     return m && m.id ? String(m.id) : '';
   }
 
+  // fatsecret call headers: include the member check-in token (x-checkin-token)
+  function fsHeaders(extra) {
+    var h = {};
+    var k;
+    if (extra) { for (k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k]; } }
+    var m = curMember();
+    if (m && m.checkinToken) h['x-checkin-token'] = String(m.checkinToken);
+    return h;
+  }
+
   function fsReady() {
     return !!fsBase() && !!fsMemberId() && cloudLinked();
   }
@@ -927,15 +932,23 @@
     });
   }
 
-  // Start URL: pass this page (query kept, fs removed) as return_url
+  // Start URL: return_url carries only mode=checkin&cid (no secret ct/token; restored from localStorage)
   function fsConnectUrl() {
     if (!fsReady()) return '';
-    var clean = String(location.href || '');
+    // The return URL carries only mode=checkin&cid=... (no secret ct/token or hash).
+    // The member token is restored from this device's localStorage (appState) by cid.
+    var clean = '';
     try {
-      var u = new URL(clean);
-      u.searchParams.delete('fs');
+      var u = new URL(String(location.href || ''));
+      u.search = '';
+      u.hash = '';
+      u.searchParams.set('mode', 'checkin');
+      u.searchParams.set('cid', fsMemberId());
       clean = u.toString();
-    } catch (e) {}
+    } catch (e) {
+      clean = String(location.href || '').split('#')[0].split('?')[0] +
+        '?mode=checkin&cid=' + encodeURIComponent(fsMemberId());
+    }
     return fsBase() + '?action=start&client_id=' + encodeURIComponent(fsMemberId()) +
       '&return_url=' + encodeURIComponent(clean);
   }
@@ -957,7 +970,9 @@
       fsSetConnected(false);
       return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
-    return fetch(fsBase() + '?action=status&client_id=' + encodeURIComponent(fsMemberId()))
+    return fetch(fsBase() + '?action=status&client_id=' + encodeURIComponent(fsMemberId()), {
+      headers: fsHeaders()
+    })
       .then(fsReadJson)
       .then(function (r) {
         var data = r.data || {};
@@ -981,7 +996,7 @@
     fsBusy(true);
     fsSyncing = fetch(fsBase() + '?action=sync', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: fsHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ client_id: fsMemberId(), date: todayISO() })
     }).then(fsReadJson).then(function (r) {
       var data = r.data || {};
@@ -1341,15 +1356,22 @@
     return true;
   }
 
+  // pt_checkins request headers: member token + the PIN kept in sessionStorage after unlock (x-member-pin)
+  function cloudHeaders(m, extra) {
+    var h = {};
+    var k;
+    if (extra) { for (k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k]; } }
+    h['x-checkin-token'] = (m && m.checkinToken) || '';
+    var pin = pinStored(m);
+    if (pin) h['x-member-pin'] = pin;
+    return h;
+  }
   function cloudUpsertCheckin(m, rec) {
     if (!cloudLinked()) return Promise.resolve({ ok: false, skipped: true, reason: 'not-linked' });
     var row = buildCheckinRow(m, rec);
     return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
       method: 'POST',
-      headers: {
-        'Prefer': 'resolution=merge-duplicates,return=representation',
-        'x-checkin-token': m.checkinToken || ''
-      },
+      headers: cloudHeaders(m, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
       body: JSON.stringify([row])
     }).then(function (data) {
       return { ok: true, row: row, data: data };
@@ -1363,7 +1385,7 @@
       '/rest/v1/' + CLOUD_TABLE +
       '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url' +
       '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
-      { headers: { 'x-checkin-token': m.checkinToken || '' } }
+      { headers: cloudHeaders(m) }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
   }
 
@@ -1883,7 +1905,7 @@
     return w.sets;
   }
   function woSetVolume(w) {
-    if (!w) return 0;
+    if (!w || w.deleted === true) return 0;
     if (Array.isArray(w.sets) && w.sets.length) {
       var t = 0;
       w.sets.forEach(function (s) {
@@ -1931,7 +1953,7 @@
     var keys = ['two', 'twox2', 'three'];
     for (var i = 0; i < keys.length; i++) {
       var arr = (m.workouts && m.workouts[keys[i]]) || [];
-      for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j].id === id) return arr[j];
+      for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j].id === id && arr[j].deleted !== true) return arr[j];
     }
     return null;
   }
@@ -1942,6 +1964,7 @@
     var last = sets[sets.length - 1] || { weight: null, reps: null, rpe: null };
     sets.push({ weight: num(last.weight), reps: num(last.reps), rpe: num(last.rpe) });
     woSyncSummary(m, w);
+    w.updatedAt = Date.now();
     woPersist();
     woRefresh();
     return true;
@@ -1953,6 +1976,7 @@
     if (sets.length <= 1) return false;
     sets.pop();
     woSyncSummary(m, w);
+    w.updatedAt = Date.now();
     woPersist();
     woRefresh();
     return true;
@@ -1972,6 +1996,7 @@
     else if (field === 'rpe') sets[idx].rpe = v;
     else return;
     woSyncSummary(m, w);
+    w.updatedAt = Date.now();
     woPersist();
     try {
       var title = document.querySelector('[data-workout-title="' + w.id + '"]');
@@ -1986,6 +2011,7 @@
     var w = woFind(m, id); if (!w) return;
     var memo = String(val || '').trim();
     if (memo) w.memo = memo; else delete w.memo;
+    w.updatedAt = Date.now();
     woPersist();
   }
   function woReadFields() {
@@ -2066,7 +2092,7 @@
   function woAllFlat(m) {
     var out = [];
     ['two', 'twox2', 'three'].forEach(function (k) {
-      ((m.workouts && m.workouts[k]) || []).forEach(function (w) { if (w) out.push(w); });
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) { if (w && w.deleted !== true) out.push(w); });
     });
     return out;
   }
@@ -2145,7 +2171,7 @@
     var all = (m.workouts && m.workouts[key]) || [];
     var slot = ensureActiveSlot(m);
     // The list shows only the selected session, so sessions never mix
-    var list = all.filter(function (w) { return w && woSlotOf(m, w) === slot; });
+    var list = all.filter(function (w) { return w && w.deleted !== true && woSlotOf(m, w) === slot; });
     woRenderSplitButtons(m);
     woRenderWeekPlan(m);
     woRenderCatTabs(m);
@@ -2251,6 +2277,7 @@
     var m = curMember();
     if (!m) return false;
     var o = opts || {};
+    var fromHomework = o.fromHomework === true;
     var raw = String(text || '').trim();
     if (!raw) return false;
     var mode = splitModeOf(m);
@@ -2259,20 +2286,39 @@
     // Store the selected session as slot (a prescribed log with a category goes to that session)
     var slot = ensureActiveSlot(m);
     if (o.cat && cats.indexOf(o.cat) >= 0) {
-      var at = weekPlanFor(m).indexOf(o.cat);
-      if (at >= 0) slot = at;
+      var plan = weekPlanFor(m);
+      // 2x2 split where the same category repeats across sessions: if the open session's
+      // category matches the prescribed category, keep the selected session (activeWorkoutSlot) instead of the first indexOf.
+      if (plan[slot] !== o.cat) {
+        var at = plan.indexOf(o.cat);
+        if (at >= 0) slot = at;
+      }
     }
     activeWorkoutSlot = slot;
     activeWorkoutCat = cat;
     activeCatMemberId = m.id;
-    var weight = o.weight !== undefined ? num(o.weight) : num((woEl('workout-weight') || {}).value);
-    var reps = o.reps !== undefined ? num(o.reps) : num((woEl('workout-reps') || {}).value);
-    var setCount = o.sets !== undefined ? num(o.sets) : num((woEl('workout-sets') || {}).value);
-    var rpe = o.rpe !== undefined ? num(o.rpe) : num((woEl('workout-rpe') || {}).value);
+    // fromHomework: never read leftover values from the input form (#m-workout-weight/reps/sets/rpe/memo)
+    var weight = o.weight !== undefined ? num(o.weight) : (fromHomework ? null : num((woEl('workout-weight') || {}).value));
+    var reps = o.reps !== undefined ? num(o.reps) : (fromHomework ? null : num((woEl('workout-reps') || {}).value));
+    var setCount = o.sets !== undefined ? num(o.sets) : (fromHomework ? null : num((woEl('workout-sets') || {}).value));
+    var rpe = o.rpe !== undefined ? num(o.rpe) : (fromHomework ? null : num((woEl('workout-rpe') || {}).value));
     var memo = o.memo !== undefined ? String(o.memo || '').trim()
-      : String((woEl('workout-memo') || {}).value || '').trim();
+      : (fromHomework ? '' : String((woEl('workout-memo') || {}).value || '').trim());
     var sets = [];
-    if (weight !== null || reps !== null) {
+    if (fromHomework) {
+      // Prescribed values only: when there is no weight, fill the sets with 0
+      var nHw = (setCount !== null && setCount >= 1) ? Math.min(20, Math.round(setCount)) : 1;
+      var hwWeight = weight === null ? 0 : weight;
+      var hReps = reps;
+      if (hwWeight === 0 && hReps === null) {
+        var parsedHw = woParseSetList(raw);
+        if (parsedHw.length) {
+          sets = parsedHw;
+          nHw = 0;
+        }
+      }
+      for (var h = 0; h < nHw; h++) sets.push({ weight: hwWeight, reps: hReps, rpe: rpe });
+    } else if (weight !== null || reps !== null) {
       var nSets = (setCount !== null && setCount >= 1) ? Math.min(20, Math.round(setCount)) : 1;
       for (var i = 0; i < nSets; i++) sets.push({ weight: weight, reps: reps, rpe: rpe });
     } else {
@@ -2280,7 +2326,7 @@
       sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
     }
     var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat, slot: slot,
-                exercise: raw, memo: memo, sets: sets };
+                exercise: raw, memo: memo, sets: sets, updatedAt: Date.now() };
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
     woSyncSummary(m, rec);
     var key = splitKey(mode);
@@ -2293,11 +2339,16 @@
   function woDeleteWorkout(id) {
     var m = curMember();
     if (!m) return false;
+    // Keep a tombstone (deleted:true + updatedAt) so the deletion propagates to other devices and the cloud
+    var w = null;
     ['two', 'twox2', 'three'].forEach(function (k) {
-      if (m.workouts && Array.isArray(m.workouts[k])) {
-        m.workouts[k] = m.workouts[k].filter(function (w) { return w.id !== id; });
-      }
+      ((m.workouts && m.workouts[k]) || []).forEach(function (x) {
+        if (x && x.id === id && x.deleted !== true) w = x;
+      });
     });
+    if (!w) return false;
+    w.deleted = true;
+    w.updatedAt = Date.now();
     woPersist();
     woRefresh();
     return true;
@@ -2353,26 +2404,104 @@
       twox2: Array.isArray(w.twox2) ? w.twox2 : [],
       three: Array.isArray(w.three) ? w.three : [],
       homework: (m && m.homework && m.homework.date) ? m.homework : null,
-      weekDone: (m && m.weekDone && m.weekDone.week) ? m.weekDone : null
+      weekDone: (m && m.weekDone && m.weekDone.week) ? m.weekDone : null,
+      updatedAt: Date.now()
     };
+  }
+  function woTimeOf(w) {
+    if (!w) return 0;
+    return tsOf(w.updatedAt !== undefined ? w.updatedAt : w.updated_at);
+  }
+  // Merge homework completion / weight adjustment per item by its last-changed time (ts/wts).
+  //  · Device A ticking item 1 and device B ticking item 2 at the same time never erase each other.
+  //  · When one side later unticks the same item, the later change wins.
+  function woMergeHomework(local, remote) {
+    if (!remote || typeof remote !== 'object' || !remote.date) return local;
+    if (!local || typeof local !== 'object' || !local.date || String(remote.date) > String(local.date)) {
+      return {
+        date: String(remote.date),
+        done: Object.assign({}, remote.done || {}),
+        weight: Object.assign({}, remote.weight || {}),
+        ts: Object.assign({}, remote.ts || {}),
+        wts: Object.assign({}, remote.wts || {})
+      };
+    }
+    if (String(remote.date) < String(local.date)) return local;
+    if (!local.done || typeof local.done !== 'object') local.done = {};
+    if (!local.weight || typeof local.weight !== 'object') local.weight = {};
+    if (!local.ts || typeof local.ts !== 'object') local.ts = {};
+    if (!local.wts || typeof local.wts !== 'object') local.wts = {};
+    var rdone = (remote.done && typeof remote.done === 'object') ? remote.done : {};
+    var rweight = (remote.weight && typeof remote.weight === 'object') ? remote.weight : {};
+    var rts = (remote.ts && typeof remote.ts === 'object') ? remote.ts : {};
+    var rwts = (remote.wts && typeof remote.wts === 'object') ? remote.wts : {};
+    var pids = {};
+    Object.keys(local.done).forEach(function (k) { pids[k] = 1; });
+    Object.keys(rdone).forEach(function (k) { pids[k] = 1; });
+    Object.keys(local.ts).forEach(function (k) { pids[k] = 1; });
+    Object.keys(rts).forEach(function (k) { pids[k] = 1; });
+    Object.keys(pids).forEach(function (pid) {
+      var lt = tsOf(local.ts[pid] || 0), rt = tsOf(rts[pid] || 0);
+      var rOn = rdone[pid] === true;
+      if (rt > lt) {
+        if (rOn) local.done[pid] = true; else delete local.done[pid];
+        local.ts[pid] = rt;
+      } else if (rt === lt) {
+        // Legacy data without timestamps: union the done marks (never clear another device's tick)
+        if (rOn) local.done[pid] = true;
+      }
+    });
+    var wpids = {};
+    Object.keys(local.weight).forEach(function (k) { wpids[k] = 1; });
+    Object.keys(rweight).forEach(function (k) { wpids[k] = 1; });
+    Object.keys(local.wts).forEach(function (k) { wpids[k] = 1; });
+    Object.keys(rwts).forEach(function (k) { wpids[k] = 1; });
+    Object.keys(wpids).forEach(function (pid) {
+      var lt = tsOf(local.wts[pid] || 0), rt = tsOf(rwts[pid] || 0);
+      if (rweight[pid] === undefined) return;
+      if (rt > lt) { local.weight[pid] = rweight[pid]; local.wts[pid] = rt; }
+      else if (rt === lt && lt === 0 && local.weight[pid] === undefined) local.weight[pid] = rweight[pid];
+    });
+    return local;
   }
   function woMergeWorkouts(m, remote) {
     if (!m || !remote || typeof remote !== 'object') return;
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    // Remote snapshot time: an array replaced wholesale treats missing records as deleted
+    var snapAt = tsOf(remote.updatedAt || 0);
     ['two', 'twox2', 'three'].forEach(function (k) {
       if (!Array.isArray(m.workouts[k])) m.workouts[k] = [];
-      var arr = Array.isArray(remote[k]) ? remote[k] : [];
-      var have = {};
-      m.workouts[k].forEach(function (w) { if (w && w.id) have[w.id] = true; });
-      arr.forEach(function (w) {
-        if (!w || !w.id) return;
-        if (!have[w.id]) { m.workouts[k].push(w); have[w.id] = true; }
+      if (!Array.isArray(remote[k])) return;
+      var local = m.workouts[k];
+      var remoteArr = remote[k];
+      var remoteById = {};
+      remoteArr.forEach(function (rw) { if (rw && rw.id) remoteById[rw.id] = rw; });
+      var seen = {};
+      var out = [];
+      local.forEach(function (lw) {
+        if (!lw || !lw.id) { if (lw) out.push(lw); return; }
+        seen[lw.id] = true;
+        var rw = remoteById[lw.id];
+        var lt = woTimeOf(lw);
+        if (!rw) {
+          // Record missing after a remote array replacement: count as deleted only when the remote snapshot is newer
+          if (snapAt > 0 && lt > 0 && snapAt > lt) return;
+          out.push(lw);
+          return;
+        }
+        var rt = woTimeOf(rw);
+        // The later updatedAt wins (set/weight/reps/RPE/memo edits and deleted tombstones alike)
+        if (rt > lt || (rt === lt && rw.deleted === true && lw.deleted !== true)) out.push(rw);
+        else out.push(lw);
       });
+      remoteArr.forEach(function (rw) {
+        if (!rw || !rw.id || seen[rw.id]) return;
+        if (rw.deleted === true) return;  // do not store a tombstone for a record this device never had
+        out.push(rw);
+      });
+      m.workouts[k] = out;
     });
-    var hw = remote.homework;
-    if (hw && typeof hw === 'object' && hw.date) {
-      if (!m.homework || !m.homework.date || String(hw.date) >= String(m.homework.date)) m.homework = hw;
-    }
+    if (remote.homework) m.homework = woMergeHomework(m.homework, remote.homework);
     var wd = remote.weekDone;
     if (wd && typeof wd === 'object' && wd.week) {
       if (!m.weekDone || !m.weekDone.week || String(wd.week) >= String(m.weekDone.week)) m.weekDone = wd;
@@ -2508,8 +2637,6 @@
     if (wIn && document.activeElement !== wIn) {
       wIn.value = draft.weight === '' || draft.weight === null ? '' : fmt1(draft.weight);
     }
-    var memoIn = el('m-memo');
-    if (memoIn && document.activeElement !== memoIn) memoIn.value = draft.memo || '';
     var vidIn = el('m-video-url');
     if (vidIn && document.activeElement !== vidIn) vidIn.value = draft.videoUrl || '';
     renderWeightDelta();
@@ -2902,23 +3029,31 @@
   }
 
   // ---------------------------------------------------- prescribed homework
-  // m.homework = { date: 'YYYY-MM-DD', done: { [pid]: true }, weight: { [pid]: kg } }
+  // m.homework = { date: 'YYYY-MM-DD', done: { [pid]: true }, weight: { [pid]: kg },
+  //                ts: { [pid]: ms }, wts: { [pid]: ms } }
+  //  · ts/wts: last-changed time per item. Device A and B finishing different homework on the same day
+  //    merge per item so neither erases the other.
+  function homeworkTsOf(h) {
+    if (!h || typeof h !== 'object') return;
+    if (!h.done || typeof h.done !== 'object') h.done = {};
+    if (!h.weight || typeof h.weight !== 'object') h.weight = {};
+    if (!h.ts || typeof h.ts !== 'object') h.ts = {};
+    if (!h.wts || typeof h.wts !== 'object') h.wts = {};
+  }
   function homeworkState(m) {
     var today = todayISO();
     var h = (m && m.homework && typeof m.homework === 'object') ? m.homework : null;
     if (!h || h.date !== today) {
-      h = { date: today, done: {}, weight: {} };
+      h = { date: today, done: {}, weight: {}, ts: {}, wts: {} };
       if (m) m.homework = h;
     }
-    if (!h.done || typeof h.done !== 'object') h.done = {};
-    if (!h.weight || typeof h.weight !== 'object') h.weight = {};
+    homeworkTsOf(h);
     return h;
   }
   function homeworkToday(m) {
     var h = (m && m.homework && typeof m.homework === 'object') ? m.homework : null;
-    if (!h || h.date !== todayISO()) return { date: todayISO(), done: {}, weight: {} };
-    if (!h.done || typeof h.done !== 'object') h.done = {};
-    if (!h.weight || typeof h.weight !== 'object') h.weight = {};
+    if (!h || h.date !== todayISO()) return { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
+    homeworkTsOf(h);
     return h;
   }
   function homeworkSummary(m) {
@@ -3180,6 +3315,7 @@
     var h = homeworkState(m);
     if (h.done[pid]) delete h.done[pid];
     else h.done[pid] = true;
+    h.ts[pid] = Date.now();
     var on = !!h.done[pid];
     woPersist();
     renderCoachCard();
@@ -3197,6 +3333,7 @@
     var next = Math.max(0, round1(cur + d));
     var h = homeworkState(m);
     h.weight[pid] = next;
+    h.wts[pid] = Date.now();
     woPersist();
     renderCoachCard();
     showToast('Weight adjusted · ' + next + 'kg');
@@ -3208,8 +3345,12 @@
     if (!m || !p) return false;
     var weight = homeworkWeightOf(m, p);
     var name = prescribedTitle(p);
-    var opts = { cat: p.cat || '', weight: weight, reps: num(p.reps), sets: num(p.sets), memo: p.text || '' };
-    if (weight === null) { opts.weight = undefined; opts.reps = undefined; opts.sets = undefined; }
+    // fromHomework: woAddWorkout never reads leftover form values (#m-workout-weight/reps/sets) and uses
+    // only the prescribed values. Keep reps/sets even when weight is null.
+    var opts = {
+      cat: p.cat || '', weight: weight, reps: num(p.reps), sets: num(p.sets),
+      memo: p.text || '', fromHomework: true
+    };
     var added = woAddWorkout(name, opts);
     if (added) showToast('Logged in today workout.');
     renderCoachCard();
@@ -3240,9 +3381,10 @@
       }
       if (d && d.pin_required) {
         setPinStored(m, '');
-        setPinStatus('That PIN is not right. Try again.', 'warn');
+        if (d.locked) setPinStatus('Wrong PIN entered 5 times. Please try again in 5 minutes.', 'warn');
+        else setPinStatus('That PIN is not right. Try again.', 'warn');
         if (inp) inp.value = '';
-        return { ok: false, reason: 'pin' };
+        return { ok: false, reason: d.locked ? 'locked' : 'pin' };
       }
       if (d && d.error === 'not_found') {
         lockPinGate(false);
@@ -3270,10 +3412,11 @@
       if (d && d.pin_required) {
         setPinStored(m, '');
         lockPinGate(true);
+        if (d.locked) setPinStatus('Wrong PIN entered 5 times. Please try again in 5 minutes.', 'warn');
         setMemberCloudStatus('Enter your PIN to load the latest goals and prescriptions.');
         var hint = el('m-pin-hint');
         if (hint) hint.hidden = false;
-        return { ok: false, reason: 'pin' };
+        return { ok: false, reason: d.locked ? 'locked' : 'pin' };
       }
       if (d && d.error === 'not_found') {
         lockPinGate(false);
@@ -3311,7 +3454,6 @@
       if (v !== null && v > 0) draft.weight = v;
       renderWeightDelta();
     });
-    on('m-memo', 'input', function (e) { draft.memo = e.target.value; });
     on('m-steps-input', 'input', function (e) { setStepsFromInput(e.target.value); });
     on('m-kcal-input', 'input', function (e) { setKcalFromInput(e.target.value); });
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
@@ -3444,6 +3586,10 @@
     toggleHomework: toggleHomework,
     adjustHomeworkWeight: adjustHomeworkWeight,
     logHomework: logHomework,
+    mergeWorkouts: woMergeWorkouts,
+    exportWorkouts: woExportWorkouts,
+    homeworkState: homeworkState,
+    cloudHeaders: cloudHeaders,
     homeworkSummary: function () { return homeworkSummary(curMember()); },
     switchMemberTab: switchMemberTab,
     addWorkout: woAddWorkout,

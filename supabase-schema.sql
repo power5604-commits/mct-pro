@@ -14,17 +14,22 @@
 --   · client_token 컬럼 추가 → 요청 헤더 x-checkin-token 값과 행의 client_token 을 대조
 --   · renewal_intent 컬럼 추가 → 회원이 고른 재등록 의사 (will_renew | considering | until_this)
 --   · updated_at 자동 갱신 트리거
---   · RLS 활성화 + anon·authenticated 는 자기 토큰이 일치하는 행만 select / insert / update
+--   · RLS 활성화: anon 은 자기 토큰(+PIN 잠금 시 PIN)이 맞는 행만 select / insert / update,
+--     로그인한 트레이너는 pt_checkins_trainer_all 정책으로 전체 조회·수정
 --   · anon 삭제 권한은 주지 않음 (웹앱에서 실수로 전부 지워지는 사고 방지)
 -- ----------------------------------------------------------------------------
 -- 보안 요약 (꼭 읽어주세요)
 --   · 체크인 링크(?mode=checkin&cid=<회원ID>&ct=<client_token>&sb=...)에는
 --     회원별 비밀 토큰 ct 와 anon key 가 담겨 회원 브라우저 localStorage 에 저장됩니다.
---     앱은 모든 Supabase 요청에 헤더  x-checkin-token: <토큰>  을 붙입니다.
---       - 회원 1명 조회/저장 : 그 회원의 토큰 1개
---       - 트레이너 전체 조회 : 로컬에 보관된 회원 토큰들을 쉼표(,)로 나열
---   · 이 파일의 RLS 정책은 헤더의 토큰과 행의 client_token 이 일치하는 행만 허용하므로,
+--     앱은 모든 pt_checkins 요청에 헤더  x-checkin-token: <토큰>  을 붙입니다.
+--       - 회원 화면 : 그 회원의 토큰 1개
+--       - 트레이너 화면(로그인 전) : 로컬에 보관된 회원 토큰들을 쉼표(,)로 나열
+--   · 회원에게 4자리 PIN 잠금이 걸려 있으면, PIN 을 풀어 sessionStorage 에 보관된 값을
+--     헤더  x-member-pin: <4자리 PIN>  으로도 함께 보냅니다 (checkin_header_allowed 가 대조).
+--   · 이 파일의 RLS 정책은 헤더 토큰(그리고 PIN)이 그 행의 주인과 일치하는 행만 허용하므로,
 --     링크를 받은 회원이 client_id 필터를 풀어도 다른 회원의 체중·메모·컨디션을 볼 수 없습니다.
+--   · PIN 은 5회 틀리면 5분 동안 잠깁니다(pin_fail_count / pin_locked_until).
+--     실명은 PIN 이 맞기 전에는 get_member_checkin_profile 이 돌려주지 않습니다.
 --   · 토큰은 추측 불가능한 UUID 기반 랜덤 값이며, 회원별로 다릅니다.
 --   · 이 프로젝트(anon key + 회원 토큰)는 트레이너 1명 전용으로 운영하세요.
 --   · service_role(비밀) 키는 절대 HTML/링크에 넣지 마세요. 이 앱은 anon 키만 씁니다.
@@ -119,47 +124,100 @@ $$;
 
 grant execute on function public.pt_request_checkin_tokens() to anon, authenticated;
 
--- 이전 버전의 개방형(using (true)) 정책이 남아 있으면 제거
+-- 이전 버전 정책 제거 (이름 표기가 공백/밑줄 두 가지로 남아 있을 수 있어 모두 지운다)
 drop policy if exists "pt_checkins anon select" on public.pt_checkins;
 drop policy if exists "pt_checkins anon insert" on public.pt_checkins;
 drop policy if exists "pt_checkins anon update" on public.pt_checkins;
 drop policy if exists "pt_checkins token select" on public.pt_checkins;
 drop policy if exists "pt_checkins token insert" on public.pt_checkins;
 drop policy if exists "pt_checkins token update" on public.pt_checkins;
+drop policy if exists "pt_checkins open select" on public.pt_checkins;
+drop policy if exists "pt_checkins open insert" on public.pt_checkins;
+drop policy if exists "pt_checkins open update" on public.pt_checkins;
+drop policy if exists "pt_checkins_token_select" on public.pt_checkins;
+drop policy if exists "pt_checkins_token_insert" on public.pt_checkins;
+drop policy if exists "pt_checkins_token_update" on public.pt_checkins;
+drop policy if exists "pt_checkins_trainer_all" on public.pt_checkins;
 
--- select: 헤더 토큰과 행의 client_token 이 일치하는 행만 조회
-create policy "pt_checkins token select"
+-- 체크인 요청 허용 판정: 헤더 x-checkin-token 이 그 행의 주인 토큰과 같고,
+-- 회원에게 PIN 잠금이 걸려 있으면 헤더 x-member-pin 까지 일치해야 한다.
+--   · pt_clients 에 없는 client_id(예전 기록)는 토큰 일치만으로 통과
+create or replace function public.checkin_header_allowed(p_cid text, p_ctok text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_hdr jsonb;
+  v_tok text;
+  v_pin text;
+  v_row public.pt_clients%rowtype;
+begin
+  v_hdr := coalesce(current_setting('request.headers', true), '{}')::jsonb;
+  v_tok := coalesce(v_hdr ->> 'x-checkin-token', '');
+  v_pin := coalesce(v_hdr ->> 'x-member-pin', '');
+
+  if v_tok = '' or v_tok <> coalesce(p_ctok, '') then
+    return false;
+  end if;
+
+  select * into v_row from public.pt_clients where id = p_cid and deleted = false limit 1;
+  if not found then
+    return true;
+  end if;
+
+  if v_row.checkin_token <> v_tok then
+    return false;
+  end if;
+
+  if coalesce(v_row.pin, '') <> '' and v_pin <> v_row.pin then
+    return false;
+  end if;
+
+  return true;
+end;
+$$;
+
+grant execute on function public.checkin_header_allowed(text, text) to anon, authenticated;
+
+-- select: 회원 본인 토큰(+PIN)으로만 조회
+drop policy if exists "pt_checkins_token_select" on public.pt_checkins;
+create policy "pt_checkins_token_select"
   on public.pt_checkins
   for select
-  to anon, authenticated
-  using (
-    client_token is not null
-    and client_token = any(public.pt_request_checkin_tokens())
-  );
+  to anon
+  using (public.checkin_header_allowed(client_id, client_token));
 
--- insert: 새 행의 client_token 이 헤더 토큰과 일치할 때만 허용
-create policy "pt_checkins token insert"
+-- insert: 새 행의 client_id·client_token 이 실제 소유자와 맞을 때만 허용
+--         (남의 client_id 를 선점해 UPSERT 를 막는 것을 방지)
+drop policy if exists "pt_checkins_token_insert" on public.pt_checkins;
+create policy "pt_checkins_token_insert"
   on public.pt_checkins
   for insert
-  to anon, authenticated
-  with check (
-    client_token is not null
-    and client_token = any(public.pt_request_checkin_tokens())
-  );
+  to anon
+  with check (public.checkin_header_allowed(client_id, client_token));
 
 -- update: 같은 날짜 UPSERT(POST + resolution=merge-duplicates) · 기존 행 수정
-create policy "pt_checkins token update"
+--         (헤더 토큰, client_id, client_token 을 바꾸는 요청도 같은 조건으로 다시 검사)
+drop policy if exists "pt_checkins_token_update" on public.pt_checkins;
+create policy "pt_checkins_token_update"
   on public.pt_checkins
   for update
-  to anon, authenticated
-  using (
-    client_token is not null
-    and client_token = any(public.pt_request_checkin_tokens())
-  )
-  with check (
-    client_token is not null
-    and client_token = any(public.pt_request_checkin_tokens())
-  );
+  to anon
+  using (public.checkin_header_allowed(client_id, client_token))
+  with check (public.checkin_header_allowed(client_id, client_token));
+
+-- 트레이너: 로그인한 트레이너 계정은 모든 회원의 체크인을 읽고 쓴다
+--         (트레이너 화면이 Authorization: Bearer <access_token> 으로 조회)
+drop policy if exists "pt_checkins_trainer_all" on public.pt_checkins;
+create policy "pt_checkins_trainer_all"
+  on public.pt_checkins
+  for all
+  to authenticated
+  using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com')
+  with check (lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com');
 
 -- ※ delete 정책은 만들지 않습니다 = anon 은 삭제 불가(실수로 전부 지워지는 사고 방지)
 
@@ -212,6 +270,12 @@ alter table public.pt_clients add column if not exists week_plan jsonb;
 alter table public.pt_clients add column if not exists prescribed jsonb;
 alter table public.pt_clients add column if not exists coach_note text default '';
 alter table public.pt_clients add column if not exists calc jsonb;
+-- PIN 브루트포스 방지: 연속 실패 횟수와 잠금 해제 시각
+alter table public.pt_clients add column if not exists pin_fail_count integer not null default 0;
+alter table public.pt_clients add column if not exists pin_locked_until timestamptz;
+
+comment on column public.pt_clients.pin_fail_count is '연속 PIN 실패 횟수 · 5회가 되면 잠금, 성공 시 0으로 되돌림';
+comment on column public.pt_clients.pin_locked_until is 'PIN 5회 실패 잠금 해제 시각 · 이 시각 전에는 PIN 검증을 시도하지 않음';
 
 -- RLS: 로그인한 트레이너(= power5604@gmail.com)만 자기 회원 명부를 읽고 쓴다
 alter table public.pt_clients enable row level security;
@@ -239,8 +303,9 @@ comment on column public.pt_checkins.video_url is '회원이 붙여넣은 폼 �
 -- 7) 회원 체크인 프로필 함수 (로그인 없이 링크 토큰 + PIN 으로만) ------------
 --   · 체크인 링크를 열면 웹앱이 이 함수를 호출해 최신 PT 회차·목표·매크로·루틴·
 --     처방·코칭 메모를 받습니다. (링크를 다시 보내지 않아도 새로고침만으로 최신화)
---   · PIN 이 걸린 회원은 pin_required:true 를 돌려주고, 4자리 PIN 이 맞을 때만
---     profile 을 돌려줍니다.
+--   · PIN 이 걸린 회원은 pin_required:true 만 돌려주고(실명 name 은 절대 돌려주지 않음),
+--     4자리 PIN 이 맞을 때만 profile 을 돌려줍니다.
+--   · PIN 을 5회 틀리면 pin_locked_until = now() + 5분 으로 잠그고 locked:true 를 돌려줍니다.
 create or replace function public.get_member_checkin_profile(
   p_cid text,
   p_token text,
@@ -253,6 +318,7 @@ set search_path = public
 as $$
 declare
   v_row public.pt_clients%rowtype;
+  v_fails integer;
 begin
   select * into v_row
   from public.pt_clients
@@ -265,8 +331,27 @@ begin
     return jsonb_build_object('ok', false, 'error', 'not_found');
   end if;
 
-  if coalesce(v_row.pin, '') <> '' and coalesce(p_pin, '') <> v_row.pin then
-    return jsonb_build_object('ok', false, 'pin_required', true, 'name', v_row.name);
+  if v_row.pin_locked_until is not null and v_row.pin_locked_until > now() then
+    return jsonb_build_object('ok', false, 'pin_required', true, 'locked', true);
+  end if;
+
+  if coalesce(v_row.pin, '') <> '' then
+    if coalesce(p_pin, '') = '' then
+      return jsonb_build_object('ok', false, 'pin_required', true);
+    end if;
+    if p_pin <> v_row.pin then
+      v_fails := coalesce(v_row.pin_fail_count, 0) + 1;
+      update public.pt_clients
+      set pin_fail_count = case when v_fails >= 5 then 0 else v_fails end,
+          pin_locked_until = case when v_fails >= 5 then now() + interval '5 minutes' else null end
+      where id = v_row.id;
+      return jsonb_build_object('ok', false, 'pin_required', true, 'locked', v_fails >= 5);
+    end if;
+    if coalesce(v_row.pin_fail_count, 0) > 0 or v_row.pin_locked_until is not null then
+      update public.pt_clients
+      set pin_fail_count = 0, pin_locked_until = null
+      where id = v_row.id;
+    end if;
   end if;
 
   return jsonb_build_object(
@@ -318,6 +403,7 @@ notify pgrst, 'reload schema';
 --             Content-Type: application/json
 --             Prefer: resolution=merge-duplicates,return=representation
 --             x-checkin-token: {회원의 client_token}
+--             x-member-pin: {PIN 잠금 회원이면 4자리 PIN}   ← PIN 잠금 회원 필수
 --    body:   [{"client_id":"3f2c9a1e-…","client_token":"4c1f…","client_name":"박준혁 회원님 (34세/남)",
 --              "log_date":"2026-12-16","weight":98.2,"steps":10250,
 --              "kcal":2600,"carbs":300,"protein":185,"fat":70,
@@ -329,8 +415,10 @@ notify pgrst, 'reload schema';
 --    GET {SUPABASE_URL}/rest/v1/pt_checkins
 --        ?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at
 --        &order=log_date.desc[&client_id=eq.<회원ID>]
---        &limit=500
---    headers: apikey / Authorization + x-checkin-token: {회원 토큰들, 쉼표 구분}
+--        &limit=2000
+--    headers: apikey
+--             + 로그인한 트레이너면 Authorization: Bearer {access_token}
+--             + 로그인 전이면 x-checkin-token: {회원 토큰들, 쉼표 구분}
 --
 -- ③ 트레이너 로그인 (Supabase Auth · 앱의 [🔐 트레이너 로그인] 버튼)
 --    POST {SUPABASE_URL}/auth/v1/token?grant_type=password
@@ -362,7 +450,9 @@ notify pgrst, 'reload schema';
 --    body:   {"p_cid":"3f2c9a1e-…","p_token":"4c1f…","p_pin":"1234"}
 --    응답:   {"ok":true,"profile":{"ptUsed":14,"ptTotal":20,"kcal":2000,…,
 --              "prescribed":[…],"coachNote":"이번 주 하체 집중"}}
---            {"ok":false,"pin_required":true,"name":"박준혁"}   ← PIN 필요/불일치
+--            {"ok":false,"pin_required":true}                  ← PIN 필요(PIN 없이 호출)
+--            {"ok":false,"pin_required":true}                  ← PIN 불일치 (실명은 돌려주지 않음)
+--            {"ok":false,"pin_required":true,"locked":true}    ← 5회 실패로 5분 잠금
 --            {"ok":false,"error":"not_found"}                  ← 링크 토큰 불일치
 --
 -- ⑥ 수동 확인용 샘플 쿼리 (SQL Editor)
