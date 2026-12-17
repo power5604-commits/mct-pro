@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>송보민(종건) 트레이너 | MCT GYM 신촌점 · STEP BY STEP 퍼스널 트레이닝</title>
-  <meta name="description" content="MCT GYM 신촌점 송보민(종건) 트레이너. 체형 분석, 1:1 PT, 데이터 관리(MCT PRO), 유전자 기반 최적화까지 4단계 맞춤 트레이닝." />
+  <title>MCT PRO 데이터 관리형 1:1 PT | 송보민(종건) 트레이너 · MCT GYM 신촌점</title>
+  <meta name="description" content="MCT GYM 신촌점 송보민(종건) 트레이너의 데이터 관리형 1:1 PT. 직접 개발한 MCT PRO로 10초 체크인, 팻시크릿 식단 연동, 6컷 체형평가 기준선, 7일 체중·걸음·칼로리·볼륨 추이까지 매일 관리합니다." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="송보민(종건) 트레이너 | MCT GYM 신촌점 · STEP BY STEP 퍼스널 트레이닝" />
-  <meta property="og:description" content="감으로 하지 않는 PT, 근거로 바꾸는 몸. 체형 분석 · 운동 습관 · 데이터 관리(MCT PRO) · 유전자 기반 최적화까지 4단계 코스형 1:1 PT." />
+  <meta property="og:title" content="MCT PRO 데이터 관리형 1:1 PT | 송보민(종건) 트레이너 · MCT GYM 신촌점" />
+  <meta property="og:description" content="감으로 하는 PT는 끝. 트레이너 1:1 대면 코칭에 직접 개발한 MCT PRO 데이터 관리가 한 세트로 붙는 1:1 PT." />
   <meta property="og:url" content="https://power5604-commits.github.io/mct-pro/pt.html" />
   <meta name="twitter:card" content="summary" />
   <meta name="theme-color" content="#101310" />
@@ -1595,6 +1595,97 @@
       .price-table { font-size: 12.5px; }
       .price-table td, .price-table th { padding: 8px 6px; }
     }
+
+    /* ══════════════════════════════════════════════════════════════════
+       MCT PRO 중심 개편 레이어 — 히어로 칩·코칭×데이터·핵심 기능·회원 여정
+       ══════════════════════════════════════════════════════════════════ */
+    .hero-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; max-width: 580px; }
+    .hero-chip {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+      border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 700;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e6e2;
+    }
+    .hero-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; flex: 0 0 auto; }
+    html[data-theme="light"] .hero-chip { background: #ffffff; border-color: #cbd5cd; color: #14532d; }
+    html[data-theme="light"] .hero-chip .dot { background: #16a34a; }
+
+    .hero-sublinks {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+      margin: 0 0 22px; font-size: 13px; font-weight: 700;
+    }
+    .hero-sublinks a { color: #cbd5e1; text-decoration: underline; text-underline-offset: 3px; }
+    .hero-sublinks a:hover { color: #ffffff; }
+    html[data-theme="light"] .hero-sublinks a { color: #14532d; }
+    html[data-theme="light"] .hero-sublinks a:hover { color: #101310; }
+
+    .pro-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
+    .pro-pair-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 22px 24px;
+    }
+    .pro-pair-label {
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--accent-text); margin-bottom: 6px;
+    }
+    .pro-pair-card h3 { margin: 0 0 12px; font-size: 19px; font-weight: 800; color: var(--text-strong); }
+    .pro-pair-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .pro-pair-list li { position: relative; padding-left: 16px; font-size: 14px; color: var(--muted-2); line-height: 1.55; }
+    .pro-pair-list li::before {
+      content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--accent);
+    }
+    .pro-note {
+      margin: 0 0 34px; padding: 13px 18px; font-size: 13.5px; font-weight: 700;
+      color: var(--text-strong); background: var(--accent-soft);
+      border-left: 3px solid var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    .pro-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 46px; }
+    .pro-feature {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 22px 22px 20px;
+    }
+    .pro-feature-num { font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent-text); }
+    .pro-feature h3 { margin: 6px 0 8px; font-size: 16.5px; font-weight: 800; color: var(--text-strong); line-height: 1.35; }
+    .pro-feature p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted-2); line-height: 1.62; }
+    .pro-feature-meta { font-size: 11.5px; font-weight: 800; color: var(--accent-text); }
+
+    .pro-subhead { margin: 0 0 8px; font-size: 21px; font-weight: 800; color: var(--text-strong); line-height: 1.35; }
+    .pro-sub-desc { margin: 0 0 22px; font-size: 14.5px; color: var(--muted-2); max-width: 760px; line-height: 1.65; }
+
+    .pro-journey { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 30px; }
+    .pro-step {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 20px 22px;
+    }
+    .pro-step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 50%; margin-bottom: 10px;
+      font-size: 12.5px; font-weight: 800;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-text);
+    }
+    .pro-step h4 { margin: 0 0 6px; font-size: 15.5px; font-weight: 800; color: var(--text-strong); }
+    .pro-step p { margin: 0; font-size: 13px; color: var(--muted-2); line-height: 1.6; }
+
+    .pro-cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .pro-cta-note { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .pro-divider { height: 1px; background: var(--border); margin: 40px 0 32px; }
+
+    /* 흐름 섹션과 프로그램 섹션이 같은 톤으로 이어지므로 구분선 하나 */
+    #services { border-top: 1px solid var(--border); }
+
+    @media (max-width: 980px) {
+      .pro-features, .pro-journey { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      .pro-pair, .pro-features, .pro-journey { grid-template-columns: 1fr; }
+      .hero-chips { gap: 6px; margin-bottom: 20px; }
+      .hero-chip { font-size: 11.5px; padding: 5px 10px; }
+      .hero-sublinks { gap: 6px 14px; font-size: 12.5px; }
+      .pro-cta-row .btn { width: 100%; }
+      .pro-subhead { font-size: 18px; }
+      .pro-feature, .pro-step, .pro-pair-card { padding: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -1608,8 +1699,8 @@
         <span class="brand-sub">MCT GYM 신촌점</span>
       </a>
       <nav class="nav-links" aria-label="주요 메뉴">
+        <a href="#mctpro">MCT PRO</a>
         <a href="#flow">코스 구조</a>
-        <a href="#mctpro">체형평가·MCT PRO</a>
         <a href="#services">프로그램</a>
         <a href="#cases">변화 사례</a>
         <a href="#pricing">가격·이벤트</a>
@@ -1624,8 +1715,8 @@
   </header>
 
   <nav class="mobile-drawer" id="mobileDrawer">
+    <a href="#mctpro">MCT PRO · 데이터 관리</a>
     <a href="#flow">STEP BY STEP 코스</a>
-    <a href="#mctpro">체형평가 · MCT PRO</a>
     <a href="#services">START ~ LV.3 서비스</a>
     <a href="#cases">변화 사례 · 후기</a>
     <a href="#pricing">가격 안내 · 이달의 이벤트</a>
@@ -1639,27 +1730,39 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <span class="badge badge-green">MCT GYM 신촌점 · 이대 · 연대 인근 1:1 PT</span>
+          <span class="badge badge-green">MCT PRO 데이터 관리형 1:1 PT · MCT GYM 신촌점</span>
           <h1 class="hero-title">
-            감으로 하지 않는 PT,<br />
-            <span class="accent">근거로 바꾸는 몸.</span>
+            감으로 하는 PT는 끝.<br />
+            <span class="accent">매일 데이터로 관리하는 1:1 PT.</span>
           </h1>
           <p class="hero-lead">
-            <strong>송보민(종건)</strong> 트레이너의 STEP BY STEP 코스형 퍼스널 트레이닝.
-            체형 분석부터 운동 습관, 데이터 관리(MCT PRO), 유전자 기반 최적화까지
-            내 몸에 맞는 순서로 변화를 만듭니다.
+            <strong>송보민(종건)</strong> 트레이너의 1:1 대면 코칭에, 직접 만든 전용 앱 <strong>MCT PRO</strong>의
+            매일 기록이 한 세트로 붙습니다. 체형평가·루틴·식단·체중·걸음 수·운동 볼륨을 수치로 남기고,
+            그 숫자를 보고 다음 주를 다시 잡습니다.
           </p>
+          <div class="hero-chips">
+            <span class="hero-chip"><span class="dot"></span>10초 체크인</span>
+            <span class="hero-chip"><span class="dot"></span>팻시크릿 식단 자동 연동</span>
+            <span class="hero-chip"><span class="dot"></span>7일 체중·걸음·칼로리·볼륨 추이</span>
+            <span class="hero-chip"><span class="dot"></span>6컷 체형평가 기준선</span>
+            <span class="hero-chip"><span class="dot"></span>회차제 운동일지·숙제 루틴</span>
+          </div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="https://power5604-commits.github.io/mct-pro/checkin.html?ot=1" target="_blank" rel="noopener noreferrer">
-              MCT PRO '처음이에요' 비대면 OT 설문
+              비대면 OT 예약하기
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </a>
-            <a href="#services" class="btn btn-secondary-dark">코스 구성 보기</a>
+            <a class="btn btn-secondary-dark" href="https://power5604-commits.github.io/mct-pro/checkin.html" target="_blank" rel="noopener noreferrer">MCT PRO 앱 체험하기</a>
           </div>
-          <p class="hero-subnote">※ START 무료 체험은 체형 분석과 목표 설정 상담으로 진행됩니다.</p>
+          <p class="hero-subnote">※ 앱 체험은 연습 모드로 열립니다. 회원은 개인 링크로 접속해 기록을 쌓습니다.</p>
+          <div class="hero-sublinks">
+            <a href="https://blog.naver.com/majorgeon" target="_blank" rel="noopener noreferrer">네이버 블로그 · 종건쌤의 트레이닝 →</a>
+            <a href="https://www.instagram.com/tech_trainer_janus/" target="_blank" rel="noopener noreferrer">인스타그램 @tech_trainer_janus →</a>
+            <a href="tel:010-2039-1928">010-2039-1928</a>
+          </div>
           <div class="hero-stats">
-            <div><strong>STEP BY STEP</strong><span>체형→습관→데이터→유전자</span></div>
-            <div><strong>MCT PRO 연동</strong><span>10초 체크인·변화 트래킹</span></div>
+            <div><strong>MCT PRO 데이터</strong><span>매일 10초 체크인 · 7일 추이</span></div>
+            <div><strong>1:1 대면 코칭</strong><span>6컷 체형평가 + 직접 짠 루틴</span></div>
             <div><strong>START 체험 무료</strong><span>체형 분석 + 목표 설정</span></div>
           </div>
         </div>
@@ -1676,38 +1779,127 @@
       </div>
     </section>
 
-    <!-- STEP BY STEP FLOW & 4 PROMISES -->
-    <section class="section section-dark" id="flow" style="padding-top:24px;">
-      <div class="container">
-        <div class="section-head">
-          <div class="eyebrow"><span class="eyebrow-dot"></span>STEP BY STEP 코스형 퍼스널 트레이닝</div>
-          <h2 class="section-title">처음부터 완성까지, 4단계 흐름으로 진행합니다</h2>
-        </div>
-
-        <div class="flow-bar">
-          <div class="flow-step active"><div class="flow-step-num">STEP 1</div><strong>체형 분석</strong></div>
-          <div class="flow-step"><div class="flow-step-num">STEP 2</div><strong>운동 습관 만들기</strong></div>
-          <div class="flow-step"><div class="flow-step-num">STEP 3</div><strong>식단 &amp; 데이터 관리</strong></div>
-          <div class="flow-step"><div class="flow-step-num">STEP 4</div><strong>유전자 기반 최적화</strong></div>
-        </div>
-
-        <div class="promise-grid">
-          <div class="promise-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg><span>체형 분석 후 방향성 확실히 잡아드립니다</span></div>
-          <div class="promise-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg><span>무리한 식단 진행하지 않습니다</span></div>
-          <div class="promise-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg><span>개인 컨디션 맞춰 강도 조절</span></div>
-          <div class="promise-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg><span>중도 포기 방지 피드백 시스템 운영</span></div>
-        </div>
-      </div>
-    </section>
-
     <!-- MCT PRO 10초 체크인 프리뷰 + 체형평가 자료 -->
     <section class="section section-subtle" id="mctpro">
       <div class="container">
         <div class="section-head">
-          <div class="eyebrow"><span class="eyebrow-dot"></span>MCT PRO &amp; Assessment</div>
-          <h2 class="section-title">체형평가 6컷 기준선과 10초 체크인 프리뷰</h2>
-          <p class="section-desc">수업 외 시간에도 흐름이 끊기지 않도록 실제 평가 기록과 간편 체크인 UI로 상태를 확인합니다.</p>
+          <div class="eyebrow"><span class="eyebrow-dot"></span>MCT PRO · 데이터 관리형 1:1 PT</div>
+          <h2 class="section-title">수업은 트레이너가, 매일의 관리는 MCT PRO가 합니다</h2>
+          <p class="section-desc">
+            MCT PRO는 송보민 트레이너가 직접 개발해 회원 관리에 쓰고 있는 전용 앱입니다.
+            체형평가·루틴·식단·체중·걸음 수·운동 볼륨이 한 계정에 쌓이고, 그 수치를 보고 다음 주 처방을 바꿉니다.
+            앱만 받고 끝나는 관리가 아니라, 대면 수업과 데이터가 같은 사람 손에서 움직입니다.
+          </p>
         </div>
+
+        <div class="pro-pair">
+          <div class="pro-pair-card">
+            <div class="pro-pair-label">트레이너가 직접 하는 것</div>
+            <h3>1:1 대면 코칭</h3>
+            <ul class="pro-pair-list">
+              <li>MCT GYM 신촌점에서 진행하는 1:1 정규 수업</li>
+              <li>체형평가 6컷 직접 촬영 · 기준선(Plumb Line) 조정</li>
+              <li>인바디·OHSA 움직임 평가로 시작점 설정</li>
+              <li>회원마다 다른 주간 분할 루틴 직접 처방</li>
+            </ul>
+          </div>
+          <div class="pro-pair-card">
+            <div class="pro-pair-label">매일 이어지는 것</div>
+            <h3>MCT PRO 데이터 관리</h3>
+            <ul class="pro-pair-list">
+              <li>매일 10초 체크인 (체중·수면·컨디션)</li>
+              <li>팻시크릿 식단 자동 연동 (칼로리·매크로)</li>
+              <li>7일 체중·걸음 수·칼로리·운동 볼륨 추이</li>
+              <li>회차제 운동일지와 숙제 루틴 완료 기록</li>
+            </ul>
+          </div>
+        </div>
+        <p class="pro-note">앱이 트레이너를 대신하지는 않습니다. 트레이너가 앱에 쌓인 숫자를 보고 판단하고, 수업에서 몸을 직접 봅니다.</p>
+
+        <div class="pro-features">
+          <article class="pro-feature">
+            <div class="pro-feature-num">01</div>
+            <h3>10초 체크인</h3>
+            <p>체중·수면·컨디션·메모를 10초에 남깁니다. 오늘 뭐가 힘들었는지가 다음 수업의 강도로 바로 이어집니다.</p>
+            <div class="pro-feature-meta">하루 10초 · 매일 누적</div>
+          </article>
+          <article class="pro-feature">
+            <div class="pro-feature-num">02</div>
+            <h3>팻시크릿 식단 자동 연동</h3>
+            <p>먹은 것을 팻시크릿에 기록하면 칼로리·매크로가 MCT PRO로 넘어옵니다. 같은 걸 두 번 적지 않습니다.</p>
+            <div class="pro-feature-meta">이중 입력 없음</div>
+          </article>
+          <article class="pro-feature">
+            <div class="pro-feature-num">03</div>
+            <h3>7일 체중·걸음·칼로리·볼륨 추이</h3>
+            <p>하루 수치가 아니라 7일 흐름을 봅니다. 걸음 수(NEAT)와 운동 볼륨, 칼로리 유지율까지 함께 쌓입니다.</p>
+            <div class="pro-feature-meta">7일 그래프</div>
+          </article>
+          <article class="pro-feature">
+            <div class="pro-feature-num">04</div>
+            <h3>6컷 체형평가 기준선</h3>
+            <p>전면·측면·후면 6컷에 기준선을 그려 전후를 비교합니다. 얼굴은 가리고, 실명 없이 보관합니다.</p>
+            <div class="pro-feature-meta">비식별화 보관</div>
+          </article>
+          <article class="pro-feature">
+            <div class="pro-feature-num">05</div>
+            <h3>회차제 운동일지·숙제 루틴</h3>
+            <p>회차마다 오늘 한 운동과 숙제를 남깁니다. 다음 수업은 지난 기록에서 시작하고, 숙제 완료율도 숫자로 남습니다.</p>
+            <div class="pro-feature-meta">세트·볼륨 기록</div>
+          </article>
+          <article class="pro-feature">
+            <div class="pro-feature-num">06</div>
+            <h3>진행률·재등록 리포트</h3>
+            <p>회차 진행률과 자립도, 재등록 시점을 수치로 정리합니다. 다음 단계를 감이 아니라 기록으로 정합니다.</p>
+            <div class="pro-feature-meta">70% 재등록 리포트</div>
+          </article>
+        </div>
+
+        <h3 class="pro-subhead">처음 신청부터 재등록까지, 이렇게 흘러갑니다</h3>
+        <p class="pro-sub-desc">여섯 단계가 한 계정에서 이어집니다. 회원이 따로 챙겨야 할 일은 체크인과 식단 기록뿐입니다.</p>
+        <div class="pro-journey">
+          <div class="pro-step">
+            <div class="pro-step-num">1</div>
+            <h4>OT 예약</h4>
+            <p>‘처음이에요’ 설문 3분이면 끝납니다. 일정은 카톡·전화로 조율하고, 비대면으로도 진행합니다.</p>
+          </div>
+          <div class="pro-step">
+            <div class="pro-step-num">2</div>
+            <h4>체형 6컷 평가</h4>
+            <p>전면·후면·측면 6컷 촬영과 인바디·OHSA로 지금의 기준선을 잡습니다.</p>
+          </div>
+          <div class="pro-step">
+            <div class="pro-step-num">3</div>
+            <h4>주간 처방</h4>
+            <p>목표 칼로리·매크로와 2·3분할 루틴을 회원 계정에 세팅해 드립니다.</p>
+          </div>
+          <div class="pro-step">
+            <div class="pro-step-num">4</div>
+            <h4>매일 10초 체크인</h4>
+            <p>체중·컨디션을 기록하고, 식단은 팻시크릿에서 자동으로 넘어옵니다.</p>
+          </div>
+          <div class="pro-step">
+            <div class="pro-step-num">5</div>
+            <h4>주 1회 리밸런싱</h4>
+            <p>7일 수치를 보고 다음 주 볼륨·칼로리·강도를 다시 잡습니다.</p>
+          </div>
+          <div class="pro-step">
+            <div class="pro-step-num">6</div>
+            <h4>진행·재등록 리포트</h4>
+            <p>진행률과 자립도를 수치로 확인하고 다음 단계를 정합니다.</p>
+          </div>
+        </div>
+
+        <div class="pro-cta-row">
+          <a class="btn btn-primary" href="https://power5604-commits.github.io/mct-pro/checkin.html?ot=1" target="_blank" rel="noopener noreferrer">비대면 OT 예약하기 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          <a class="btn btn-ghost-accent" href="https://power5604-commits.github.io/mct-pro/checkin.html" target="_blank" rel="noopener noreferrer">MCT PRO 앱 체험하기</a>
+          <a class="btn btn-ghost-accent" href="https://blog.naver.com/majorgeon" target="_blank" rel="noopener noreferrer">블로그 4주 시리즈 보기</a>
+        </div>
+        <p class="pro-cta-note">※ 앱 체험 링크는 연습 모드로 열립니다. 실제 회원은 개인 링크로 접속해 기록을 쌓습니다.</p>
+
+        <div class="pro-divider"></div>
+        <h3 class="pro-subhead">실제 화면으로 보는 MCT PRO</h3>
+        <p class="pro-sub-desc">체형평가 6컷 기준선과 10초 체크인 화면, 익명 리포트와 4개월 체성분 추이까지 실제 기록으로 확인하실 수 있습니다.</p>
 
         <div class="mct-grid">
           <div class="assessment-trio">
@@ -1911,6 +2103,30 @@
               <a class="blog-link" href="https://blog.naver.com/majorgeon" target="_blank" rel="noopener noreferrer"><span>4주 시리즈 글 보기</span><span>네이버 블로그 →</span></a>
             </article>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP BY STEP FLOW & 4 PROMISES -->
+    <section class="section section-dark" id="flow">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow"><span class="eyebrow-dot"></span>STEP BY STEP 코스형 퍼스널 트레이닝</div>
+          <h2 class="section-title">처음부터 완성까지, 4단계 흐름으로 진행합니다</h2>
+        </div>
+
+        <div class="flow-bar">
+          <div class="flow-step active"><div class="flow-step-num">STEP 1</div><strong>체형 분석</strong></div>
+          <div class="flow-step"><div class="flow-step-num">STEP 2</div><strong>운동 습관 만들기</strong></div>
+          <div class="flow-step"><div class="flow-step-num">STEP 3</div><strong>식단 &amp; 데이터 관리</strong></div>
+          <div class="flow-step"><div class="flow-step-num">STEP 4</div><strong>유전자 기반 최적화</strong></div>
+        </div>
+
+        <div class="promise-grid">
+          <div class="promise-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg><span>체형 분석 후 방향성 확실히 잡아드립니다</span></div>
+          <div class="promise-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg><span>무리한 식단 진행하지 않습니다</span></div>
+          <div class="promise-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg><span>개인 컨디션 맞춰 강도 조절</span></div>
+          <div class="promise-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7"/></svg><span>중도 포기 방지 피드백 시스템 운영</span></div>
         </div>
       </div>
     </section>
