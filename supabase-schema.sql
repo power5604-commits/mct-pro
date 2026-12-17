@@ -213,7 +213,15 @@ create policy "pt_checkins_token_update"
   on public.pt_checkins
   for update
   to anon
-  using (public.checkin_header_allowed(client_id, client_token))
+  using (
+    public.checkin_header_allowed(
+      client_id,
+      coalesce(
+        nullif((coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb) ->> 'x-checkin-token', ''),
+        client_token
+      )
+    )
+  )
   with check (public.checkin_header_allowed(client_id, client_token));
 
 -- 트레이너: 로그인한 트레이너 계정은 모든 회원의 체크인을 읽고 쓴다
