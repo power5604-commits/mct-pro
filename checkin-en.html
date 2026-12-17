@@ -3061,6 +3061,8 @@
     setText('m-label-weight', labelWeight());
     setText('m-label-steps', labelSteps());
     setText('m-label-kcal', labelKcal());
+    var kcalNote = el('m-kcal-note');
+    if (kcalNote) kcalNote.textContent = isTodaySel() ? 'Type just the number. Leave it blank to skip today\u2019s calories.' : 'Type just the number. Leave it blank to skip that day\u2019s calories.';
     setText('m-tab-checkin', labelTab());
 
     if (wIn && document.activeElement !== wIn) {

@@ -3022,6 +3022,8 @@
     setText('m-label-weight', labelWeight());
     setText('m-label-steps', labelSteps());
     setText('m-label-kcal', labelKcal());
+    var kcalNote = el('m-kcal-note');
+    if (kcalNote) kcalNote.textContent = isTodaySel() ? '숫자만 입력하면 돼요. 비워 두면 오늘 칼로리는 기록하지 않아요.' : '숫자만 입력하면 돼요. 비워 두면 이 날짜 칼로리는 기록하지 않아요.';
     setText('m-tab-checkin', labelTab());
 
     if (wIn && document.activeElement !== wIn) {
