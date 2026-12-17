@@ -6,7 +6,8 @@
 <style>
   body { margin: 0; padding: 12px; background: #6f6f6f; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; font: 12px/1.4 -apple-system, sans-serif; }
   .cap { color: #fff; margin-bottom: 5px; font-weight: 700; }
-  iframe { display: block; border: 0; background: #fff; box-shadow: 0 0 0 2px #000; }
+  iframe { display: block; border: 0; background: #fff; box-shadow: 0 0 0 2px #000; scrollbar-width: none; }
+  iframe::-webkit-scrollbar { display: none; }
 </style>
 </head>
 <body>
@@ -22,11 +23,11 @@
     <iframe id="ot" width="390" height="844"></iframe></div>
 <script>
   var SRC = {
-    ml: 'pt.html?theme=light&v=f',
-    md: 'pt.html?theme=dark&v=f',
-    dl: 'pt.html?theme=light&v=f',
-    dd: 'pt.html?theme=dark&v=f',
-    ot: 'checkin.html?ot=1&v=f'
+    ml: 'pt.html?theme=light&v=g',
+    md: 'pt.html?theme=dark&v=g',
+    dl: 'pt.html?theme=light&v=g',
+    dd: 'pt.html?theme=dark&v=g',
+    ot: 'checkin.html?ot=1&v=g'
   };
   setTimeout(function () {
     Object.keys(SRC).forEach(function (id) { document.getElementById(id).src = SRC[id]; });
