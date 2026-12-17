@@ -9,6 +9,17 @@
 <title>MCT PRO · 10s Check-in</title>
 <style>
   :root {
+    /* MCT character colors (light theme) */
+    --mct-bg: #ffffff;
+    --mct-accent: #16a34a;
+    --mct-accent-soft: #dcfce7;
+    --mct-hair: #141418;
+    --mct-hair-hi: #3f3f46;
+    --mct-skin: #fae1d3;
+    --mct-skin-shade: #efc7b4;
+    --mct-cheek: #f59e9e;
+    --mct-suit: #1e293b;
+    --mct-dumbbell: #334155;
     --bg: #f6f7f5;
     --surface: #ffffff;
     --surface-2: #eef1ec;
@@ -27,6 +38,17 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
+      /* MCT character colors (dark theme) */
+      --mct-bg: #101310;
+      --mct-accent: #22c55e;
+      --mct-accent-soft: #1d3a26;
+      --mct-hair: #0f120f;
+      --mct-hair-hi: #57675a;
+      --mct-skin: #f6dccb;
+      --mct-skin-shade: #e3bda7;
+      --mct-cheek: #f2879a;
+      --mct-suit: #2f3b48;
+      --mct-dumbbell: #cbd5e1;
       --bg: #101310;
       --surface: #181c18;
       --surface-2: #222822;
@@ -42,6 +64,18 @@
       --danger: #f87171;
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
     }
+  }
+  .light, [data-theme="light"] {
+    --mct-bg: #ffffff;
+    --mct-accent: #16a34a;
+    --mct-accent-soft: #dcfce7;
+    --mct-hair: #141418;
+    --mct-hair-hi: #3f3f46;
+    --mct-skin: #fae1d3;
+    --mct-skin-shade: #efc7b4;
+    --mct-cheek: #f59e9e;
+    --mct-suit: #1e293b;
+    --mct-dumbbell: #334155;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
@@ -247,7 +281,31 @@
   }
   .workout-item:last-child { border-bottom: 0; }
   .workout-item span { flex: 1; word-break: break-word; }
-  .workout-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
+  .workout-empty { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); padding: 6px 0; }
+  .workout-empty-char { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; }
+  .workout-empty-char svg { width: 100%; height: 100%; display: block; }
+  .workout-empty-text { flex: 1 1 auto; min-width: 0; }
+  /* MCT character · inline SVG icons */
+  .mct-char { flex: 0 0 auto; display: block; border-radius: 50%; overflow: hidden; }
+  .mct-char svg { width: 100%; height: 100%; display: block; }
+  .mct-avatar-44 { width: 44px; height: 44px; }
+  .mct-avatar-68 { width: 68px; height: 68px; }
+  .mct-greet {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 10px 12px 10px 10px; margin: 0 0 12px; box-shadow: var(--shadow);
+  }
+  .mct-greet-text { font-size: 12.5px; color: var(--muted); line-height: 1.4; min-width: 0; }
+  .mct-greet-text b { color: var(--ink); font-weight: 800; }
+  .mct-saved {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 18px;
+    padding: 12px 14px; margin: 12px 0;
+  }
+  .mct-saved-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .mct-saved-text b { font-size: 14px; font-weight: 800; color: var(--accent-ink); }
+  .mct-saved-text span { font-size: 12px; color: var(--ink); opacity: 0.85; line-height: 1.4; }
+
   .week-head { display: flex; justify-content: flex-end; margin-bottom: 6px; }
   .week-head .badge { font-size: 11px; }
   .week-plan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; align-items: stretch; }
@@ -523,6 +581,40 @@
   </div>
 
   <section id="v-member">
+    <div class="mct-greet" id="m-coach-greet">
+      <span class="mct-char mct-avatar-44">
+        <svg id="mct-char-wave" viewBox="0 0 120 120" role="img" aria-label="MCT trainer character waving hello" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="60" r="56" fill="var(--mct-bg, #ffffff)" stroke="var(--mct-accent, #16a34a)" stroke-width="3"/>
+  <circle cx="60" cy="62" r="46" fill="var(--mct-accent-soft, #dcfce7)"/>
+  <path d="M98 54 Q103 60 100 66" fill="none" stroke="var(--mct-accent, #16a34a)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M103 51 Q108 59 105 68" fill="none" stroke="var(--mct-accent, #16a34a)" stroke-width="1.9" stroke-linecap="round" opacity="0.75"/>
+  <g stroke="var(--mct-hair, #141418)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 106 C33 88, 42 79, 60 79 C78 79, 87 88, 88 106 Z" fill="var(--mct-suit, #1e293b)" stroke-width="2.4"/>
+    <path d="M51 79 L60 95 L69 79" fill="none" stroke="var(--mct-accent, #16a34a)" stroke-width="3"/>
+    <line x1="60" y1="95" x2="60" y2="106" stroke="var(--mct-accent, #16a34a)" stroke-width="2.2"/>
+    <path d="M80 87 L91 71" fill="none" stroke="var(--mct-suit, #1e293b)" stroke-width="9.5"/>
+    <circle cx="92" cy="65" r="5.8" fill="var(--mct-skin, #fae1d3)" stroke-width="2"/>
+    <rect x="53" y="71" width="14" height="12" rx="5" fill="var(--mct-skin-shade, #efc7b4)" stroke="none"/>
+    <circle cx="34" cy="54" r="6" fill="var(--mct-skin, #fae1d3)" stroke-width="2.2"/>
+    <circle cx="86" cy="54" r="6" fill="var(--mct-skin, #fae1d3)" stroke-width="2.2"/>
+    <path d="M36 45 C36 28, 84 28, 84 45 L84 56 C84 71, 71 77, 60 77 C49 77, 36 71, 36 56 Z" fill="var(--mct-skin, #fae1d3)" stroke-width="2.4"/>
+    <path d="M34 48 C32 28, 47 16, 63 17 C77 18, 88 28, 86 48 C83 41, 79 34, 72 32 C74 39, 71 45, 65 48 C68 41, 66 34, 60 30 C52 29, 43 32, 34 48 Z" fill="var(--mct-hair, #141418)" stroke-width="2.2"/>
+    <path d="M39 34 C44 24, 56 20, 68 22" fill="none" stroke="var(--mct-hair-hi, #3f3f46)" stroke-width="2.2"/>
+    <path d="M62 29 C70 30, 74 36, 72 43" fill="none" stroke="var(--mct-hair-hi, #3f3f46)" stroke-width="1.6"/>
+    <path d="M44 46 L54 46" fill="none" stroke-width="2.5"/>
+    <path d="M66 46 L76 46" fill="none" stroke-width="2.5"/>
+    <ellipse cx="49" cy="54" rx="2.9" ry="2.7" fill="var(--mct-hair, #141418)" stroke="none"/>
+    <circle cx="50" cy="53" r="0.9" fill="#ffffff" stroke="none"/>
+    <path d="M67 54 Q71 50 75 54" fill="none" stroke-width="2.6"/>
+    <ellipse cx="43" cy="60" rx="4.2" ry="2.3" fill="var(--mct-cheek, #f59e9e)" opacity="0.62" stroke="none"/>
+    <ellipse cx="77" cy="60" rx="4.2" ry="2.3" fill="var(--mct-cheek, #f59e9e)" opacity="0.62" stroke="none"/>
+    <path d="M60 56 L59 60" fill="none" stroke-width="1.6"/>
+    <path d="M53 65 Q60 71 67 65" fill="none" stroke-width="2.3"/>
+  </g>
+</svg>
+      </span>
+      <span class="mct-greet-text"><b>Hi there!</b> Ten seconds is all today’s check-in takes.</span>
+    </div>
     <div class="cloud-status warn" id="m-demo-note" style="text-align:left">Demo mode · open the check-in link your trainer sent to connect your PT sessions and renewal intent. Without a link you can still try today’s check-in here.</div>
 
     <div class="card" id="card-pt">
@@ -603,6 +695,45 @@
     <button class="primary-btn" id="m-save" type="button">Complete Today's Check-in</button>
     <div class="cloud-status" id="m-cloud-status" style="text-align:left"></div>
 
+    <div class="mct-saved" id="m-saved-banner" role="status" aria-live="polite" hidden>
+      <span class="mct-char mct-avatar-68">
+        <svg id="mct-char-done" viewBox="0 0 120 120" role="img" aria-label="MCT trainer character cheering a finished check-in" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="60" r="56" fill="var(--mct-bg, #ffffff)" stroke="var(--mct-accent, #16a34a)" stroke-width="3"/>
+  <circle cx="60" cy="62" r="46" fill="var(--mct-accent-soft, #dcfce7)"/>
+  <circle cx="91" cy="29" r="9" fill="var(--mct-accent, #16a34a)"/>
+  <path d="M87 29 L90 32 L95.5 26" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26 31 L27.8 27 L29.6 31 L33.6 32.8 L29.6 34.6 L27.8 38.6 L26 34.6 L22 32.8 Z" fill="var(--mct-accent, #16a34a)"/>
+  <g stroke="var(--mct-hair, #141418)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 88 L26 72" fill="none" stroke="var(--mct-suit, #1e293b)" stroke-width="9.5"/>
+    <circle cx="25" cy="66" r="5.8" fill="var(--mct-skin, #fae1d3)" stroke-width="2"/>
+    <path d="M82 88 L94 72" fill="none" stroke="var(--mct-suit, #1e293b)" stroke-width="9.5"/>
+    <circle cx="95" cy="66" r="5.8" fill="var(--mct-skin, #fae1d3)" stroke-width="2"/>
+    <path d="M32 106 C33 88, 42 79, 60 79 C78 79, 87 88, 88 106 Z" fill="var(--mct-suit, #1e293b)" stroke-width="2.4"/>
+    <path d="M51 79 L60 95 L69 79" fill="none" stroke="var(--mct-accent, #16a34a)" stroke-width="3"/>
+    <line x1="60" y1="95" x2="60" y2="106" stroke="var(--mct-accent, #16a34a)" stroke-width="2.2"/>
+    <rect x="53" y="71" width="14" height="12" rx="5" fill="var(--mct-skin-shade, #efc7b4)" stroke="none"/>
+    <circle cx="34" cy="54" r="6" fill="var(--mct-skin, #fae1d3)" stroke-width="2.2"/>
+    <circle cx="86" cy="54" r="6" fill="var(--mct-skin, #fae1d3)" stroke-width="2.2"/>
+    <path d="M36 45 C36 28, 84 28, 84 45 L84 56 C84 71, 71 77, 60 77 C49 77, 36 71, 36 56 Z" fill="var(--mct-skin, #fae1d3)" stroke-width="2.4"/>
+    <path d="M34 48 C32 28, 47 16, 63 17 C77 18, 88 28, 86 48 C83 41, 79 34, 72 32 C74 39, 71 45, 65 48 C68 41, 66 34, 60 30 C52 29, 43 32, 34 48 Z" fill="var(--mct-hair, #141418)" stroke-width="2.2"/>
+    <path d="M39 34 C44 24, 56 20, 68 22" fill="none" stroke="var(--mct-hair-hi, #3f3f46)" stroke-width="2.2"/>
+    <path d="M62 29 C70 30, 74 36, 72 43" fill="none" stroke="var(--mct-hair-hi, #3f3f46)" stroke-width="1.6"/>
+    <path d="M44 45 Q49 43 54 45" fill="none" stroke-width="2.5"/>
+    <path d="M66 45 Q71 43 76 45" fill="none" stroke-width="2.5"/>
+    <path d="M45 55 Q49 50 53 55" fill="none" stroke-width="2.8"/>
+    <path d="M67 55 Q71 50 75 55" fill="none" stroke-width="2.8"/>
+    <ellipse cx="42" cy="60" rx="4.4" ry="2.4" fill="var(--mct-cheek, #f59e9e)" opacity="0.7" stroke="none"/>
+    <ellipse cx="78" cy="60" rx="4.4" ry="2.4" fill="var(--mct-cheek, #f59e9e)" opacity="0.7" stroke="none"/>
+    <path d="M52 63 Q60 73 68 63 Z" fill="#e11d48" stroke-width="2"/>
+  </g>
+</svg>
+      </span>
+      <span class="mct-saved-text">
+        <b id="m-saved-title"></b>
+        <span id="m-saved-text"></span>
+      </span>
+    </div>
+
     <div class="card" style="margin-top:12px">
       <div class="card-label"><span>This Week's Stamps &amp; 7-Day Weight · Steps</span><span class="badge" id="m-streak">0/7 days</span></div>
       <div class="stamps" id="m-stamps"></div>
@@ -657,6 +788,9 @@
 <script>
 (function () {
   'use strict';
+
+  // Workout log empty-state icon: waving character (decorative, the text stays as is)
+  var MCT_CHAR_WAVE = '<svg viewBox="0 0 120 120" role="img" aria-label="MCT trainer character waving hello" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="60" r="56" fill="var(--mct-bg, #ffffff)" stroke="var(--mct-accent, #16a34a)" stroke-width="3"/><circle cx="60" cy="62" r="46" fill="var(--mct-accent-soft, #dcfce7)"/><path d="M98 54 Q103 60 100 66" fill="none" stroke="var(--mct-accent, #16a34a)" stroke-width="2.2" stroke-linecap="round"/><path d="M103 51 Q108 59 105 68" fill="none" stroke="var(--mct-accent, #16a34a)" stroke-width="1.9" stroke-linecap="round" opacity="0.75"/><g stroke="var(--mct-hair, #141418)" stroke-linecap="round" stroke-linejoin="round"><path d="M32 106 C33 88, 42 79, 60 79 C78 79, 87 88, 88 106 Z" fill="var(--mct-suit, #1e293b)" stroke-width="2.4"/><path d="M51 79 L60 95 L69 79" fill="none" stroke="var(--mct-accent, #16a34a)" stroke-width="3"/><line x1="60" y1="95" x2="60" y2="106" stroke="var(--mct-accent, #16a34a)" stroke-width="2.2"/><path d="M80 87 L91 71" fill="none" stroke="var(--mct-suit, #1e293b)" stroke-width="9.5"/><circle cx="92" cy="65" r="5.8" fill="var(--mct-skin, #fae1d3)" stroke-width="2"/><rect x="53" y="71" width="14" height="12" rx="5" fill="var(--mct-skin-shade, #efc7b4)" stroke="none"/><circle cx="34" cy="54" r="6" fill="var(--mct-skin, #fae1d3)" stroke-width="2.2"/><circle cx="86" cy="54" r="6" fill="var(--mct-skin, #fae1d3)" stroke-width="2.2"/><path d="M36 45 C36 28, 84 28, 84 45 L84 56 C84 71, 71 77, 60 77 C49 77, 36 71, 36 56 Z" fill="var(--mct-skin, #fae1d3)" stroke-width="2.4"/><path d="M34 48 C32 28, 47 16, 63 17 C77 18, 88 28, 86 48 C83 41, 79 34, 72 32 C74 39, 71 45, 65 48 C68 41, 66 34, 60 30 C52 29, 43 32, 34 48 Z" fill="var(--mct-hair, #141418)" stroke-width="2.2"/><path d="M39 34 C44 24, 56 20, 68 22" fill="none" stroke="var(--mct-hair-hi, #3f3f46)" stroke-width="2.2"/><path d="M62 29 C70 30, 74 36, 72 43" fill="none" stroke="var(--mct-hair-hi, #3f3f46)" stroke-width="1.6"/><path d="M44 46 L54 46" fill="none" stroke-width="2.5"/><path d="M66 46 L76 46" fill="none" stroke-width="2.5"/><ellipse cx="49" cy="54" rx="2.9" ry="2.7" fill="var(--mct-hair, #141418)" stroke="none"/><circle cx="50" cy="53" r="0.9" fill="#ffffff" stroke="none"/><path d="M67 54 Q71 50 75 54" fill="none" stroke-width="2.6"/><ellipse cx="43" cy="60" rx="4.2" ry="2.3" fill="var(--mct-cheek, #f59e9e)" opacity="0.62" stroke="none"/><ellipse cx="77" cy="60" rx="4.2" ry="2.3" fill="var(--mct-cheek, #f59e9e)" opacity="0.62" stroke="none"/><path d="M60 56 L59 60" fill="none" stroke-width="1.6"/><path d="M53 65 Q60 71 67 65" fill="none" stroke-width="2.3"/></g></svg>';
 
   // =========================================================================
   // MCT PRO · Member only (checkin-en.html)
@@ -2181,7 +2315,14 @@
       var e = document.createElement('div');
       e.className = 'workout-empty';
       e.setAttribute('data-slot', String(slot));
-      e.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + ' log is empty. Add a line below.';
+      var woIco = document.createElement('span');
+      woIco.className = 'workout-empty-char';
+      woIco.innerHTML = MCT_CHAR_WAVE;
+      e.appendChild(woIco);
+      var woTxt = document.createElement('span');
+      woTxt.className = 'workout-empty-text';
+      woTxt.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + ' log is empty. Add a line below.';
+      e.appendChild(woTxt);
       box.appendChild(e);
       woUpdatePrev();
       return;
@@ -2632,7 +2773,24 @@
   WO_REFRESH = function () { woRenderList(); };
   WO_PERSIST = function () { saveState(); woCloudPush(); };
 
+  // Saved check-in banner: done character with a one-line message (new / edited)
+  function showSavedBanner(existed) {
+    var box = el('m-saved-banner');
+    if (!box) return false;
+    setText('m-saved-title', existed ? 'Check-in updated!' : 'Check-in complete!');
+    setText('m-saved-text', existed ? 'Your new numbers are saved. Editing takes ten seconds too.'
+      : (cloudLinked() ? 'Sent to your trainer. Ten seconds is all it takes tomorrow too.' : 'Saved on this device. Ten seconds is all it takes tomorrow too.'));
+    box.hidden = false;
+    return true;
+  }
+
+  function hideSavedBanner() {
+    var box = el('m-saved-banner');
+    if (box) box.hidden = true;
+  }
+
   function renderMember() {
+    hideSavedBanner();
     var m = curMember();
     if (!m) return;
 
@@ -2888,6 +3046,7 @@
     renderMember();
     var t = el('m-save');
     if (t) t.textContent = existed ? 'Update Today\'s Check-in' : 'Complete Today\'s Check-in';
+    showSavedBanner(existed);
     showToast(existed ? 'Today\'s check-in updated (no duplicate saved)'
       : (cloudLinked() ? 'Saved! Reflected on the trainer screen right away.' : 'Saved on this device.'));
     setMemberCloudStatus(cloudLinked() ? 'Sending to cloud…' : '');
@@ -3600,6 +3759,7 @@
     getDraft: function () { return draft; },
     isLinked: function () { return !!appState.linked; },
     saveCheckin: saveCheckin,
+    savedBannerVisible: function () { var b = el('m-saved-banner'); return !!b && b.hidden === false; },
     refreshProfile: refreshProfile,
     unlockPin: unlockPin,
     pinLocked: pinLockedNow,
