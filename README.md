@@ -7,8 +7,8 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 기본 주소(`/`)로 접속했을 때 열리는 트레이너 페이지 (`trainer.html`과 동일) |
-| `trainer.html` | 국문 트레이너 페이지 — 회원 관리, 운동/식단 코칭, 체중·걸음수·섭취 칼로리 7일 추이 그래프, 칼로리 계산기(미핀-세인트 지오), 체형평가, 클라우드 동기화 설정 |
-| `checkin.html` | 국문 회원 체크인 페이지 — 체중·걸음수·섭취 칼로리·컨디션·메모 입력 |
+| `trainer.html` | 국문 트레이너 페이지 — 4탭(PT·매크로 / 운동일지 / 체형평가 6컷 / 칼로리 계산기). 회원 관리, 운동일지(2·2분할×2·3분할, 요일별 루틴, 34종 프리셋, 세트별 무게·횟수·RPE·볼륨·직전 기록), 체중·걸음수·섭취 칼로리·운동량 7일 추이 그래프(칼로리 계산기 탭), 클라우드 동기화 설정 |
+| `checkin.html` | 국문 회원 페이지 — 2탭(오늘 체크인 / 운동일지). 체중·걸음수·섭취 칼로리·컨디션·메모 입력과 회원 운동일지 기록 |
 | `trainer-en.html` | 영문 트레이너 페이지 (English trainer page) |
 | `checkin-en.html` | 영문 회원 체크인 페이지 (English check-in page) |
 | `supabase-schema.sql` | Supabase SQL Editor에서 1회 실행하는 체크인 동기화 스키마 (테이블·RLS 정책·트리거) |
@@ -47,8 +47,8 @@ MCT PRO is a static HTML web app for personal-training member management and sel
 | File | Description |
 | --- | --- |
 | `index.html` | Trainer page served at the site root (same as `trainer.html`) |
-| `trainer.html` / `trainer-en.html` | Trainer pages (Korean / English) with a Mifflin-St Jeor calorie calculator tab |
-| `checkin.html` / `checkin-en.html` | Member check-in pages (Korean / English) |
+| `trainer.html` / `trainer-en.html` | Trainer pages (Korean / English): 4 tabs — PT/macros, workout log (2 / 2×2 / 3 split, weekly plan, presets, per-set weight·reps·RPE·volume, last-record comparison), posture 6-cut, calorie calculator with 7-day trend charts |
+| `checkin.html` / `checkin-en.html` | Member pages (Korean / English): 2 tabs — check-in and workout log |
 | `supabase-schema.sql` | One-time Supabase SQL schema (tables, RLS policies, triggers) |
 
 Deploy on Netlify with no build command and publish directory `/`. The trainer Supabase (`https://mygdlijzebbyjbkthrcc.supabase.co`) is embedded as `DEFAULT_SB` in all four pages, so sync works with no setup; a saved config or a `?sb=` link value takes priority, and clearing the setting keeps local mode. The embedded value is a public publishable(anon) key — never commit a `service_role` key, member tokens, or personal data.

@@ -230,6 +230,53 @@
   .workout-item:last-child { border-bottom: 0; }
   .workout-item span { flex: 1; word-break: break-word; }
   .workout-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
+  .week-plan { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+  .week-day {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 10px; padding: 6px 1px; font-family: inherit; font-size: 11px;
+    font-weight: 700; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; gap: 2px; min-width: 0;
+  }
+  .week-day .wd-day { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .week-day .wd-cat { font-size: 9.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .week-day.rest { opacity: 0.55; }
+  .week-day.today { border-color: var(--accent); }
+  .week-day.today .wd-day { color: var(--accent-ink); }
+  .week-day:active { transform: scale(0.97); }
+  .cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .cat-tabs .chip { flex: 1 0 auto; padding: 8px 10px; font-size: 12px; }
+  .preset-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .preset-chip { font-size: 11.5px; padding: 6px 9px; border-radius: 999px; }
+  .preset-chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .workout-prev {
+    margin-top: 7px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line);
+    background: var(--surface-2); font-size: 11.5px; font-weight: 700; color: var(--muted);
+    line-height: 1.45; word-break: break-word;
+  }
+  .workout-prev.has-prev { border-style: solid; border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+  .workout-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 7px; }
+  .workout-fields .input-box { padding: 9px 8px; font-size: 12.5px; text-align: center; }
+  .workout-card { display: block; padding: 10px 0 12px; }
+  .workout-head { display: flex; align-items: center; gap: 6px; }
+  .workout-card .workout-title { flex: 1; font-size: 13px; font-weight: 800; word-break: break-word; }
+  .workout-card .workout-delta { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; color: var(--accent-ink); white-space: nowrap; }
+  .workout-sets { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .workout-set { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .workout-card .workout-set span { flex: 0 0 auto; word-break: normal; }
+  .workout-set .set-no { min-width: 44px; font-weight: 800; color: var(--ink); }
+  .workout-set .set-input {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 9px; padding: 6px 4px; font-family: inherit; font-size: 12.5px;
+    font-weight: 800; text-align: center; outline: none; width: 52px;
+  }
+  .workout-set .set-input:focus { border-color: var(--accent); }
+  .workout-set .set-rpe { width: 62px; }
+  .set-actions { display: flex; gap: 6px; margin-top: 7px; }
+  .set-actions .sec-btn { padding: 7px 10px; font-size: 11.5px; }
+  .workout-memo-input { margin-top: 7px; padding: 9px 10px; font-size: 12.5px; }
+  .tabs.tabs-four { grid-template-columns: repeat(4, 1fr); }
+  .tabs.tabs-four button { padding: 10px 2px; font-size: 11.5px; }
+  .tabs.tabs-two { grid-template-columns: repeat(2, 1fr); }
   .icon-btn {
     border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
     width: 30px; height: 30px; border-radius: 9px; font-size: 13px; font-weight: 800;
@@ -348,8 +395,9 @@
     </div>
   </header>
 
-  <nav class="tabs" id="main-tabs" role="tablist">
-    <button id="tab-trainer" class="active" type="button" role="tab">PT·매크로·일지</button>
+  <nav class="tabs tabs-four" id="main-tabs" role="tablist">
+    <button id="tab-trainer" class="active" type="button" role="tab">PT·매크로</button>
+    <button id="tab-workout" type="button" role="tab">운동일지</button>
     <button id="tab-posture" type="button" role="tab">체형평가 6컷</button>
     <button id="tab-calc" type="button" role="tab">칼로리 계산기</button>
   </nav>
@@ -401,28 +449,6 @@
       <button class="sec-btn" id="t-renewal-copy" type="button" style="margin-top:8px">문구 복사</button>
     </div>
 
-    <div class="card" id="t-trends-card">
-      <div class="card-label"><span>체중 · 걸음 수 · 칼로리 · 운동량 추이</span><span class="badge muted">최근 7일</span></div>
-      <div class="trend-block" id="t-weight-block">
-        <div class="trend-head"><span>체중 추이</span><span class="trend-stats" id="t-weight-stats">평균 — · 변화 —</span></div>
-        <svg class="chart" id="t-weight-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 체중 추이 그래프"></svg>
-      </div>
-      <div class="trend-block" id="t-steps-block">
-        <div class="trend-head"><span>걸음 수 (NEAT)</span><span class="trend-stats" id="t-steps-stats">일평균 —</span></div>
-        <svg class="chart" id="t-steps-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 걸음 수 막대 그래프"></svg>
-      </div>
-      <div class="trend-block" id="t-kcal-block">
-        <div class="trend-head"><span>섭취 칼로리 추이</span><span class="trend-stats" id="t-kcal-stats">일평균 —</span></div>
-        <svg class="chart" id="t-kcal-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 섭취 칼로리 막대 그래프"></svg>
-        <div class="trend-note" id="t-kcal-note">회원이 체크인에 적은 섭취 칼로리와 목표 열량(점선)을 함께 보여줘요.</div>
-      </div>
-      <div class="trend-block" id="t-volume-block">
-        <div class="trend-head"><span>운동량 (볼륨 · kg)</span><span class="trend-stats" id="t-volume-stats">오늘 —</span></div>
-        <svg class="chart" id="t-volume-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 운동 볼륨 추이 그래프"></svg>
-        <div class="trend-note" id="t-volume-note">운동일지에서 무게(kg) × 횟수 × 세트를 자동 합산해요.</div>
-      </div>
-    </div>
-
     <div class="card">
       <div class="card-label"><span>목표 열량 · 탄단지</span><span class="row tight" style="gap:6px;align-items:center"><span class="badge" id="t-goal-badge" hidden></span><span class="hint" id="t-macro-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></span></div>
       <div class="macro-grid">
@@ -435,21 +461,6 @@
     </div>
 
     <div class="card">
-      <div class="card-label">
-        <span>운동일지 (2분할 / 3분할)</span>
-        <div class="row tight">
-          <button class="sec-btn" id="t-split-2" type="button">2분할</button>
-          <button class="sec-btn" id="t-split-3" type="button">3분할</button>
-        </div>
-      </div>
-      <div id="t-workout-list"></div>
-      <div class="row" style="margin-top:10px">
-        <input class="input-box" id="t-workout-input" type="text" placeholder="예: 힙 쓰러스트 60kg 12x4" maxlength="80">
-        <button class="sec-btn" id="t-workout-add" type="button">추가</button>
-      </div>
-    </div>
-
-    <div class="card">
       <div class="card-label"><span>카톡 피드백 리포트</span><button class="sec-btn" id="t-report-copy" type="button">복사</button></div>
       <div class="report-box" id="t-report"></div>
       <div class="delta-note" style="text-align:left">박스를 길게 눌러도 복사할 수 있어요.</div>
@@ -457,6 +468,39 @@
   </section>
 
   <!-- ================= 체형평가 6컷 ================= -->
+  <!-- ================= 운동일지 ================= -->
+  <section id="panel-workout" hidden>
+    <div class="card">
+      <div class="card-label">
+        <span>운동일지 (2분할 / 2분할×2 / 3분할)</span>
+        <div class="row tight">
+          <button class="sec-btn" id="t-split-2" type="button">2분할</button>
+          <button class="sec-btn" id="t-split-2x2" type="button">2분할×2</button>
+          <button class="sec-btn" id="t-split-3" type="button">3분할</button>
+        </div>
+      </div>
+      <div class="week-plan" id="t-week-plan" role="group" aria-label="요일별 루틴"></div>
+      <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="부위 선택"></div>
+      <div class="preset-chips" id="t-preset-chips" role="group" aria-label="종목 프리셋"></div>
+      <div id="t-workout-list"></div>
+      <div class="row" style="margin-top:10px">
+        <input class="input-box" id="t-workout-input" type="text" placeholder="예: 힙 쓰러스트 60kg 12x4" maxlength="80">
+        <button class="sec-btn" id="t-workout-add" type="button">+ 추가</button>
+      </div>
+      <div class="workout-prev" id="t-workout-prev" hidden></div>
+      <div class="workout-fields">
+        <input class="input-box sm" id="t-workout-weight" type="number" inputmode="decimal" step="any" min="0" placeholder="무게(kg)" aria-label="무게(kg)">
+        <input class="input-box sm" id="t-workout-reps" type="number" inputmode="numeric" min="0" placeholder="반복수" aria-label="반복수">
+        <input class="input-box sm" id="t-workout-sets" type="number" inputmode="numeric" min="1" placeholder="세트 수" aria-label="세트 수">
+      </div>
+      <div class="row" style="margin-top:7px">
+        <select class="input-box sm" id="t-workout-rpe" aria-label="RPE" style="flex:0 0 96px"><option value="">RPE</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option><option value="5.5">5.5</option><option value="6">6</option><option value="6.5">6.5</option><option value="7">7</option><option value="7.5">7.5</option><option value="8">8</option><option value="8.5">8.5</option><option value="9">9</option><option value="9.5">9.5</option><option value="10">10</option></select>
+        <input class="input-box" id="t-workout-memo" type="text" placeholder="메모 (예: 자세, 컨디션)" maxlength="80" aria-label="메모 (예: 자세, 컨디션)">
+      </div>
+      <div class="delta-note" style="text-align:left">종목 칩을 누르면 입력칸에 채워져요. 무게·횟수·세트·RPE를 넣고 추가하면 카드에서 세트별로 수정할 수 있어요.</div>
+    </div>
+  </section>
+
   <section id="v-posture" hidden>
     <div class="card">
       <div class="card-label"><span>정적 · OHSA 6컷</span><span class="badge muted" id="p-storage">IndexedDB</span></div>
@@ -480,6 +524,28 @@
   </section>
   <!-- ================= 칼로리 계산기 (Mifflin-St Jeor) ================= -->
   <section id="panel-calc" hidden>
+    <div class="card" id="t-trends-card">
+      <div class="card-label"><span>체중 · 걸음 수 · 칼로리 · 운동량 추이</span><span class="badge muted">최근 7일</span></div>
+      <div class="trend-block" id="t-weight-block">
+        <div class="trend-head"><span>체중 추이</span><span class="trend-stats" id="t-weight-stats">평균 — · 변화 —</span></div>
+        <svg class="chart" id="t-weight-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 체중 추이 그래프"></svg>
+      </div>
+      <div class="trend-block" id="t-steps-block">
+        <div class="trend-head"><span>걸음 수 (NEAT)</span><span class="trend-stats" id="t-steps-stats">일평균 —</span></div>
+        <svg class="chart" id="t-steps-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 걸음 수 막대 그래프"></svg>
+      </div>
+      <div class="trend-block" id="t-kcal-block">
+        <div class="trend-head"><span>섭취 칼로리 추이</span><span class="trend-stats" id="t-kcal-stats">일평균 —</span></div>
+        <svg class="chart" id="t-kcal-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 7일 섭취 칼로리 막대 그래프"></svg>
+        <div class="trend-note" id="t-kcal-note">회원이 체크인에 적은 섭취 칼로리와 목표 열량(점선)을 함께 보여줘요.</div>
+      </div>
+      <div class="trend-block" id="t-volume-block">
+        <div class="trend-head"><span>운동량 (볼륨 · kg)</span><span class="trend-stats" id="t-volume-stats">오늘 —</span></div>
+        <svg class="chart" id="t-volume-chart" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="최근 운동 볼륨 추이 그래프"></svg>
+        <div class="trend-note" id="t-volume-note">운동일지에서 무게(kg) × 횟수 × 세트를 자동 합산해요.</div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-label"><span>대상 회원</span><span class="hint" id="calc-member-name" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
       <div class="sub-title"><span>목적</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">목표 열량 방향</span></div>
@@ -906,9 +972,10 @@
       pro: 130,
       fat: 55,
       splitMode: '3',
+      weekPlan: woNormalizeWeekPlan(null),
       coachNote: '',
       logs: [],
-      workouts: { two: [], three: [] },
+      workouts: { two: [], twox2: [], three: [] },
       posture: emptyPosture(),
       createdAt: Date.now()
     };
@@ -942,7 +1009,8 @@
     m.carb = num(m.carb) || 180;
     m.pro = num(m.pro) || 130;
     m.fat = num(m.fat) || 55;
-    m.splitMode = m.splitMode === '2' ? '2' : '3';
+    m.splitMode = (m.splitMode === '2' || m.splitMode === '2x2') ? m.splitMode : '3';
+    m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
     m.goal = (m.goal === 'cut' || m.goal === 'maintain' || m.goal === 'bulk') ? m.goal : '';
     m.calc = normalizeCalc(m.calc);
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
@@ -950,6 +1018,7 @@
     m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); });
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], three: [] };
     if (!Array.isArray(m.workouts.two)) m.workouts.two = [];
+    if (!Array.isArray(m.workouts.twox2)) m.workouts.twox2 = [];
     if (!Array.isArray(m.workouts.three)) m.workouts.three = [];
     var post = Object.assign(emptyPosture(), m.posture || {});
     m.posture = post;
@@ -986,7 +1055,7 @@
     if (num(parsed.plumbX) !== null) uiState.plumbX = Math.max(0, Math.min(100, Number(parsed.plumbX)));
     if (num(parsed.levelY) !== null) uiState.levelY = Math.max(0, Math.min(100, Number(parsed.levelY)));
     if (parsed.cols === '3' || parsed.cols === '1') uiState.cols = parsed.cols;
-    if (parsed.tab === 'posture' || parsed.tab === 'calc') uiState.tab = parsed.tab;
+    if (parsed.tab === 'posture' || parsed.tab === 'calc' || parsed.tab === 'workout') uiState.tab = parsed.tab;
   }
   function saveUI() {
     try {
@@ -1258,7 +1327,7 @@
     var headers = header ? { 'x-checkin-token': header } : {};
     return cloudFetch(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts' +
       '&order=log_date.desc&limit=500' + filter,
       { headers: headers }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -1289,6 +1358,7 @@
       } else if (row.client_name && m.name === '체크인 회원') {
         m.name = row.client_name;
       }
+      if (row.workouts) woMergeWorkouts(m, row.workouts);
       var date = String(row.log_date).slice(0, 10);
       var cloudTs = tsOf(row.updated_at);
       var exist = logOf(m, date);
@@ -1452,23 +1522,26 @@
   }
 
   function applyModeUI() {
-    var tab = uiState.tab === 'posture' ? 'posture' : (uiState.tab === 'calc' ? 'calc' : 'trainer');
-    var vt = el('v-trainer'), vp = el('v-posture'), vc = el('panel-calc');
+    var tab = uiState.tab === 'posture' ? 'posture' : (uiState.tab === 'calc' ? 'calc' : (uiState.tab === 'workout' ? 'workout' : 'trainer'));
+    var vt = el('v-trainer'), vp = el('v-posture'), vc = el('panel-calc'), vw = el('panel-workout');
     if (vt) vt.hidden = tab !== 'trainer';
     if (vp) vp.hidden = tab !== 'posture';
     if (vc) vc.hidden = tab !== 'calc';
-    var tt = el('tab-trainer'), tp = el('tab-posture'), tc = el('tab-calc');
+    if (vw) vw.hidden = tab !== 'workout';
+    var tt = el('tab-trainer'), tp = el('tab-posture'), tc = el('tab-calc'), tw = el('tab-workout');
     if (tt) tt.classList.toggle('active', tab === 'trainer');
     if (tp) tp.classList.toggle('active', tab === 'posture');
     if (tc) tc.classList.toggle('active', tab === 'calc');
+    if (tw) tw.classList.toggle('active', tab === 'workout');
   }
 
   function switchTab(tab) {
-    uiState.tab = tab === 'posture' ? 'posture' : (tab === 'calc' ? 'calc' : 'trainer');
+    uiState.tab = tab === 'posture' ? 'posture' : (tab === 'calc' ? 'calc' : (tab === 'workout' ? 'workout' : 'trainer'));
     saveUI();
     applyModeUI();
     if (uiState.tab === 'posture') renderPosture();
     if (uiState.tab === 'calc') renderCalcState();
+    if (uiState.tab === 'workout') renderWorkouts();
     renderCloudBadges();
   }
 
@@ -1546,26 +1619,14 @@
   }
 
   // 운동일지 문자열에서 '무게(kg) × 횟수 × 세트'를 자동 파싱 (예: '고블릿 스쿼트 16kg 12x4' → 768)
-  function parseWorkoutVolume(text) {
-    var s = String(text || '');
-    var total = 0;
-    var re = /(\d+(?:\.\d+)?)\s*kg\s*(?:x\s*)?(\d+)\s*(?:reps?|회)?\s*[x×*]\s*(\d+)\s*(?:sets?|세트)?/gi;
-    var m;
-    while ((m = re.exec(s))) total += Number(m[1]) * Number(m[2]) * Number(m[3]);
-    if (!total) {
-      var w = s.match(/(\d+(?:\.\d+)?)\s*kg/i);
-      var rs = s.match(/(\d+)\s*(?:reps?|회)?\s*[x×*]\s*(\d+)/i);
-      if (w && rs) total = Number(w[1]) * Number(rs[1]) * Number(rs[2]);
-    }
-    return Math.round(total);
-  }
+  function parseWorkoutVolume(text) { return woParseVolume(text); }
 
   function workoutVolumeByDate(m) {
     var out = {};
-    ['two', 'three'].forEach(function (k) {
+    ['two', 'twox2', 'three'].forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
         if (!w) return;
-        var v = parseWorkoutVolume(w.text);
+        var v = woSetVolume(w);
         var d = w.date || todayISO();
         out[d] = (out[d] || 0) + v;
       });
@@ -1575,11 +1636,11 @@
 
   function splitVolumeToday(m) {
     var today = todayISO();
-    var out = { two: 0, three: 0 };
-    ['two', 'three'].forEach(function (k) {
+    var out = { two: 0, twox2: 0, three: 0 };
+    ['two', 'twox2', 'three'].forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
         if (!w) return;
-        if ((w.date || today) === today) out[k] += parseWorkoutVolume(w.text);
+        if ((w.date || today) === today) out[k] += woSetVolume(w);
       });
     });
     return out;
@@ -1755,7 +1816,7 @@
     var stats = el('t-volume-stats');
     var note = el('t-volume-note');
     if (stats) stats.textContent = '오늘 ' + fmtInt(data.todayVolume) + 'kg · 최근 5회 평균 ' + fmtInt(data.demoAvg) + 'kg';
-    if (note) note.textContent = '오늘 분할별 2분할 ' + fmtInt(sp.two) + 'kg · 3분할 ' + fmtInt(sp.three) + 'kg · 무게(kg)×횟수×세트 자동 합산';
+    if (note) note.textContent = '오늘 분할별 2분할 ' + fmtInt(sp.two) + 'kg · 2분할×2 ' + fmtInt(sp.twox2) + 'kg · 3분할 ' + fmtInt(sp.three) + 'kg · 세트별 무게(kg)×횟수 자동 합산';
     var n = pts.length;
     var slot = 300 / Math.max(n, 1);
     var barW = Math.min(26, slot * 0.56);
@@ -1799,6 +1860,748 @@
     renderKcalTrend(m);
     renderVolumeTrend(m);
   }
+
+  // ---------------------------------------------------------------------
+  // Workout log module: 2 / 2x2 / 3 split, weekly plan, category presets,
+  // per-set weight/reps/RPE, volume and previous-record comparison.
+  // Containers use the t- id prefix.
+  // ---------------------------------------------------------------------
+  var WO_PREFIX = 't';
+  var WO_REFRESH = null;
+  var WO_PERSIST = null;
+  var WO_VOLUME_HOOK = null;
+  var SPLIT_CATS = {"2": ["상체", "하체"], "2x2": ["하체", "상체", "하체2", "상체2"], "3": ["하체", "밀기", "당기기"]};
+  var SPLIT_LABELS = {"2": "2분할", "2x2": "2분할×2", "3": "3분할"};
+  var SPLIT_KEYS = { '2': 'two', '2x2': 'twox2', '3': 'three' };
+  var WEEK_DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+  var REST_LABEL = "휴식";
+  var DEFAULT_WEEK_PLAN = {"2": ["상체", "", "", "하체", "", "", ""], "2x2": ["하체", "상체", "", "하체2", "상체2", "", ""], "3": ["하체", "", "밀기", "", "당기기", "", ""]};
+  var PRESET_GROUPS = {"lower": ["백익스텐션", "이너타이", "백스쿼트", "로우바스쿼트", "프론트스쿼트", "져처스쿼트", "워킹런지", "데드리프트", "스모데드리프트", "밴드어브덕션", "힙어브덕션", "힙쓰러스트", "레그컬", "스미스머신스쿼트", "카프레이즈"], "upper": ["어시스트풀업", "딥스", "체스트프레스머신", "숄더프레스머신", "시티드로우", "랫풀다운", "벤치프레스", "바벨로우", "스미스머신바벨로우", "덤벨프레스", "원암덤벨로우", "케이블로테이션", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "풀업", "케이블체스트프레스", "원암시티드로우", "덤벨로우"], "push": ["딥스", "체스트프레스머신", "숄더프레스머신", "벤치프레스", "덤벨프레스", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "케이블체스트프레스"], "pull": ["어시스트풀업", "시티드로우", "랫풀다운", "바벨로우", "스미스머신바벨로우", "원암덤벨로우", "케이블로테이션", "풀업", "원암시티드로우", "덤벨로우"]};
+  var CAT_PRESET_KEY = {"하체": "lower", "하체2": "lower", "상체": "upper", "상체2": "upper", "밀기": "push", "당기기": "pull"};
+  var activeWorkoutCat = '';
+  var activeCatMemberId = '';
+
+  // C_WO_SPLIT
+  function woEl(name) { return el(WO_PREFIX + '-' + name); }
+  function woPersist() { if (typeof WO_PERSIST === 'function') WO_PERSIST(); }
+  function woRefresh() { if (typeof WO_REFRESH === 'function') WO_REFRESH(); }
+  function woVolumeChanged(m) { if (typeof WO_VOLUME_HOOK === 'function') WO_VOLUME_HOOK(m); }
+  function splitModeOf(m) {
+    var s = m && m.splitMode;
+    return (s === '2' || s === '2x2') ? s : '3';
+  }
+  function splitCats(mode) { return SPLIT_CATS[mode] || SPLIT_CATS['3']; }
+  function splitKey(mode) { return SPLIT_KEYS[mode] || 'three'; }
+  function splitLabel(mode) { return SPLIT_LABELS[mode] || SPLIT_LABELS['3']; }
+
+  // C_WO_WEEK
+  function defaultWeekPlan(mode) {
+    var src = DEFAULT_WEEK_PLAN[mode] || DEFAULT_WEEK_PLAN['3'];
+    return src.map(function (v) { return v || REST_LABEL; });
+  }
+  function woNormalizeWeekPlan(raw) {
+    var src = raw && typeof raw === 'object' ? raw : {};
+    var out = {};
+    ['2', '2x2', '3'].forEach(function (mode) {
+      var cats = splitCats(mode);
+      var def = defaultWeekPlan(mode);
+      var arr = Array.isArray(src[mode]) ? src[mode] : [];
+      out[mode] = [];
+      for (var i = 0; i < 7; i++) {
+        var has = arr[i] !== null && arr[i] !== undefined;
+        var v = has ? arr[i] : def[i];
+        if (v === '') v = REST_LABEL;
+        out[mode].push(cats.indexOf(v) >= 0 || v === REST_LABEL ? v : def[i]);
+      }
+    });
+    return out;
+  }
+  function weekPlanFor(m) {
+    if (!m.weekPlan || typeof m.weekPlan !== 'object') m.weekPlan = woNormalizeWeekPlan(null);
+    var mode = splitModeOf(m);
+    if (!Array.isArray(m.weekPlan[mode]) || m.weekPlan[mode].length !== 7) m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
+    return m.weekPlan[mode];
+  }
+  function todayWeekIndex() { return (new Date().getDay() + 6) % 7; }
+
+  // C_WO_CAT
+  function catPresets(cat) {
+    var key = CAT_PRESET_KEY[cat];
+    return (key && PRESET_GROUPS[key]) ? PRESET_GROUPS[key] : [];
+  }
+  function ensureActiveCat(m) {
+    var cats = splitCats(splitModeOf(m));
+    if (activeCatMemberId !== m.id || cats.indexOf(activeWorkoutCat) < 0) {
+      activeCatMemberId = m.id;
+      var todayCat = weekPlanFor(m)[todayWeekIndex()];
+      activeWorkoutCat = cats.indexOf(todayCat) >= 0 ? todayCat : cats[0];
+    }
+    return activeWorkoutCat;
+  }
+  function woSetSplitMode(mode) {
+    var m = curMember(); if (!m) return;
+    if (mode !== '2' && mode !== '2x2' && mode !== '3') mode = '3';
+    m.splitMode = mode;
+    activeCatMemberId = '';
+    woPersist();
+    woRefresh();
+  }
+  function woSelectCat(m, cat) {
+    if (splitCats(splitModeOf(m)).indexOf(cat) < 0) return;
+    activeWorkoutCat = cat;
+    activeCatMemberId = m.id;
+    woRefresh();
+  }
+  function woCycleDay(m, idx) {
+    if (idx === null || idx === undefined || idx < 0 || idx > 6) return null;
+    var cats = splitCats(splitModeOf(m));
+    var opts = cats.concat([REST_LABEL]);
+    var wp = weekPlanFor(m);
+    var pos = opts.indexOf(wp[idx]);
+    var next = opts[(pos + 1) % opts.length];
+    wp[idx] = next;
+    if (cats.indexOf(next) >= 0) {
+      activeWorkoutCat = next;
+      activeCatMemberId = m.id;
+    }
+    woPersist();
+    woRefresh();
+    return next;
+  }
+  function woPickPreset(name) {
+    var inp = woEl('workout-input');
+    if (inp) inp.value = name;
+    var wt = woEl('workout-weight');
+    if (wt) { try { wt.focus(); } catch (e) {} }
+    woUpdatePrev();
+    var box = woEl('preset-chips');
+    if (box) {
+      Array.prototype.forEach.call(box.querySelectorAll('.preset-chip'), function (c) {
+        c.classList.toggle('selected', c.getAttribute('data-preset') === name);
+      });
+    }
+  }
+
+  // C_WO_RENDER
+  function woRenderSplitButtons(m) {
+    var mode = splitModeOf(m);
+    ['2', '2x2', '3'].forEach(function (k) {
+      var b = woEl('split-' + k);
+      if (b) b.classList.toggle('selected', mode === k);
+    });
+  }
+  function woRenderWeekPlan(m) {
+    var host = woEl('week-plan');
+    if (!host || !m) return;
+    var wp = weekPlanFor(m);
+    var today = todayWeekIndex();
+    host.innerHTML = '';
+    for (var i = 0; i < 7; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'week-day' + (wp[i] === REST_LABEL ? ' rest' : '') + (i === today ? ' today' : '');
+      b.setAttribute('data-day', String(i));
+      b.setAttribute('data-assign', wp[i]);
+      b.setAttribute('title', WEEK_DAYS[i] + ' · ' + wp[i]);
+      var d = document.createElement('span');
+      d.className = 'wd-day';
+      d.textContent = WEEK_DAYS[i];
+      var c = document.createElement('span');
+      c.className = 'wd-cat';
+      c.textContent = wp[i];
+      b.appendChild(d);
+      b.appendChild(c);
+      host.appendChild(b);
+    }
+  }
+  function woRenderCatTabs(m) {
+    var host = woEl('cat-tabs');
+    if (!host || !m) return;
+    var cats = splitCats(splitModeOf(m));
+    var cur = ensureActiveCat(m);
+    host.innerHTML = '';
+    cats.forEach(function (cat) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip cat-tab' + (cat === cur ? ' selected' : '');
+      b.setAttribute('data-cat', cat);
+      b.textContent = cat;
+      host.appendChild(b);
+    });
+  }
+  function woRenderPresetChips(m) {
+    var host = woEl('preset-chips');
+    if (!host || !m) return;
+    var cur = ensureActiveCat(m);
+    host.innerHTML = '';
+    catPresets(cur).forEach(function (name) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip preset-chip';
+      b.setAttribute('data-preset', name);
+      b.textContent = name;
+      host.appendChild(b);
+    });
+  }
+
+  // C_WO_SETS
+  function woSetsOf(w) {
+    if (!w) return [];
+    if (Array.isArray(w.sets) && w.sets.length) return w.sets;
+    var parsed = woParseSetList(w.text);
+    if (parsed.length) return parsed;
+    return [{ weight: null, reps: null, rpe: null }];
+  }
+  function woEnsureSets(w) {
+    if (!Array.isArray(w.sets) || !w.sets.length) {
+      w.sets = woSetsOf(w).map(function (s) {
+        return { weight: num(s.weight), reps: num(s.reps), rpe: num(s.rpe) };
+      });
+    }
+    return w.sets;
+  }
+  function woSetVolume(w) {
+    if (!w) return 0;
+    if (Array.isArray(w.sets) && w.sets.length) {
+      var t = 0;
+      w.sets.forEach(function (s) {
+        var wt = num(s && s.weight), rp = num(s && s.reps);
+        if (wt !== null && rp !== null) t += wt * rp;
+      });
+      return Math.round(t);
+    }
+    return woParseVolume(w.text);
+  }
+  function woSummaryOf(w) {
+    var sets = woSetsOf(w);
+    var first = sets[0] || {};
+    var weight = num(w && w.weight);
+    if (weight === null) weight = num(first.weight);
+    var reps = num(w && w.reps);
+    if (reps === null) reps = num(first.reps);
+    var rpe = num(w && w.rpe);
+    if (rpe === null) rpe = num(first.rpe);
+    return { date: (w && w.date) || '', weight: weight, reps: reps, sets: sets.length, rpe: rpe, volume: woSetVolume(w) };
+  }
+  function woCardTitle(w) {
+    var name = String(w.exercise || w.text || '');
+    if (w.cat && name.indexOf('[') !== 0) name = '[' + w.cat + '] ' + name;
+    return name + ' · 총 볼륨 ' + fmtInt(woSetVolume(w)) + 'kg';
+  }
+  function woSyncSummary(m, w) {
+    var sets = Array.isArray(w.sets) ? w.sets : [];
+    if (!sets.length) return;
+    var first = sets[0] || {};
+    w.weight = num(first.weight);
+    w.reps = num(first.reps);
+    w.rpe = num(first.rpe);
+    var name = String(w.exercise || '');
+    if (!name) return;
+    var txt = (w.cat ? '[' + w.cat + '] ' : '') + name;
+    var bits = [];
+    if (w.weight !== null) bits.push(w.weight + 'kg');
+    if (w.reps !== null) bits.push(w.reps + '회');
+    if (bits.length) txt += ' ' + bits.join(' · ');
+    txt += ' · ' + sets.length + '세트';
+    w.text = txt;
+  }
+  function woFind(m, id) {
+    var keys = ['two', 'twox2', 'three'];
+    for (var i = 0; i < keys.length; i++) {
+      var arr = (m.workouts && m.workouts[keys[i]]) || [];
+      for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j].id === id) return arr[j];
+    }
+    return null;
+  }
+  function woAddSet(id) {
+    var m = curMember(); if (!m) return false;
+    var w = woFind(m, id); if (!w) return false;
+    var sets = woEnsureSets(w);
+    var last = sets[sets.length - 1] || { weight: null, reps: null, rpe: null };
+    sets.push({ weight: num(last.weight), reps: num(last.reps), rpe: num(last.rpe) });
+    woSyncSummary(m, w);
+    woPersist();
+    woRefresh();
+    return true;
+  }
+  function woRemoveSet(id) {
+    var m = curMember(); if (!m) return false;
+    var w = woFind(m, id); if (!w) return false;
+    var sets = woEnsureSets(w);
+    if (sets.length <= 1) return false;
+    sets.pop();
+    woSyncSummary(m, w);
+    woPersist();
+    woRefresh();
+    return true;
+  }
+  function woEditField(inp) {
+    var m = curMember(); if (!m) return;
+    var w = woFind(m, inp.getAttribute('data-workout-id'));
+    if (!w) return;
+    var idx = num(inp.getAttribute('data-set-index'));
+    if (idx === null) return;
+    var sets = woEnsureSets(w);
+    if (idx < 0 || idx >= sets.length) return;
+    var field = inp.getAttribute('data-field');
+    var v = num(inp.value);
+    if (field === 'weight') sets[idx].weight = v;
+    else if (field === 'reps') sets[idx].reps = v;
+    else if (field === 'rpe') sets[idx].rpe = v;
+    else return;
+    woSyncSummary(m, w);
+    woPersist();
+    try {
+      var title = document.querySelector('[data-workout-title="' + w.id + '"]');
+      if (title) title.textContent = woCardTitle(w);
+      var deltaEl = document.querySelector('[data-workout-delta="' + w.id + '"]');
+      if (deltaEl) deltaEl.textContent = woDeltaText(m, w);
+    } catch (e) {}
+    woVolumeChanged(m);
+  }
+  function woSetMemo(id, val) {
+    var m = curMember(); if (!m) return;
+    var w = woFind(m, id); if (!w) return;
+    var memo = String(val || '').trim();
+    if (memo) w.memo = memo; else delete w.memo;
+    woPersist();
+  }
+  function woReadFields() {
+    return {
+      weight: num((woEl('workout-weight') || {}).value),
+      reps: num((woEl('workout-reps') || {}).value),
+      sets: num((woEl('workout-sets') || {}).value),
+      rpe: num((woEl('workout-rpe') || {}).value),
+      memo: String((woEl('workout-memo') || {}).value || '').trim()
+    };
+  }
+  function woClearFields() {
+    ['workout-input', 'workout-weight', 'workout-reps', 'workout-sets', 'workout-memo'].forEach(function (name) {
+      var n = woEl(name); if (n) n.value = '';
+    });
+    var rpe = woEl('workout-rpe'); if (rpe) rpe.value = '';
+    woUpdatePrev();
+  }
+  function woInputEl(field, wid, idx, value, type, label) {
+    var inp = document.createElement('input');
+    inp.type = type;
+    inp.className = 'set-input set-' + field;
+    inp.setAttribute('data-field', field);
+    inp.setAttribute('data-set-index', String(idx));
+    inp.setAttribute('data-workout-id', wid);
+    inp.setAttribute('inputmode', field === 'weight' ? 'decimal' : 'numeric');
+    inp.setAttribute('aria-label', label);
+    if (field === 'weight') { inp.setAttribute('step', 'any'); inp.setAttribute('min', '0'); }
+    if (field === 'reps') { inp.setAttribute('min', '0'); }
+    inp.value = value === null || value === undefined ? '' : String(value);
+    return inp;
+  }
+  function woRpeSelect(wid, idx, value) {
+    var sel = document.createElement('select');
+    sel.className = 'set-input set-rpe';
+    sel.setAttribute('data-field', 'rpe');
+    sel.setAttribute('data-set-index', String(idx));
+    sel.setAttribute('data-workout-id', wid);
+    sel.setAttribute('aria-label', 'RPE');
+    var blank = document.createElement('option');
+    blank.value = ''; blank.textContent = '—';
+    sel.appendChild(blank);
+    for (var i = 1; i <= 20; i++) {
+      var v = i / 2;
+      var o = document.createElement('option');
+      o.value = String(v); o.textContent = String(v);
+      sel.appendChild(o);
+    }
+    sel.value = (value === null || value === undefined || value === '') ? '' : String(value);
+    return sel;
+  }
+  function woSetNoLabel(n) { return n + '세트:'; }
+
+  // C_WO_PREV
+  function woNameOf(w) {
+    if (!w) return '';
+    if (w.exercise) return String(w.exercise).trim();
+    return String(w.text || '').trim();
+  }
+  function woIsWordChar(c) {
+    return !!c && /[0-9a-z\uac00-\ud7a3]/i.test(c);
+  }
+  function woMatchesName(w, name) {
+    if (!w) return false;
+    var target = String(name || '').trim().toLowerCase();
+    if (!target) return false;
+    if (w.exercise && String(w.exercise).trim().toLowerCase() === target) return true;
+    var tx = String(w.text || '').toLowerCase();
+    var idx = tx.indexOf(target);
+    while (idx >= 0) {
+      var before = idx > 0 ? tx.charAt(idx - 1) : '';
+      var after = idx + target.length < tx.length ? tx.charAt(idx + target.length) : '';
+      if (!woIsWordChar(before) && !woIsWordChar(after)) return true;
+      idx = tx.indexOf(target, idx + 1);
+    }
+    return false;
+  }
+  function woAllFlat(m) {
+    var out = [];
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) { if (w) out.push(w); });
+    });
+    return out;
+  }
+  function woFindPrev(m, name) {
+    var list = woAllFlat(m);
+    var best = null, bestDate = '', bestOrder = -1;
+    for (var i = 0; i < list.length; i++) {
+      var w = list[i];
+      if (!woMatchesName(w, name)) continue;
+      var d = w.date || '';
+      if (!best || d > bestDate || (d === bestDate && i > bestOrder)) { best = w; bestDate = d; bestOrder = i; }
+    }
+    return best;
+  }
+  function woFindPrevRecord(m, target) {
+    var list = woAllFlat(m);
+    var targetIdx = list.indexOf(target);
+    var name = woNameOf(target);
+    var targetDate = target.date || '';
+    var best = null, bestDate = '', bestOrder = -1;
+    for (var i = 0; i < list.length; i++) {
+      var w = list[i];
+      if (w === target) continue;
+      if (!woMatchesName(w, name)) continue;
+      var d = w.date || '';
+      if (d > targetDate) continue;
+      if (d === targetDate && i >= targetIdx) continue;
+      if (!best || d > bestDate || (d === bestDate && i > bestOrder)) { best = w; bestDate = d; bestOrder = i; }
+    }
+    return best;
+  }
+  function woDeltaText(m, w) {
+    var prev = woFindPrevRecord(m, w);
+    if (!prev) return '';
+    var diff = woSetVolume(w) - woSetVolume(prev);
+    if (!diff) return '';
+    return '(' + (diff > 0 ? '+' : '−') + fmtInt(Math.abs(diff)) + 'kg)';
+  }
+  function woPrevLine(w) {
+    var s = woSummaryOf(w);
+    var date = String(s.date || '').slice(5).replace('-', '/');
+    var bits = [];
+    if (s.weight !== null) bits.push(s.weight + 'kg');
+    if (s.reps !== null) bits.push(s.reps + '회');
+    if (s.sets) bits.push(s.sets + '세트');
+    var line = '📌 직전 기록' + (date ? ' (' + date + ')' : '') + ': ' + bits.join(' × ');
+    line += ' · 총 ' + fmtInt(s.volume) + 'kg';
+    if (s.rpe !== null) line += ' · RPE ' + s.rpe;
+    return line;
+  }
+  function woUpdatePrev() {
+    var m = curMember();
+    var box = woEl('workout-prev');
+    if (!box) return;
+    var inp = woEl('workout-input');
+    var name = String(inp ? inp.value : '').trim();
+    if (!m || !name) { box.hidden = true; box.textContent = ''; box.classList.remove('has-prev'); return; }
+    var prev = woFindPrev(m, name);
+    box.hidden = false;
+    if (!prev) {
+      box.classList.remove('has-prev');
+      box.textContent = '첫 기록이에요';
+      return;
+    }
+    box.classList.add('has-prev');
+    box.textContent = woPrevLine(prev);
+  }
+
+  // C_WO_LIST
+  function woRenderList() {
+    var m = curMember();
+    var box = woEl('workout-list');
+    if (!m || !box) return;
+    var mode = splitModeOf(m);
+    var key = splitKey(mode);
+    var list = (m.workouts && m.workouts[key]) || [];
+    woRenderSplitButtons(m);
+    woRenderWeekPlan(m);
+    woRenderCatTabs(m);
+    woRenderPresetChips(m);
+    box.innerHTML = '';
+    if (!list.length) {
+      var e = document.createElement('div');
+      e.className = 'workout-empty';
+      e.textContent = '' + splitLabel(mode) + ' 일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
+      box.appendChild(e);
+      woUpdatePrev();
+      return;
+    }
+    list.forEach(function (w) {
+      if (!w) return;
+      var card = document.createElement('div');
+      card.className = 'workout-item workout-card';
+      card.setAttribute('data-workout-id', w.id);
+      if (w.cat) card.setAttribute('data-cat', w.cat);
+      var head = document.createElement('div');
+      head.className = 'workout-head';
+      var title = document.createElement('span');
+      title.className = 'workout-title';
+      title.textContent = woCardTitle(w);
+      title.setAttribute('data-workout-title', w.id);
+      head.appendChild(title);
+      var dv = woDeltaText(m, w);
+      if (dv) {
+        var delta = document.createElement('span');
+        delta.className = 'workout-delta';
+        delta.setAttribute('data-workout-delta', w.id);
+        delta.textContent = dv;
+        head.appendChild(delta);
+      }
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'icon-btn';
+      del.textContent = '✕';
+      del.setAttribute('data-del-workout', w.id);
+      head.appendChild(del);
+      card.appendChild(head);
+
+      var sets = woSetsOf(w);
+      var setsWrap = document.createElement('div');
+      setsWrap.className = 'workout-sets';
+      sets.forEach(function (st, idx) {
+        var row = document.createElement('div');
+        row.className = 'workout-set';
+        row.setAttribute('data-set-index', String(idx));
+        var no = document.createElement('span');
+        no.className = 'set-no';
+        no.textContent = woSetNoLabel(idx + 1);
+        row.appendChild(no);
+        row.appendChild(woInputEl('weight', w.id, idx, st.weight, 'number', '무게(kg)'));
+        var kg = document.createElement('span');
+        kg.className = 'set-unit';
+        kg.textContent = 'kg ×';
+        row.appendChild(kg);
+        row.appendChild(woInputEl('reps', w.id, idx, st.reps, 'number', '반복수'));
+        var rw = document.createElement('span');
+        rw.className = 'set-unit';
+        rw.textContent = '회 · RPE';
+        row.appendChild(rw);
+        row.appendChild(woRpeSelect(w.id, idx, st.rpe));
+        setsWrap.appendChild(row);
+      });
+      card.appendChild(setsWrap);
+
+      var actions = document.createElement('div');
+      actions.className = 'set-actions';
+      var addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'sec-btn set-add-btn';
+      addBtn.textContent = '+ 세트';
+      addBtn.setAttribute('data-set-add', w.id);
+      var rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'sec-btn set-remove-btn';
+      rmBtn.textContent = '− 세트';
+      rmBtn.setAttribute('data-set-remove', w.id);
+      actions.appendChild(addBtn);
+      actions.appendChild(rmBtn);
+      card.appendChild(actions);
+
+      var memo = document.createElement('input');
+      memo.type = 'text';
+      memo.className = 'input-box workout-memo-input';
+      memo.setAttribute('data-memo-input', w.id);
+      memo.setAttribute('placeholder', '메모');
+      memo.setAttribute('maxlength', '80');
+      memo.value = w.memo || '';
+      card.appendChild(memo);
+
+      box.appendChild(card);
+    });
+    woUpdatePrev();
+  }
+
+  // C_WO_ADD
+  function woAddWorkout(text, opts) {
+    var m = curMember();
+    if (!m) return false;
+    var o = opts || {};
+    var raw = String(text || '').trim();
+    if (!raw) return false;
+    var mode = splitModeOf(m);
+    var cats = splitCats(mode);
+    var cat = (o.cat && cats.indexOf(o.cat) >= 0) ? o.cat : ensureActiveCat(m);
+    var weight = o.weight !== undefined ? num(o.weight) : num((woEl('workout-weight') || {}).value);
+    var reps = o.reps !== undefined ? num(o.reps) : num((woEl('workout-reps') || {}).value);
+    var setCount = o.sets !== undefined ? num(o.sets) : num((woEl('workout-sets') || {}).value);
+    var rpe = o.rpe !== undefined ? num(o.rpe) : num((woEl('workout-rpe') || {}).value);
+    var memo = o.memo !== undefined ? String(o.memo || '').trim()
+      : String((woEl('workout-memo') || {}).value || '').trim();
+    var sets = [];
+    if (weight !== null || reps !== null) {
+      var nSets = (setCount !== null && setCount >= 1) ? Math.min(20, Math.round(setCount)) : 1;
+      for (var i = 0; i < nSets; i++) sets.push({ weight: weight, reps: reps, rpe: rpe });
+    } else {
+      var parsed = woParseSetList(raw);
+      sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
+    }
+    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat,
+                exercise: raw, memo: memo, sets: sets };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    woSyncSummary(m, rec);
+    var key = splitKey(mode);
+    if (!Array.isArray(m.workouts[key])) m.workouts[key] = [];
+    m.workouts[key].push(rec);
+    woPersist();
+    woRefresh();
+    return true;
+  }
+  function woDeleteWorkout(id) {
+    var m = curMember();
+    if (!m) return false;
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      if (m.workouts && Array.isArray(m.workouts[k])) {
+        m.workouts[k] = m.workouts[k].filter(function (w) { return w.id !== id; });
+      }
+    });
+    woPersist();
+    woRefresh();
+    return true;
+  }
+
+  // C_WO_PARSE
+  function woParseVolume(text) {
+    var s = String(text || '');
+    var total = 0;
+    var re = /(\d+(?:\.\d+)?)\s*kg\s*(?:[x×*]\s*)?(\d+)\s*(?:reps?|회)?\s*[x×*·]\s*(\d+)\s*(?:sets?|세트)?/gi;
+    var m;
+    while ((m = re.exec(s))) total += Number(m[1]) * Number(m[2]) * Number(m[3]);
+    if (!total) {
+      var norm = s.replace(/[·]/g, ' ');
+    norm = norm.replace(/회/g, ' ').replace(/reps?/gi, ' ');
+    norm = norm.replace(/세트/g, ' ').replace(/sets?/gi, ' ');
+      var re2 = /(\d+(?:\.\d+)?)\s*kg\s*[x×*]?\s*(\d+)\s*[x×*]?\s*(\d+)/gi;
+      while ((m = re2.exec(norm))) total += Number(m[1]) * Number(m[2]) * Number(m[3]);
+    }
+    if (!total) {
+      var w = s.match(/(\d+(?:\.\d+)?)\s*kg/i);
+      var rs = s.match(/(\d+)\s*(?:reps?|회)?\s*[x×*]\s*(\d+)/i);
+      if (w && rs) total = Number(w[1]) * Number(rs[1]) * Number(rs[2]);
+    }
+    return Math.round(total);
+  }
+  function woParseSetList(text) {
+    var s = String(text || '');
+    var w = s.match(/(\d+(?:\.\d+)?)\s*kg/i);
+    var weight = w ? Number(w[1]) : null;
+    var reps = null, cnt = null;
+    var rs = s.match(/(\d+)\s*(?:reps?|회\s*)?[x×*·]\s*(\d+)\s*(?:sets?|세트)?/i);
+    if (rs) { reps = Number(rs[1]); cnt = Number(rs[2]); }
+    if (reps === null) {
+      var r2 = s.match(/(\d+)\s*(?:reps?|회)/i);
+      if (r2) reps = Number(r2[1]);
+      var c2 = s.match(/(\d+)\s*(?:sets?|세트)/i);
+      if (c2) cnt = Number(c2[1]);
+    }
+    if (weight === null && reps === null) return [];
+    if (cnt === null || isNaN(cnt) || cnt < 1) cnt = 1;
+    cnt = Math.min(20, Math.round(cnt));
+    var out = [];
+    for (var i = 0; i < cnt; i++) out.push({ weight: weight, reps: reps, rpe: null });
+    return out;
+  }
+
+  // C_WO_MERGE
+  function woExportWorkouts(m) {
+    var w = (m && m.workouts && typeof m.workouts === 'object') ? m.workouts : {};
+    return {
+      two: Array.isArray(w.two) ? w.two : [],
+      twox2: Array.isArray(w.twox2) ? w.twox2 : [],
+      three: Array.isArray(w.three) ? w.three : []
+    };
+  }
+  function woMergeWorkouts(m, remote) {
+    if (!m || !remote || typeof remote !== 'object') return;
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      if (!Array.isArray(m.workouts[k])) m.workouts[k] = [];
+      var arr = Array.isArray(remote[k]) ? remote[k] : [];
+      var have = {};
+      m.workouts[k].forEach(function (w) { if (w && w.id) have[w.id] = true; });
+      arr.forEach(function (w) {
+        if (!w || !w.id) return;
+        if (!have[w.id]) { m.workouts[k].push(w); have[w.id] = true; }
+      });
+    });
+  }
+
+  // C_WO_BIND
+  function woBindEvents() {
+    on(WO_PREFIX + '-split-2', 'click', function () { woSetSplitMode('2'); });
+    on(WO_PREFIX + '-split-2x2', 'click', function () { woSetSplitMode('2x2'); });
+    on(WO_PREFIX + '-split-3', 'click', function () { woSetSplitMode('3'); });
+    on(WO_PREFIX + '-workout-input', 'input', woUpdatePrev);
+    on(WO_PREFIX + '-workout-input', 'keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); var b = woEl('workout-add'); if (b) b.click(); }
+    });
+    on(WO_PREFIX + '-workout-add', 'click', function () {
+      var inp = woEl('workout-input');
+      if (woAddWorkout(inp ? inp.value : '', woReadFields())) woClearFields();
+    });
+    var wp = woEl('week-plan');
+    if (wp) {
+      wp.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-day]') : null;
+        if (!btn) return;
+        var m = curMember(); if (!m) return;
+        woCycleDay(m, num(btn.getAttribute('data-day')));
+      });
+    }
+    var ct = woEl('cat-tabs');
+    if (ct) {
+      ct.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-cat]') : null;
+        if (!btn) return;
+        var m = curMember(); if (!m) return;
+        woSelectCat(m, btn.getAttribute('data-cat'));
+      });
+    }
+    var pc = woEl('preset-chips');
+    if (pc) {
+      pc.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-preset]') : null;
+        if (!btn) return;
+        woPickPreset(btn.getAttribute('data-preset'));
+      });
+    }
+    var wl = woEl('workout-list');
+    if (wl) {
+      wl.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var delBtn = t.closest('[data-del-workout]');
+        if (delBtn) { woDeleteWorkout(delBtn.getAttribute('data-del-workout')); return; }
+        var addBtn = t.closest('[data-set-add]');
+        if (addBtn) { woAddSet(addBtn.getAttribute('data-set-add')); return; }
+        var rmBtn = t.closest('[data-set-remove]');
+        if (rmBtn) { woRemoveSet(rmBtn.getAttribute('data-set-remove')); return; }
+      });
+      wl.addEventListener('input', function (e) {
+        var t = e.target;
+        if (!t || !t.getAttribute) return;
+        var memoId = t.getAttribute('data-memo-input');
+        if (memoId) { woSetMemo(memoId, t.value); return; }
+        if (t.getAttribute('data-field')) woEditField(t);
+      });
+      wl.addEventListener('change', function (e) {
+        var t = e.target;
+        if (!t || !t.getAttribute) return;
+        if (t.getAttribute('data-field') === 'rpe') woEditField(t);
+      });
+    }
+  }
+
+  WO_REFRESH = function () { renderTrainer(); };
+  WO_PERSIST = function () { saveState(); };
+  WO_VOLUME_HOOK = function (m) { renderTrends(m); };
 
   function renderTrainer() {
     var m = curMember();
@@ -1844,10 +2647,7 @@
     setInputValue('t-fat', m.fat);
     setText('t-macro-state', fmtInt(m.kcal) + 'kcal 목표');
 
-    // 운동일지
-    var b2 = el('t-split-2'), b3 = el('t-split-3');
-    if (b2) b2.classList.toggle('selected', m.splitMode === '2');
-    if (b3) b3.classList.toggle('selected', m.splitMode === '3');
+    // 운동일지 (분할·요일·프리셋·세트)
     renderWorkouts();
     renderTrends(m);
 
@@ -1863,60 +2663,11 @@
     n.value = v === null || v === undefined ? '' : String(v);
   }
 
-  function renderWorkouts() {
-    var m = curMember();
-    var box = el('t-workout-list');
-    if (!m || !box) return;
-    var list = (m.workouts[m.splitMode === '2' ? 'two' : 'three'] || []);
-    box.innerHTML = '';
-    if (!list.length) {
-      var e = document.createElement('div');
-      e.className = 'workout-empty';
-      e.textContent = m.splitMode + '분할 일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
-      box.appendChild(e);
-      return;
-    }
-    list.forEach(function (w) {
-      var row = document.createElement('div');
-      row.className = 'workout-item';
-      row.setAttribute('data-workout-id', w.id);
-      var sp = document.createElement('span');
-      sp.textContent = w.text;
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'icon-btn';
-      btn.textContent = '✕';
-      btn.setAttribute('data-del-workout', w.id);
-      row.appendChild(sp);
-      row.appendChild(btn);
-      box.appendChild(row);
-    });
-  }
+  function renderWorkouts() { return woRenderList(); }
 
-  function addWorkout(text) {
-    var m = curMember();
-    if (!m) return false;
-    var txt = String(text || '').trim();
-    if (!txt) return false;
-    var key = m.splitMode === '2' ? 'two' : 'three';
-    m.workouts[key].push({ id: 'w_' + newToken().slice(0, 8), text: txt, date: todayISO() });
-    saveState();
-    renderWorkouts();
-    renderTrainer();
-    return true;
-  }
+  function addWorkout(text, opts) { return woAddWorkout(text, opts); }
 
-  function deleteWorkout(id) {
-    var m = curMember();
-    if (!m) return false;
-    ['two', 'three'].forEach(function (k) {
-      m.workouts[k] = (m.workouts[k] || []).filter(function (w) { return w.id !== id; });
-    });
-    saveState();
-    renderWorkouts();
-    renderTrainer();
-    return true;
-  }
+  function deleteWorkout(id) { return woDeleteWorkout(id); }
 
   function buildRenewalMessage(m) {
     var remain = Math.max(0, m.ptTotal - m.ptUsed);
@@ -2613,6 +3364,7 @@
     on('tab-trainer', 'click', function () { switchTab('trainer'); });
     on('tab-posture', 'click', function () { switchTab('posture'); });
     on('tab-calc', 'click', function () { switchTab('calc'); });
+    on('tab-workout', 'click', function () { switchTab('workout'); });
     on('calc-weight', 'input', renderCalc);
     on('calc-height', 'input', renderCalc);
     on('calc-age', 'input', renderCalc);
@@ -2648,29 +3400,7 @@
     on('t-pt-minus', 'click', function () { adjustPt(-1); });
     on('t-pt-plus', 'click', function () { adjustPt(1); });
     on('t-macro-save', 'click', saveMacros);
-    on('t-split-2', 'click', function () {
-      var m = curMember(); if (!m) return;
-      m.splitMode = '2'; saveState(); renderTrainer();
-    });
-    on('t-split-3', 'click', function () {
-      var m = curMember(); if (!m) return;
-      m.splitMode = '3'; saveState(); renderTrainer();
-    });
-    on('t-workout-add', 'click', function () {
-      var inp = el('t-workout-input');
-      if (addWorkout(inp ? inp.value : '') && inp) inp.value = '';
-    });
-    on('t-workout-input', 'keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); var btn = el('t-workout-add'); if (btn) btn.click(); }
-    });
-    var wl = el('t-workout-list');
-    if (wl) {
-      wl.addEventListener('click', function (e) {
-        var btn = e.target.closest ? e.target.closest('[data-del-workout]') : null;
-        if (!btn) return;
-        deleteWorkout(btn.getAttribute('data-del-workout'));
-      });
-    }
+    woBindEvents();
     on('t-report-copy', 'click', function () {
       var m = curMember();
       if (!m) return;
@@ -2843,6 +3573,11 @@
     adjustPt: adjustPt,
     saveMacros: saveMacros,
     addWorkout: addWorkout,
+    addWorkoutSet: woAddSet,
+    removeWorkoutSet: woRemoveSet,
+    setSplitMode: woSetSplitMode,
+    cycleWeekDay: woCycleDay,
+    workoutSetVolume: woSetVolume,
     deleteWorkout: deleteWorkout,
     parseWorkoutVolume: parseWorkoutVolume,
     render: renderAll,
