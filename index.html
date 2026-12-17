@@ -2066,10 +2066,12 @@
   var WEEK_DAYS = ["월", "화", "수", "목", "금", "토", "일"];
   var REST_LABEL = "휴식";
   var DEFAULT_WEEK_PLAN = {"2": ["상체", "하체"], "2x2": ["하체", "상체", "하체2", "상체2"], "3": ["하체", "밀기", "당기기"]};
-  var PRESET_GROUPS = {"lower": ["백익스텐션", "이너타이", "백스쿼트", "로우바스쿼트", "프론트스쿼트", "져처스쿼트", "워킹런지", "데드리프트", "스모데드리프트", "밴드어브덕션", "힙어브덕션", "힙쓰러스트", "레그컬", "스미스머신스쿼트", "카프레이즈"], "upper": ["어시스트풀업", "딥스", "체스트프레스머신", "숄더프레스머신", "시티드로우", "랫풀다운", "벤치프레스", "바벨로우", "스미스머신바벨로우", "덤벨프레스", "원암덤벨로우", "케이블로테이션", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "풀업", "케이블체스트프레스", "원암시티드로우", "덤벨로우"], "push": ["딥스", "체스트프레스머신", "숄더프레스머신", "벤치프레스", "덤벨프레스", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "케이블체스트프레스"], "pull": ["어시스트풀업", "시티드로우", "랫풀다운", "바벨로우", "스미스머신바벨로우", "원암덤벨로우", "케이블로테이션", "풀업", "원암시티드로우", "덤벨로우"]};
+  var PRESET_GROUPS = {"lower": ["백익스텐션", "이너타이", "백스쿼트", "로우바스쿼트", "프론트스쿼트", "져처스쿼트", "워킹런지", "데드리프트", "스모데드리프트", "밴드어브덕션", "힙어브덕션", "힙쓰러스트", "레그컬", "레그익스텐션", "스미스머신스쿼트", "카프레이즈"], "upper": ["어시스트풀업", "딥스", "체스트프레스머신", "숄더프레스머신", "시티드로우", "랫풀다운", "벤치프레스", "바벨로우", "스미스머신바벨로우", "덤벨프레스", "원암덤벨로우", "케이블로테이션", "덤벨숄더프레스", "오버헤드프레스", "슈러그", "어시스트딥스", "풀업", "케이블체스트프레스", "원암시티드로우", "덤벨로우"], "push": ["딥스", "체스트프레스머신", "숄더프레스머신", "벤치프레스", "덤벨프레스", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "케이블체스트프레스"], "pull": ["어시스트풀업", "시티드로우", "랫풀다운", "바벨로우", "스미스머신바벨로우", "원암덤벨로우", "케이블로테이션", "풀업", "원암시티드로우", "덤벨로우", "슈러그"]};
   var CAT_PRESET_KEY = {"하체": "lower", "하체2": "lower", "상체": "upper", "상체2": "upper", "밀기": "push", "당기기": "pull"};
   var activeWorkoutCat = '';
   var activeCatMemberId = '';
+  // 회차 분리: 운동 기록은 추가할 때의 회차 번호(slot)를 함께 저장한다
+  var activeWorkoutSlot = 0;
 
   // C_WO_SPLIT
   function woEl(name) { return el(WO_PREFIX + '-' + name); }
@@ -2161,6 +2163,7 @@
     if (idx === null || idx === undefined || idx < 0 || idx >= plan.length) return null;
     var cats = splitCats(splitModeOf(m));
     if (cats.indexOf(plan[idx]) < 0) return null;
+    activeWorkoutSlot = Math.round(idx);
     activeWorkoutCat = plan[idx];
     activeCatMemberId = m.id;
     woRefresh();
@@ -2174,11 +2177,33 @@
     var pos = cats.indexOf(plan[idx]);
     var next = cats[(pos + 1) % cats.length];
     plan[idx] = next;
+    activeWorkoutSlot = Math.round(idx);
     activeWorkoutCat = next;
     activeCatMemberId = m.id;
     woPersist();
     woRefresh();
     return next;
+  }
+
+  // 지금 선택한 회차를 돌려주고, 회차 수를 벗어나면 1회차로 되돌린다
+  function ensureActiveSlot(m) {
+    var n = m ? woSessionCount(splitModeOf(m)) : 0;
+    var s = num(activeWorkoutSlot);
+    if (s === null || s < 0 || s >= n) activeWorkoutSlot = 0;
+    return activeWorkoutSlot;
+  }
+
+  // 기록의 회차: slot 이 없는 옛 기록은 카테고리가 맞는 회차, 없으면 1회차로 본다
+  function woSlotOf(m, w) {
+    if (!w || !m) return 0;
+    var n = woSessionCount(splitModeOf(m));
+    var s = num(w.slot);
+    if (s !== null) {
+      s = Math.round(s);
+      return (s >= 0 && s < n) ? s : 0;
+    }
+    var at = weekPlanFor(m).indexOf(w.cat);
+    return at >= 0 && at < n ? at : 0;
   }
 
   // C_WO_CAT
@@ -2190,10 +2215,12 @@
     var cats = splitCats(splitModeOf(m));
     if (activeCatMemberId !== m.id || cats.indexOf(activeWorkoutCat) < 0) {
       activeCatMemberId = m.id;
+      activeWorkoutSlot = 0;
       var plan = weekPlanFor(m);
       var first = plan[0];
       activeWorkoutCat = cats.indexOf(first) >= 0 ? first : cats[0];
     }
+    ensureActiveSlot(m);
     return activeWorkoutCat;
   }
   function woSetSplitMode(mode) {
@@ -2201,6 +2228,7 @@
     if (mode !== '2' && mode !== '2x2' && mode !== '3') mode = '3';
     m.splitMode = mode;
     activeCatMemberId = '';
+    activeWorkoutSlot = 0;
     woPersist();
     woRefresh();
   }
@@ -2208,6 +2236,10 @@
     if (splitCats(splitModeOf(m)).indexOf(cat) < 0) return;
     activeWorkoutCat = cat;
     activeCatMemberId = m.id;
+    // 부위 칩을 고르면 그 부위의 회차를 연다 (같은 부위가 여러 회차에 있으면 첫 회차)
+    var at = weekPlanFor(m).indexOf(cat);
+    if (at >= 0) activeWorkoutSlot = at;
+    ensureActiveSlot(m);
     woRefresh();
   }
   function woPickPreset(name) {
@@ -2237,6 +2269,7 @@
     if (!host || !m) return;
     var plan = weekPlanFor(m);
     var cur = ensureActiveCat(m);
+    var slot = ensureActiveSlot(m);
     var done = weekDoneFor(m);
     host.innerHTML = '';
     host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
@@ -2245,9 +2278,10 @@
       item.className = 'session-item';
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'week-day session-chip' + (cat === cur ? ' selected' : '') + (done[i] ? ' done' : '');
+      b.className = 'week-day session-chip' + (i === slot ? ' selected' : '') + (done[i] ? ' done' : '');
       b.setAttribute('data-session', String(i));
       b.setAttribute('data-assign', cat);
+      b.setAttribute('data-slot', String(i));
       b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
       var d = document.createElement('span');
       d.className = 'wd-day';
@@ -2587,7 +2621,10 @@
     if (!m || !box) return;
     var mode = splitModeOf(m);
     var key = splitKey(mode);
-    var list = (m.workouts && m.workouts[key]) || [];
+    var all = (m.workouts && m.workouts[key]) || [];
+    var slot = ensureActiveSlot(m);
+    // 목록에는 지금 선택한 회차의 기록만 보여준다 (회차끼리 섞이지 않게)
+    var list = all.filter(function (w) { return w && woSlotOf(m, w) === slot; });
     woRenderSplitButtons(m);
     woRenderWeekPlan(m);
     woRenderCatTabs(m);
@@ -2596,7 +2633,8 @@
     if (!list.length) {
       var e = document.createElement('div');
       e.className = 'workout-empty';
-      e.textContent = '' + splitLabel(mode) + ' 일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
+      e.setAttribute('data-slot', String(slot));
+      e.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + ' 일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
       box.appendChild(e);
       woUpdatePrev();
       return;
@@ -2606,6 +2644,7 @@
       var card = document.createElement('div');
       card.className = 'workout-item workout-card';
       card.setAttribute('data-workout-id', w.id);
+      card.setAttribute('data-slot', String(woSlotOf(m, w)));
       if (w.cat) card.setAttribute('data-cat', w.cat);
       var head = document.createElement('div');
       head.className = 'workout-head';
@@ -2696,6 +2735,15 @@
     var mode = splitModeOf(m);
     var cats = splitCats(mode);
     var cat = (o.cat && cats.indexOf(o.cat) >= 0) ? o.cat : ensureActiveCat(m);
+    // 추가할 때 지금 선택한 회차를 slot 으로 저장 (부위를 지정한 처방 기록은 그 부위 회차로)
+    var slot = ensureActiveSlot(m);
+    if (o.cat && cats.indexOf(o.cat) >= 0) {
+      var at = weekPlanFor(m).indexOf(o.cat);
+      if (at >= 0) slot = at;
+    }
+    activeWorkoutSlot = slot;
+    activeWorkoutCat = cat;
+    activeCatMemberId = m.id;
     var weight = o.weight !== undefined ? num(o.weight) : num((woEl('workout-weight') || {}).value);
     var reps = o.reps !== undefined ? num(o.reps) : num((woEl('workout-reps') || {}).value);
     var setCount = o.sets !== undefined ? num(o.sets) : num((woEl('workout-sets') || {}).value);
@@ -2710,7 +2758,7 @@
       var parsed = woParseSetList(raw);
       sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
     }
-    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat,
+    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat, slot: slot,
                 exercise: raw, memo: memo, sets: sets };
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
     woSyncSummary(m, rec);
@@ -2835,8 +2883,11 @@
         var btn = e.target.closest ? e.target.closest('[data-session]') : null;
         if (!btn) return;
         var idx = num(btn.getAttribute('data-session'));
-        if (WO_PREFIX === 't') woCycleSession(m, idx);
-        else woSelectSession(m, idx);
+        if (WO_PREFIX === 't') {
+          // 트레이너: 다른 회차를 누르면 그 회차로 이동, 이미 고른 회차를 다시 누르면 부위를 돌린다
+          if (idx !== null && idx === ensureActiveSlot(m)) woCycleSession(m, idx);
+          else woSelectSession(m, idx);
+        } else woSelectSession(m, idx);
       });
     }
     var ct = woEl('cat-tabs');
@@ -4714,6 +4765,9 @@
     removeWorkoutSet: woRemoveSet,
     setSplitMode: woSetSplitMode,
     cycleWeekDay: woCycleSession,
+    selectSession: woSelectSession,
+    activeSlot: function () { var m = curMember(); return m ? ensureActiveSlot(m) : 0; },
+    slotOf: woSlotOf,
     workoutSetVolume: woSetVolume,
     deleteWorkout: deleteWorkout,
     parseWorkoutVolume: parseWorkoutVolume,

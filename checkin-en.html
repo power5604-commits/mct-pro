@@ -1587,10 +1587,12 @@
   var WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var REST_LABEL = "Rest";
   var DEFAULT_WEEK_PLAN = {"2": ["Upper", "Lower"], "2x2": ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], "3": ["Lower", "Push", "Pull"]};
-  var PRESET_GROUPS = {"lower": ["Back Extension", "Inner Thigh", "Back Squat", "Low Bar Squat", "Front Squat", "Zercher Squat", "Walking Lunge", "Deadlift", "Sumo Deadlift", "Band Abduction", "Hip Abduction", "Hip Thrust", "Leg Curl", "Smith Machine Squat", "Calf Raise"], "upper": ["Assisted Pull-Up", "Dips", "Chest Press Machine", "Shoulder Press Machine", "Seated Row", "Lat Pulldown", "Bench Press", "Barbell Row", "Smith Machine Barbell Row", "Dumbbell Press", "Single-Arm Dumbbell Row", "Cable Rotation", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Pull-Up", "Cable Chest Press", "Single-Arm Seated Row", "Dumbbell Row"], "push": ["Dips", "Chest Press Machine", "Shoulder Press Machine", "Bench Press", "Dumbbell Press", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Cable Chest Press"], "pull": ["Assisted Pull-Up", "Seated Row", "Lat Pulldown", "Barbell Row", "Smith Machine Barbell Row", "Single-Arm Dumbbell Row", "Cable Rotation", "Pull-Up", "Single-Arm Seated Row", "Dumbbell Row"]};
+  var PRESET_GROUPS = {"lower": ["Back Extension", "Inner Thigh", "Back Squat", "Low Bar Squat", "Front Squat", "Zercher Squat", "Walking Lunge", "Deadlift", "Sumo Deadlift", "Band Abduction", "Hip Abduction", "Hip Thrust", "Leg Curl", "Leg Extension", "Smith Machine Squat", "Calf Raise"], "upper": ["Assisted Pull-Up", "Dips", "Chest Press Machine", "Shoulder Press Machine", "Seated Row", "Lat Pulldown", "Bench Press", "Barbell Row", "Smith Machine Barbell Row", "Dumbbell Press", "Single-Arm Dumbbell Row", "Cable Rotation", "Dumbbell Shoulder Press", "Overhead Press", "Shrugs", "Assisted Dips", "Pull-Up", "Cable Chest Press", "Single-Arm Seated Row", "Dumbbell Row"], "push": ["Dips", "Chest Press Machine", "Shoulder Press Machine", "Bench Press", "Dumbbell Press", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Cable Chest Press"], "pull": ["Assisted Pull-Up", "Seated Row", "Lat Pulldown", "Barbell Row", "Smith Machine Barbell Row", "Single-Arm Dumbbell Row", "Cable Rotation", "Pull-Up", "Single-Arm Seated Row", "Dumbbell Row", "Shrugs"]};
   var CAT_PRESET_KEY = {"Upper": "upper", "Upper 1": "upper", "Upper 2": "upper", "Lower": "lower", "Lower 1": "lower", "Lower 2": "lower", "Push": "push", "Pull": "pull"};
   var activeWorkoutCat = '';
   var activeCatMemberId = '';
+  // Per-session split: every workout log stores the session number (slot) it was added to
+  var activeWorkoutSlot = 0;
 
   // C_WO_SPLIT
   function woEl(name) { return el(WO_PREFIX + '-' + name); }
@@ -1682,6 +1684,7 @@
     if (idx === null || idx === undefined || idx < 0 || idx >= plan.length) return null;
     var cats = splitCats(splitModeOf(m));
     if (cats.indexOf(plan[idx]) < 0) return null;
+    activeWorkoutSlot = Math.round(idx);
     activeWorkoutCat = plan[idx];
     activeCatMemberId = m.id;
     woRefresh();
@@ -1695,11 +1698,33 @@
     var pos = cats.indexOf(plan[idx]);
     var next = cats[(pos + 1) % cats.length];
     plan[idx] = next;
+    activeWorkoutSlot = Math.round(idx);
     activeWorkoutCat = next;
     activeCatMemberId = m.id;
     woPersist();
     woRefresh();
     return next;
+  }
+
+  // Return the selected session and fall back to session 1 when it is out of range
+  function ensureActiveSlot(m) {
+    var n = m ? woSessionCount(splitModeOf(m)) : 0;
+    var s = num(activeWorkoutSlot);
+    if (s === null || s < 0 || s >= n) activeWorkoutSlot = 0;
+    return activeWorkoutSlot;
+  }
+
+  // Session of a log: old logs without slot use the session with the same category, otherwise session 1
+  function woSlotOf(m, w) {
+    if (!w || !m) return 0;
+    var n = woSessionCount(splitModeOf(m));
+    var s = num(w.slot);
+    if (s !== null) {
+      s = Math.round(s);
+      return (s >= 0 && s < n) ? s : 0;
+    }
+    var at = weekPlanFor(m).indexOf(w.cat);
+    return at >= 0 && at < n ? at : 0;
   }
 
   // C_WO_CAT
@@ -1711,10 +1736,12 @@
     var cats = splitCats(splitModeOf(m));
     if (activeCatMemberId !== m.id || cats.indexOf(activeWorkoutCat) < 0) {
       activeCatMemberId = m.id;
+      activeWorkoutSlot = 0;
       var plan = weekPlanFor(m);
       var first = plan[0];
       activeWorkoutCat = cats.indexOf(first) >= 0 ? first : cats[0];
     }
+    ensureActiveSlot(m);
     return activeWorkoutCat;
   }
   function woSetSplitMode(mode) {
@@ -1722,6 +1749,7 @@
     if (mode !== '2' && mode !== '2x2' && mode !== '3') mode = '3';
     m.splitMode = mode;
     activeCatMemberId = '';
+    activeWorkoutSlot = 0;
     woPersist();
     woRefresh();
   }
@@ -1729,6 +1757,10 @@
     if (splitCats(splitModeOf(m)).indexOf(cat) < 0) return;
     activeWorkoutCat = cat;
     activeCatMemberId = m.id;
+    // Picking a body-part chip opens the session with that category (the first one when it repeats)
+    var at = weekPlanFor(m).indexOf(cat);
+    if (at >= 0) activeWorkoutSlot = at;
+    ensureActiveSlot(m);
     woRefresh();
   }
   function woPickPreset(name) {
@@ -1758,6 +1790,7 @@
     if (!host || !m) return;
     var plan = weekPlanFor(m);
     var cur = ensureActiveCat(m);
+    var slot = ensureActiveSlot(m);
     var done = weekDoneFor(m);
     host.innerHTML = '';
     host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
@@ -1766,9 +1799,10 @@
       item.className = 'session-item';
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'week-day session-chip' + (cat === cur ? ' selected' : '') + (done[i] ? ' done' : '');
+      b.className = 'week-day session-chip' + (i === slot ? ' selected' : '') + (done[i] ? ' done' : '');
       b.setAttribute('data-session', String(i));
       b.setAttribute('data-assign', cat);
+      b.setAttribute('data-slot', String(i));
       b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
       var d = document.createElement('span');
       d.className = 'wd-day';
@@ -2108,7 +2142,10 @@
     if (!m || !box) return;
     var mode = splitModeOf(m);
     var key = splitKey(mode);
-    var list = (m.workouts && m.workouts[key]) || [];
+    var all = (m.workouts && m.workouts[key]) || [];
+    var slot = ensureActiveSlot(m);
+    // The list shows only the selected session, so sessions never mix
+    var list = all.filter(function (w) { return w && woSlotOf(m, w) === slot; });
     woRenderSplitButtons(m);
     woRenderWeekPlan(m);
     woRenderCatTabs(m);
@@ -2117,7 +2154,8 @@
     if (!list.length) {
       var e = document.createElement('div');
       e.className = 'workout-empty';
-      e.textContent = 'Your ' + splitLabel(mode) + ' log is empty. Add a line below.';
+      e.setAttribute('data-slot', String(slot));
+      e.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + ' log is empty. Add a line below.';
       box.appendChild(e);
       woUpdatePrev();
       return;
@@ -2127,6 +2165,7 @@
       var card = document.createElement('div');
       card.className = 'workout-item workout-card';
       card.setAttribute('data-workout-id', w.id);
+      card.setAttribute('data-slot', String(woSlotOf(m, w)));
       if (w.cat) card.setAttribute('data-cat', w.cat);
       var head = document.createElement('div');
       head.className = 'workout-head';
@@ -2217,6 +2256,15 @@
     var mode = splitModeOf(m);
     var cats = splitCats(mode);
     var cat = (o.cat && cats.indexOf(o.cat) >= 0) ? o.cat : ensureActiveCat(m);
+    // Store the selected session as slot (a prescribed log with a category goes to that session)
+    var slot = ensureActiveSlot(m);
+    if (o.cat && cats.indexOf(o.cat) >= 0) {
+      var at = weekPlanFor(m).indexOf(o.cat);
+      if (at >= 0) slot = at;
+    }
+    activeWorkoutSlot = slot;
+    activeWorkoutCat = cat;
+    activeCatMemberId = m.id;
     var weight = o.weight !== undefined ? num(o.weight) : num((woEl('workout-weight') || {}).value);
     var reps = o.reps !== undefined ? num(o.reps) : num((woEl('workout-reps') || {}).value);
     var setCount = o.sets !== undefined ? num(o.sets) : num((woEl('workout-sets') || {}).value);
@@ -2231,7 +2279,7 @@
       var parsed = woParseSetList(raw);
       sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
     }
-    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat,
+    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat, slot: slot,
                 exercise: raw, memo: memo, sets: sets };
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
     woSyncSummary(m, rec);
@@ -2356,8 +2404,11 @@
         var btn = e.target.closest ? e.target.closest('[data-session]') : null;
         if (!btn) return;
         var idx = num(btn.getAttribute('data-session'));
-        if (WO_PREFIX === 't') woCycleSession(m, idx);
-        else woSelectSession(m, idx);
+        if (WO_PREFIX === 't') {
+          // Trainer: tap another session to open it; tap the selected one again to cycle its category
+          if (idx !== null && idx === ensureActiveSlot(m)) woCycleSession(m, idx);
+          else woSelectSession(m, idx);
+        } else woSelectSession(m, idx);
       });
     }
     var ct = woEl('cat-tabs');
@@ -3401,6 +3452,9 @@
     removeWorkoutSet: woRemoveSet,
     setSplitMode: woSetSplitMode,
     cycleWeekDay: woCycleSession,
+    selectSession: woSelectSession,
+    activeSlot: function () { var m = curMember(); return m ? ensureActiveSlot(m) : 0; },
+    slotOf: woSlotOf,
     workoutSetVolume: woSetVolume,
     parseWorkoutVolume: woParseVolume,
     setIntent: setIntent,
