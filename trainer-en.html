@@ -2881,8 +2881,30 @@
   }
 
   // C_WO_MERGE
+  // Tombstone (deleted:true) expiry: a deletion has long reached every device after 60 days,
+  // so the tombstone only keeps growing the workouts jsonb blob. Purge older than that.
+  var WO_TOMBSTONE_KEEP_MS = 60 * 24 * 60 * 60 * 1000;
+  function woTombstoneExpired(w) {
+    if (!w || w.deleted !== true) return false;
+    var t = woTimeOf(w);
+    if (!(t > 0)) return false;            // no timestamp: age unknown, keep the tombstone
+    if (t < 1e11) t = t * 1000;            // tolerate epoch-seconds stamps
+    return (Date.now() - t) > WO_TOMBSTONE_KEEP_MS;
+  }
+  function woDropExpiredTombstones(arr) {
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      if (!woTombstoneExpired(arr[i])) out.push(arr[i]);
+    }
+    return out;
+  }
   function woExportWorkouts(m) {
     var w = (m && m.workouts && typeof m.workouts === 'object') ? m.workouts : {};
+    // Drop expired tombstones before export so the cloud copy stops carrying them
+    ['two', 'twox2', 'three'].forEach(function (k) {
+      if (Array.isArray(w[k])) w[k] = woDropExpiredTombstones(w[k]);
+    });
     return {
       two: Array.isArray(w.two) ? w.two : [],
       twox2: Array.isArray(w.twox2) ? w.twox2 : [],
@@ -2983,7 +3005,7 @@
         if (rw.deleted === true) return;  // do not store a tombstone for a record this device never had
         out.push(rw);
       });
-      m.workouts[k] = out;
+      m.workouts[k] = woDropExpiredTombstones(out);
     });
     if (remote.homework) m.homework = woMergeHomework(m.homework, remote.homework);
     var wd = remote.weekDone;

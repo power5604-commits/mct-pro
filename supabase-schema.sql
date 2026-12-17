@@ -140,8 +140,11 @@ drop policy if exists "pt_checkins_token_update" on public.pt_checkins;
 drop policy if exists "pt_checkins_trainer_all" on public.pt_checkins;
 
 -- 체크인 요청 허용 판정: 헤더 x-checkin-token 이 그 행의 주인 토큰과 같고,
--- 회원에게 PIN 잠금이 걸려 있으면 헤더 x-member-pin 까지 일치해야 한다.
---   · pt_clients 에 없는 client_id(예전 기록)는 토큰 일치만으로 통과
+-- 회원에게 PIN 이 걸려 있으면 헤더 x-member-pin 까지 일치해야 한다.
+--   · pt_clients 에 없거나 삭제된(deleted=true) client_id 는 통과시키지 않는다.
+--     (임의의 client_id 로 INSERT/조회하는 우회 차단 · 삭제 회원의 기존 토큰도 무효)
+--   · PIN 5회 실패로 잠긴 회원(pin_locked_until > now())은 PIN 이 맞더라도 막는다.
+--     (REST API 로 x-member-pin 을 직접 대입해 잠금을 건너뛰는 우회 차단)
 create or replace function public.checkin_header_allowed(p_cid text, p_ctok text)
 returns boolean
 language plpgsql
@@ -165,10 +168,14 @@ begin
 
   select * into v_row from public.pt_clients where id = p_cid and deleted = false limit 1;
   if not found then
-    return true;
+    return false;
   end if;
 
   if v_row.checkin_token <> v_tok then
+    return false;
+  end if;
+
+  if v_row.pin_locked_until is not null and v_row.pin_locked_until > now() then
     return false;
   end if;
 
@@ -306,6 +313,8 @@ comment on column public.pt_checkins.video_url is '회원이 붙여넣은 폼 �
 --   · PIN 이 걸린 회원은 pin_required:true 만 돌려주고(실명 name 은 절대 돌려주지 않음),
 --     4자리 PIN 이 맞을 때만 profile 을 돌려줍니다.
 --   · PIN 을 5회 틀리면 pin_locked_until = now() + 5분 으로 잠그고 locked:true 를 돌려줍니다.
+--   · 조회는 FOR UPDATE 행 잠금으로 처리해, 병렬로 들어온 PIN 시도가 같은 실패 횟수를
+--     읽고 덮어써 5회 잠금을 건너뛰는 동시성 우회를 막습니다.
 create or replace function public.get_member_checkin_profile(
   p_cid text,
   p_token text,
@@ -325,7 +334,8 @@ begin
   where id = p_cid
     and checkin_token = p_token
     and deleted = false
-  limit 1;
+  limit 1
+  for update;
 
   if not found then
     return jsonb_build_object('ok', false, 'error', 'not_found');
