@@ -1526,8 +1526,15 @@
       --green-500: #15803d;
       --green-600: #15803d;
       --green-700: #14532d;
+      --amber-500: #15803d;
+      --amber-600: #15803d;
       --accent-text: #14532d;
     }
+
+    /* 테마별 강조 텍스트 색을 변수로 통일 */
+    .meta-phase-tag, .review-role { color: var(--accent-text) !important; }
+    html[data-theme="light"] .hero-visual-cap { color: var(--muted); border-top-color: var(--border); }
+    html[data-theme="light"] .hero-visual-cap strong { color: var(--accent-text); }
     html[data-theme="light"] .hero-title .accent { color: #15803d; }
     html[data-theme="light"] .btn-primary,
     html[data-theme="light"] .case-tab.active,
