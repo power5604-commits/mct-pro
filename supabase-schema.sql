@@ -159,6 +159,22 @@ create policy "pt_checkins token update"
 
 -- ※ delete 정책은 만들지 않습니다 = anon 은 삭제 불가(실수로 전부 지워지는 사고 방지)
 
+-- 4b) 팻시크릿 연동 토큰 테이블 ----------------------------------------------
+-- 체크인 페이지의 [🥑 팻시크릿 연결하기] 는 Supabase Edge Function(fatsecret-sync)을 거쳐
+-- 회원별 OAuth 토큰을 이 테이블에 보관합니다. 함수는 service_role 키로 동작하므로
+-- RLS 를 켜 두고 anon/authenticated 정책은 만들지 않습니다 (브라우저에서 직접 읽기·쓰기 불가).
+create table if not exists public.pt_fatsecret_tokens (
+  client_id            text primary key,                    -- 회원 ID (pt_checkins.client_id 와 동일)
+  request_token        text,                                 -- OAuth 1.0a 임시 토큰 (연결 진행 중에만)
+  request_token_secret text,                                 -- 임시 토큰 시크릿
+  oauth_token          text,                                 -- 연결 완료된 접근 토큰
+  oauth_token_secret   text,                                 -- 접근 토큰 시크릿
+  created_at           timestamptz not null default now(),
+  updated_at           timestamptz not null default now()
+);
+alter table public.pt_fatsecret_tokens enable row level security;
+revoke all on public.pt_fatsecret_tokens from anon, authenticated;
+
 -- 5) 권한 (Supabase 기본값과 동일하지만 명시) -------------------------------
 grant usage on schema public to anon, authenticated;
 grant select, insert, update on public.pt_checkins to anon;
