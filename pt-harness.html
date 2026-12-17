@@ -25,7 +25,7 @@
 </div>
 <script>
   var theme = (new URLSearchParams(location.search)).get('t') === 'light' ? 'light' : 'dark';
-  var url = 'pt.html?theme=' + theme;
+  var url = 'pt.html?theme=' + theme + '&v=' + Date.now();
   document.getElementById('lbl-d').textContent = '1280 x 800 · ' + theme;
   document.getElementById('lbl-m').textContent = '390 x 844 · ' + theme;
   document.getElementById('d').src = url;
