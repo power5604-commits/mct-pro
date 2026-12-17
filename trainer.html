@@ -135,6 +135,16 @@
   .delta-note { margin-top: 7px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.5; }
   .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .chips.three { grid-template-columns: repeat(3, 1fr); }
+  .chips.two { grid-template-columns: repeat(2, 1fr); }
+  .calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .calc-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .calc-select {
+    width: 100%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; padding: 11px 12px; font-family: inherit; font-size: 13px;
+    font-weight: 700; outline: none; min-width: 0;
+  }
+  .calc-select:focus { border-color: var(--accent); }
+  .calc-note { margin-top: 10px; text-align: left; }
   .chip {
     border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
     border-radius: 12px; padding: 11px 4px; text-align: center;
@@ -341,6 +351,7 @@
   <nav class="tabs" id="main-tabs" role="tablist">
     <button id="tab-trainer" class="active" type="button" role="tab">PT·매크로·일지</button>
     <button id="tab-posture" type="button" role="tab">체형평가 6컷</button>
+    <button id="tab-calc" type="button" role="tab">칼로리 계산기</button>
   </nav>
 
   <!-- ================= 트레이너 ================= -->
@@ -413,7 +424,7 @@
     </div>
 
     <div class="card">
-      <div class="card-label"><span>목표 열량 · 탄단지</span><span class="hint" id="t-macro-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="card-label"><span>목표 열량 · 탄단지</span><span class="row tight" style="gap:6px;align-items:center"><span class="badge" id="t-goal-badge" hidden></span><span class="hint" id="t-macro-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></span></div>
       <div class="macro-grid">
         <div class="macro-cell"><small>목표 kcal</small><input id="t-kcal" type="number" inputmode="numeric" aria-label="목표 열량"></div>
         <div class="macro-cell"><small>탄수(g)</small><input id="t-carb" type="number" inputmode="numeric" aria-label="탄수화물"></div>
@@ -467,6 +478,57 @@
       <div class="delta-note" style="text-align:left">칸을 누르면 사진을 올릴 수 있어요. 빨간 세로선은 좌우, 파란 가로선은 위아래로 움직여 어깨·골반 수평을 맞춰 보세요. 사진은 이 기기(IndexedDB)에만 저장되고 클라우드로 보내지 않아요.</div>
     </div>
   </section>
+  <!-- ================= 칼로리 계산기 (Mifflin-St Jeor) ================= -->
+  <section id="panel-calc" hidden>
+    <div class="card">
+      <div class="card-label"><span>대상 회원</span><span class="hint" id="calc-member-name" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="sub-title"><span>목적</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">목표 열량 방향</span></div>
+      <div class="chips three" role="group" aria-label="목적">
+        <button class="chip selected" id="calc-goal-cut" type="button">감량</button>
+        <button class="chip" id="calc-goal-maintain" type="button">유지</button>
+        <button class="chip" id="calc-goal-bulk" type="button">증량</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>신체 · 활동량</span><span class="badge muted">Mifflin-St Jeor</span></div>
+      <div class="sub-title"><span>성별</span></div>
+      <div class="chips two" role="group" aria-label="성별">
+        <button class="chip selected" id="calc-sex-m" type="button">남성</button>
+        <button class="chip" id="calc-sex-f" type="button">여성</button>
+      </div>
+      <div class="calc-grid" style="margin-top:8px">
+        <div class="macro-cell"><small>체중(kg)</small><input id="calc-weight" type="number" inputmode="decimal" step="0.1" min="20" max="300" aria-label="체중(kg)"></div>
+        <div class="macro-cell"><small>키(cm)</small><input id="calc-height" type="number" inputmode="numeric" step="1" min="100" max="230" aria-label="키(cm)"></div>
+        <div class="macro-cell"><small>나이(세)</small><input id="calc-age" type="number" inputmode="numeric" step="1" min="10" max="100" aria-label="나이(세)"></div>
+      </div>
+      <div class="sub-title"><span>활동량</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">주당 운동 횟수</span></div>
+      <select class="calc-select" id="calc-activity" aria-label="활동량">
+        <option value="1.2">좌식 / 거의 없음</option>
+        <option value="1.375">가벼운 활동 · 주 1~3회</option>
+        <option value="1.55" selected>보통 활동 · 주 3~5회</option>
+        <option value="1.725">높은 활동 · 주 6~7회</option>
+        <option value="1.9">매우 높음 · 하루 2회 / 육체노동</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>계산 결과</span><span class="badge" id="calc-goal-badge">—</span></div>
+      <div class="stat-grid">
+        <div class="stat"><small>기초대사량 BMR</small><b id="calc-bmr">—</b></div>
+        <div class="stat"><small>유지 열량 TDEE</small><b id="calc-tdee">—</b></div>
+      </div>
+      <div class="stat" style="margin-top:8px"><small>권장 목표 열량</small><b id="calc-target-kcal" class="accent">—</b></div>
+      <div class="calc-macros">
+        <div class="stat"><small>탄수(g)</small><b id="calc-carb">—</b></div>
+        <div class="stat"><small>단백질(g)</small><b id="calc-pro">—</b></div>
+        <div class="stat"><small>지방(g)</small><b id="calc-fat">—</b></div>
+      </div>
+      <div class="delta-note calc-note" id="calc-note">미핀-세인트 지오 공식 기준이에요. 감량은 유지 열량에서 400kcal를 빼고, 증량은 300kcal를 더해요. 단백질은 체중 1kg당 1.8~2.0g, 지방은 체중 1kg당 0.7g 이상으로 계산해요.</div>
+      <button class="primary-btn" id="calc-apply-btn" type="button" style="margin-top:10px" title="계산 결과를 현재 회원의 목표 열량·탄단지에 저장합니다">현재 회원 목표에 바로 적용</button>
+    </div>
+  </section>
+
 </div>
 
 <div class="toast-host"><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
@@ -837,6 +899,8 @@
       ptTotal: 20,
       renewalIntent: '',
       checkinToken: newToken(),
+      goal: '',
+      calc: { sex: 'm', age: 30, height: 170, activity: 1.55 },
       kcal: 1750,
       carb: 180,
       pro: 130,
@@ -879,6 +943,8 @@
     m.pro = num(m.pro) || 130;
     m.fat = num(m.fat) || 55;
     m.splitMode = m.splitMode === '2' ? '2' : '3';
+    m.goal = (m.goal === 'cut' || m.goal === 'maintain' || m.goal === 'bulk') ? m.goal : '';
+    m.calc = normalizeCalc(m.calc);
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
     m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); });
@@ -920,7 +986,7 @@
     if (num(parsed.plumbX) !== null) uiState.plumbX = Math.max(0, Math.min(100, Number(parsed.plumbX)));
     if (num(parsed.levelY) !== null) uiState.levelY = Math.max(0, Math.min(100, Number(parsed.levelY)));
     if (parsed.cols === '3' || parsed.cols === '1') uiState.cols = parsed.cols;
-    if (parsed.tab === 'posture') uiState.tab = 'posture';
+    if (parsed.tab === 'posture' || parsed.tab === 'calc') uiState.tab = parsed.tab;
   }
   function saveUI() {
     try {
@@ -1386,20 +1452,23 @@
   }
 
   function applyModeUI() {
-    var tab = uiState.tab === 'posture' ? 'posture' : 'trainer';
-    var vt = el('v-trainer'), vp = el('v-posture');
+    var tab = uiState.tab === 'posture' ? 'posture' : (uiState.tab === 'calc' ? 'calc' : 'trainer');
+    var vt = el('v-trainer'), vp = el('v-posture'), vc = el('panel-calc');
     if (vt) vt.hidden = tab !== 'trainer';
     if (vp) vp.hidden = tab !== 'posture';
-    var tt = el('tab-trainer'), tp = el('tab-posture');
+    if (vc) vc.hidden = tab !== 'calc';
+    var tt = el('tab-trainer'), tp = el('tab-posture'), tc = el('tab-calc');
     if (tt) tt.classList.toggle('active', tab === 'trainer');
     if (tp) tp.classList.toggle('active', tab === 'posture');
+    if (tc) tc.classList.toggle('active', tab === 'calc');
   }
 
   function switchTab(tab) {
-    uiState.tab = tab === 'posture' ? 'posture' : 'trainer';
+    uiState.tab = tab === 'posture' ? 'posture' : (tab === 'calc' ? 'calc' : 'trainer');
     saveUI();
     applyModeUI();
     if (uiState.tab === 'posture') renderPosture();
+    if (uiState.tab === 'calc') renderCalcState();
     renderCloudBadges();
   }
 
@@ -1434,6 +1503,7 @@
     renderCloudBadges();
     applyModeUI();
     renderDeleteState();
+    renderCalcState();
   }
 
   // =========================================================================
@@ -1878,7 +1948,7 @@
         (total === null ? '' : ' · 기간 ' + (total > 0 ? '+' : '') + total.toFixed(1) + 'kg'),
       '▪ 수면/컨디션/NEAT: ' + ((last && last.sleep) || '-') + ' / ' + ((last && last.cond) || '-') + ' / ' + ((last && last.neat) || '-'),
       '▪ 평균 걸음수: ' + (st === null ? '미기록' : fmtInt(st) + '보'),
-      '▪ 목표: ' + fmtInt(m.kcal) + 'kcal (탄 ' + m.carb + 'g · 단 ' + m.pro + 'g · 지 ' + m.fat + 'g)',
+      '▪ 목표' + (calcGoalKey(m.goal) ? '(' + CALC_GOALS[m.goal] + ')' : '') + ': ' + fmtInt(m.kcal) + 'kcal (탄 ' + m.carb + 'g · 단 ' + m.pro + 'g · 지 ' + m.fat + 'g)',
       '▪ PT: ' + m.ptUsed + '/' + m.ptTotal + '회 (' + pct + '% · 잔여 ' + Math.max(0, m.ptTotal - m.ptUsed) + '회)' +
         ' · 재등록 의사: ' + (m.renewalIntent ? intentLabel(m.renewalIntent) : '미정'),
       '▪ 메모: ' + ((last && last.memo) || '특이사항 없음'),
@@ -2372,9 +2442,187 @@
     return true;
   }
 
+  // ---------------------------------------------------------------------
+  // 칼로리 계산기: Mifflin-St Jeor 공식으로 기초대사량(BMR)·유지 열량(TDEE)·목적별 목표 열량과 탄단지를 계산한다
+  // ---------------------------------------------------------------------
+  var CALC_GOALS = { cut: '감량', maintain: '유지', bulk: '증량' };
+  var calcGoal = 'maintain';
+  var calcSex = 'm';
+  var calcMemberId = '';
+
+  function calcGoalKey(v) { return CALC_GOALS[v] ? v : ''; }
+
+  // 현재 회원의 가장 최근 기록 체중 (없으면 null -> 기본값 70kg)
+  function calcLastWeight(m) {
+    var logs = m ? sortedLogs(m) : [];
+    for (var i = logs.length - 1; i >= 0; i--) {
+      if (num(logs[i].weight) !== null) return Number(logs[i].weight);
+    }
+    return null;
+  }
+
+  // 입력칸 숫자 읽기: 비었거나 0 이하이면 기본값을 쓴다
+  function calcNum(id, fallback) {
+    var n = el(id);
+    var v = num(n ? String(n.value || '').replace(/,/g, '').trim() : '');
+    return v === null || v <= 0 ? fallback : v;
+  }
+
+  // Mifflin-St Jeor BMR — 남 10w + 6.25h - 5a + 5 / 여 10w + 6.25h - 5a - 161
+  function calcBmr(sex, weight, height, age) {
+    var base = 10 * weight + 6.25 * height - 5 * age;
+    return sex === 'f' ? base - 161 : base + 5;
+  }
+
+  // 활동량 계수 (기본 1.55 = 주 3~5회)
+  function calcActivity() {
+    var sel = el('calc-activity');
+    var v = num(sel ? sel.value : null);
+    return v === null || v <= 0 ? 1.55 : v;
+  }
+
+  // BMR -> TDEE -> 목적별 목표 열량 -> 탄단지(g) 한 번에 계산
+  function calcResult() {
+    var sex = calcSex === 'f' ? 'f' : 'm';
+    var goal = calcGoalKey(calcGoal) || 'maintain';
+    var weight = calcNum('calc-weight', 70);
+    var height = calcNum('calc-height', 170);
+    var age = calcNum('calc-age', 30);
+    var activity = calcActivity();
+    var bmr = calcBmr(sex, weight, height, age);
+    var tdee = Math.round(bmr * activity);
+    var target = goal === 'cut' ? Math.max(1200, tdee - 400) : (goal === 'bulk' ? tdee + 300 : tdee);
+    var pro = Math.round(weight * (goal === 'cut' ? 2.0 : 1.8));
+    var fat = Math.round(Math.max(weight * 0.7, (target * 0.25) / 9));
+    var carb = Math.round(Math.max(50, (target - pro * 4 - fat * 9) / 4));
+    return { sex: sex, goal: goal, weight: weight, height: height, age: age, activity: activity,
+      bmr: bmr, tdee: tdee, target: target, carb: carb, pro: pro, fat: fat };
+  }
+
+  // 실시간 계산 결과 카드 + 목적·성별 칩 선택 표시
+  function renderCalc() {
+    var r = calcResult();
+    setText('calc-bmr', fmtInt(Math.round(r.bmr)) + ' kcal');
+    setText('calc-tdee', fmtInt(r.tdee) + ' kcal');
+    setText('calc-target-kcal', fmtInt(r.target) + ' kcal');
+    setText('calc-carb', fmtInt(r.carb) + 'g');
+    setText('calc-pro', fmtInt(r.pro) + 'g');
+    setText('calc-fat', fmtInt(r.fat) + 'g');
+    setText('calc-goal-badge', CALC_GOALS[r.goal]);
+    var goalChips = [['calc-goal-cut', 'cut'], ['calc-goal-maintain', 'maintain'], ['calc-goal-bulk', 'bulk']];
+    for (var i = 0; i < goalChips.length; i++) {
+      var chip = el(goalChips[i][0]);
+      if (chip) chip.classList.toggle('selected', goalChips[i][1] === r.goal);
+    }
+    var mChip = el('calc-sex-m'), fChip = el('calc-sex-f');
+    if (mChip) mChip.classList.toggle('selected', r.sex !== 'f');
+    if (fChip) fChip.classList.toggle('selected', r.sex === 'f');
+    return r;
+  }
+
+  // 회원이 바뀔 때만 입력 기본값을 다시 채운다 (체중 = 최근 기록, 키 170 / 나이 30 / 활동 1.55)
+  function fillCalcInputs() {
+    var m = curMember();
+    var c = (m && m.calc) || {};
+    calcSex = c.sex === 'f' ? 'f' : 'm';
+    calcGoal = calcGoalKey(m && m.goal) || 'maintain';
+    var last = calcLastWeight(m);
+    var w = el('calc-weight');
+    if (w) w.value = last === null ? '70' : String(round1(last));
+    var h = el('calc-height');
+    if (h) h.value = String(num(c.height) !== null ? c.height : 170);
+    var a = el('calc-age');
+    if (a) a.value = String(num(c.age) !== null ? c.age : 30);
+    var sel = el('calc-activity');
+    if (sel) sel.value = String(num(c.activity) !== null ? c.activity : 1.55);
+    var nm = el('calc-member-name');
+    if (nm) {
+      nm.textContent = m ? (m.name + (last === null ? '' : ' · 최근 ' + round1(last) + 'kg')) : '회원 없음';
+    }
+  }
+
+  // 트레이너 탭 목표 카드의 목적 배지 (목적 미설정이면 숨김)
+  function renderCalcGoalBadge() {
+    var m = curMember();
+    var g = calcGoalKey(m && m.goal);
+    var badge = el('t-goal-badge');
+    if (!badge) return;
+    badge.hidden = !g;
+    badge.textContent = g ? CALC_GOALS[g] : '';
+  }
+
+  // 패널 + 목표 배지를 현재 회원에 맞춘다
+  function renderCalcState() {
+    var m = curMember();
+    var id = m ? m.id : '';
+    if (id !== calcMemberId) {
+      calcMemberId = id;
+      fillCalcInputs();
+    }
+    renderCalcGoalBadge();
+    renderCalc();
+  }
+
+  // 계산 결과를 현재 회원의 goal·kcal·carb·pro·fat 과 calc 입력값에 저장한다
+  function applyCalcToMember() {
+    var m = curMember();
+    if (!m) return null;
+    var r = calcResult();
+    m.goal = r.goal;
+    m.kcal = r.target;
+    m.carb = r.carb;
+    m.pro = r.pro;
+    m.fat = r.fat;
+    m.calc = { sex: r.sex, age: r.age, height: r.height, activity: r.activity };
+    saveState();
+    renderTrainer();
+    renderCalcGoalBadge();
+    renderCalc();
+    showToast(m.name + ' 목표에 반영했어요 · ' + fmtInt(r.target) + 'kcal (' + CALC_GOALS[r.goal] + ')');
+    return m;
+  }
+
+  // 목적 칩 선택
+  function setCalcGoal(goal) {
+    calcGoal = calcGoalKey(goal) || 'maintain';
+    return renderCalc();
+  }
+
+  // 성별 칩 선택
+  function setCalcSex(sex) {
+    calcSex = sex === 'f' ? 'f' : 'm';
+    return renderCalc();
+  }
+
+  // 계산기 입력값(성별·나이·키·활동량)은 회원에 저장해 두었다가 다시 열 때 그대로 쓴다
+  function normalizeCalc(raw) {
+    var c = raw && typeof raw === 'object' ? raw : {};
+    var activity = num(c.activity);
+    if ([1.2, 1.375, 1.55, 1.725, 1.9].indexOf(activity) < 0) activity = 1.55;
+    var age = num(c.age);
+    var height = num(c.height);
+    return {
+      sex: c.sex === 'f' ? 'f' : 'm',
+      age: age === null ? 30 : Math.max(10, Math.min(100, Math.round(age))),
+      height: height === null ? 170 : Math.max(100, Math.min(230, Math.round(height))),
+      activity: activity
+    };
+  }
+
   function bindEvents() {
     on('tab-trainer', 'click', function () { switchTab('trainer'); });
     on('tab-posture', 'click', function () { switchTab('posture'); });
+    on('tab-calc', 'click', function () { switchTab('calc'); });
+    on('calc-weight', 'input', renderCalc);
+    on('calc-height', 'input', renderCalc);
+    on('calc-age', 'input', renderCalc);
+    on('calc-activity', 'change', renderCalc);
+    on('calc-goal-cut', 'click', function () { setCalcGoal('cut'); });
+    on('calc-goal-maintain', 'click', function () { setCalcGoal('maintain'); });
+    on('calc-goal-bulk', 'click', function () { setCalcGoal('bulk'); });
+    on('calc-sex-m', 'click', function () { setCalcSex('m'); });
+    on('calc-sex-f', 'click', function () { setCalcSex('f'); });
+    on('calc-apply-btn', 'click', applyCalcToMember);
 
     on('member-select', 'change', function (e) {
       appState.activeId = e.target.value;
@@ -2599,6 +2847,8 @@
     parseWorkoutVolume: parseWorkoutVolume,
     render: renderAll,
     switchTab: switchTab,
+    applyCalc: applyCalcToMember,
+    calcResult: calcResult,
     setPlumb: applyPlumb,
     setLevel: applyLevel,
     setPostureCols: applyCols,

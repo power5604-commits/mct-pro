@@ -135,6 +135,16 @@
   .delta-note { margin-top: 7px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.5; }
   .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .chips.three { grid-template-columns: repeat(3, 1fr); }
+  .chips.two { grid-template-columns: repeat(2, 1fr); }
+  .calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .calc-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .calc-select {
+    width: 100%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; padding: 11px 12px; font-family: inherit; font-size: 13px;
+    font-weight: 700; outline: none; min-width: 0;
+  }
+  .calc-select:focus { border-color: var(--accent); }
+  .calc-note { margin-top: 10px; text-align: left; }
   .chip {
     border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
     border-radius: 12px; padding: 11px 4px; text-align: center;
@@ -341,6 +351,7 @@
   <nav class="tabs" id="main-tabs" role="tablist">
     <button id="tab-trainer" class="active" type="button" role="tab">PT · Macros · Log</button>
     <button id="tab-posture" type="button" role="tab">Posture 6-Cut</button>
+    <button id="tab-calc" type="button" role="tab">Calorie Calc</button>
   </nav>
 
   <!-- ================= Trainer ================= -->
@@ -413,7 +424,7 @@
     </div>
 
     <div class="card">
-      <div class="card-label"><span>Calorie &amp; Macro Goals</span><span class="hint" id="t-macro-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="card-label"><span>Calorie &amp; Macro Goals</span><span class="row tight" style="gap:6px;align-items:center"><span class="badge" id="t-goal-badge" hidden></span><span class="hint" id="t-macro-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></span></div>
       <div class="macro-grid">
         <div class="macro-cell"><small>Target kcal</small><input id="t-kcal" type="number" inputmode="numeric" aria-label="Target calories"></div>
         <div class="macro-cell"><small>Carbs (g)</small><input id="t-carb" type="number" inputmode="numeric" aria-label="Carbohydrates"></div>
@@ -467,6 +478,57 @@
       <div class="delta-note" style="text-align:left">Tap a slot to add a photo. The red vertical line moves left/right and the blue horizontal line moves up/down so you can level the shoulders and hips. Photos stay only on this device (IndexedDB) and are never sent to the cloud.</div>
     </div>
   </section>
+  <!-- ================= Calorie calculator (Mifflin-St Jeor) ================= -->
+  <section id="panel-calc" hidden>
+    <div class="card">
+      <div class="card-label"><span>Member</span><span class="hint" id="calc-member-name" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="sub-title"><span>Goal</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">Calorie direction</span></div>
+      <div class="chips three" role="group" aria-label="Goal">
+        <button class="chip selected" id="calc-goal-cut" type="button">Cut</button>
+        <button class="chip" id="calc-goal-maintain" type="button">Maintain</button>
+        <button class="chip" id="calc-goal-bulk" type="button">Bulk</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>Body &amp; Activity</span><span class="badge muted">Mifflin-St Jeor</span></div>
+      <div class="sub-title"><span>Sex</span></div>
+      <div class="chips two" role="group" aria-label="Sex">
+        <button class="chip selected" id="calc-sex-m" type="button">Male</button>
+        <button class="chip" id="calc-sex-f" type="button">Female</button>
+      </div>
+      <div class="calc-grid" style="margin-top:8px">
+        <div class="macro-cell"><small>Weight (kg)</small><input id="calc-weight" type="number" inputmode="decimal" step="0.1" min="20" max="300" aria-label="Weight (kg)"></div>
+        <div class="macro-cell"><small>Height (cm)</small><input id="calc-height" type="number" inputmode="numeric" step="1" min="100" max="230" aria-label="Height (cm)"></div>
+        <div class="macro-cell"><small>Age (yrs)</small><input id="calc-age" type="number" inputmode="numeric" step="1" min="10" max="100" aria-label="Age (yrs)"></div>
+      </div>
+      <div class="sub-title"><span>Activity</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">Sessions per week</span></div>
+      <select class="calc-select" id="calc-activity" aria-label="Activity">
+        <option value="1.2">Sedentary / almost none</option>
+        <option value="1.375">Light · 1-3 days/week</option>
+        <option value="1.55" selected>Moderate · 3-5 days/week</option>
+        <option value="1.725">High · 6-7 days/week</option>
+        <option value="1.9">Very high · 2x/day or physical work</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="card-label"><span>Result</span><span class="badge" id="calc-goal-badge">—</span></div>
+      <div class="stat-grid">
+        <div class="stat"><small>BMR</small><b id="calc-bmr">—</b></div>
+        <div class="stat"><small>Maintenance (TDEE)</small><b id="calc-tdee">—</b></div>
+      </div>
+      <div class="stat" style="margin-top:8px"><small>Target kcal</small><b id="calc-target-kcal" class="accent">—</b></div>
+      <div class="calc-macros">
+        <div class="stat"><small>Carbs (g)</small><b id="calc-carb">—</b></div>
+        <div class="stat"><small>Protein (g)</small><b id="calc-pro">—</b></div>
+        <div class="stat"><small>Fat (g)</small><b id="calc-fat">—</b></div>
+      </div>
+      <div class="delta-note calc-note" id="calc-note">Based on the Mifflin-St Jeor equation. Cut subtracts 400 kcal from maintenance, bulk adds 300 kcal. Protein is 1.8-2.0 g per kg of body weight, fat at least 0.7 g per kg.</div>
+      <button class="primary-btn" id="calc-apply-btn" type="button" style="margin-top:10px" title="Save the result as this member’s calorie and macro goal">Apply to Current Member</button>
+    </div>
+  </section>
+
 </div>
 
 <div class="toast-host"><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
@@ -864,6 +926,8 @@
       ptTotal: 20,
       renewalIntent: '',
       checkinToken: newToken(),
+      goal: '',
+      calc: { sex: 'm', age: 30, height: 170, activity: 1.55 },
       kcal: 1750,
       carb: 180,
       pro: 130,
@@ -906,6 +970,8 @@
     m.pro = num(m.pro) || 130;
     m.fat = num(m.fat) || 55;
     m.splitMode = m.splitMode === '2' ? '2' : '3';
+    m.goal = (m.goal === 'cut' || m.goal === 'maintain' || m.goal === 'bulk') ? m.goal : '';
+    m.calc = normalizeCalc(m.calc);
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
     m.logs.forEach(function (l) {
       l.sleep = normalizeSleep(l.sleep);
@@ -952,7 +1018,7 @@
     if (num(parsed.plumbX) !== null) uiState.plumbX = Math.max(0, Math.min(100, Number(parsed.plumbX)));
     if (num(parsed.levelY) !== null) uiState.levelY = Math.max(0, Math.min(100, Number(parsed.levelY)));
     if (parsed.cols === '3' || parsed.cols === '1') uiState.cols = parsed.cols;
-    if (parsed.tab === 'posture') uiState.tab = 'posture';
+    if (parsed.tab === 'posture' || parsed.tab === 'calc') uiState.tab = parsed.tab;
   }
   function saveUI() {
     try {
@@ -1419,20 +1485,23 @@
   }
 
   function applyModeUI() {
-    var tab = uiState.tab === 'posture' ? 'posture' : 'trainer';
-    var vt = el('v-trainer'), vp = el('v-posture');
+    var tab = uiState.tab === 'posture' ? 'posture' : (uiState.tab === 'calc' ? 'calc' : 'trainer');
+    var vt = el('v-trainer'), vp = el('v-posture'), vc = el('panel-calc');
     if (vt) vt.hidden = tab !== 'trainer';
     if (vp) vp.hidden = tab !== 'posture';
-    var tt = el('tab-trainer'), tp = el('tab-posture');
+    if (vc) vc.hidden = tab !== 'calc';
+    var tt = el('tab-trainer'), tp = el('tab-posture'), tc = el('tab-calc');
     if (tt) tt.classList.toggle('active', tab === 'trainer');
     if (tp) tp.classList.toggle('active', tab === 'posture');
+    if (tc) tc.classList.toggle('active', tab === 'calc');
   }
 
   function switchTab(tab) {
-    uiState.tab = tab === 'posture' ? 'posture' : 'trainer';
+    uiState.tab = tab === 'posture' ? 'posture' : (tab === 'calc' ? 'calc' : 'trainer');
     saveUI();
     applyModeUI();
     if (uiState.tab === 'posture') renderPosture();
+    if (uiState.tab === 'calc') renderCalcState();
     renderCloudBadges();
   }
 
@@ -1467,6 +1536,7 @@
     renderCloudBadges();
     applyModeUI();
     renderDeleteState();
+    renderCalcState();
   }
 
   // =========================================================================
@@ -1910,7 +1980,7 @@
         (total === null ? '' : ' · change ' + (total > 0 ? '+' : '') + total.toFixed(1) + 'kg'),
       '▪ Sleep / Condition / NEAT: ' + ((last && last.sleep) || '-') + ' / ' + ((last && last.cond) || '-') + ' / ' + ((last && last.neat) || '-'),
       '▪ Avg. steps: ' + (st === null ? 'No entry' : fmtInt(st) + ' steps'),
-      '▪ Goal: ' + fmtInt(m.kcal) + ' kcal (C ' + m.carb + 'g · P ' + m.pro + 'g · F ' + m.fat + 'g)',
+      '▪ Goal' + (calcGoalKey(m.goal) ? ' (' + CALC_GOALS[m.goal] + ')' : '') + ': ' + fmtInt(m.kcal) + ' kcal (C ' + m.carb + 'g · P ' + m.pro + 'g · F ' + m.fat + 'g)',
       '▪ PT: ' + m.ptUsed + '/' + m.ptTotal + ' sessions (' + pct + '% · ' + Math.max(0, m.ptTotal - m.ptUsed) + ' left)' +
         ' · Renewal intent: ' + (m.renewalIntent ? intentLabel(m.renewalIntent) : 'Undecided'),
       '▪ Note: ' + ((last && last.memo) || 'No special notes'),
@@ -2404,9 +2474,187 @@
     return true;
   }
 
+  // ---------------------------------------------------------------------
+  // Calorie calculator: Mifflin-St Jeor BMR, maintenance (TDEE), goal calorie target and macros
+  // ---------------------------------------------------------------------
+  var CALC_GOALS = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' };
+  var calcGoal = 'maintain';
+  var calcSex = 'm';
+  var calcMemberId = '';
+
+  function calcGoalKey(v) { return CALC_GOALS[v] ? v : ''; }
+
+  // Latest logged weight of the current member (null -> default 70 kg)
+  function calcLastWeight(m) {
+    var logs = m ? sortedLogs(m) : [];
+    for (var i = logs.length - 1; i >= 0; i--) {
+      if (num(logs[i].weight) !== null) return Number(logs[i].weight);
+    }
+    return null;
+  }
+
+  // Read a number field; empty or <= 0 falls back to the default
+  function calcNum(id, fallback) {
+    var n = el(id);
+    var v = num(n ? String(n.value || '').replace(/,/g, '').trim() : '');
+    return v === null || v <= 0 ? fallback : v;
+  }
+
+  // Mifflin-St Jeor BMR - male 10w + 6.25h - 5a + 5 / female 10w + 6.25h - 5a - 161
+  function calcBmr(sex, weight, height, age) {
+    var base = 10 * weight + 6.25 * height - 5 * age;
+    return sex === 'f' ? base - 161 : base + 5;
+  }
+
+  // Activity multiplier (default 1.55 = 3-5 days a week)
+  function calcActivity() {
+    var sel = el('calc-activity');
+    var v = num(sel ? sel.value : null);
+    return v === null || v <= 0 ? 1.55 : v;
+  }
+
+  // BMR -> TDEE -> goal calorie target -> macros (g) in one pass
+  function calcResult() {
+    var sex = calcSex === 'f' ? 'f' : 'm';
+    var goal = calcGoalKey(calcGoal) || 'maintain';
+    var weight = calcNum('calc-weight', 70);
+    var height = calcNum('calc-height', 170);
+    var age = calcNum('calc-age', 30);
+    var activity = calcActivity();
+    var bmr = calcBmr(sex, weight, height, age);
+    var tdee = Math.round(bmr * activity);
+    var target = goal === 'cut' ? Math.max(1200, tdee - 400) : (goal === 'bulk' ? tdee + 300 : tdee);
+    var pro = Math.round(weight * (goal === 'cut' ? 2.0 : 1.8));
+    var fat = Math.round(Math.max(weight * 0.7, (target * 0.25) / 9));
+    var carb = Math.round(Math.max(50, (target - pro * 4 - fat * 9) / 4));
+    return { sex: sex, goal: goal, weight: weight, height: height, age: age, activity: activity,
+      bmr: bmr, tdee: tdee, target: target, carb: carb, pro: pro, fat: fat };
+  }
+
+  // Live result card plus selected goal / sex chips
+  function renderCalc() {
+    var r = calcResult();
+    setText('calc-bmr', fmtInt(Math.round(r.bmr)) + ' kcal');
+    setText('calc-tdee', fmtInt(r.tdee) + ' kcal');
+    setText('calc-target-kcal', fmtInt(r.target) + ' kcal');
+    setText('calc-carb', fmtInt(r.carb) + 'g');
+    setText('calc-pro', fmtInt(r.pro) + 'g');
+    setText('calc-fat', fmtInt(r.fat) + 'g');
+    setText('calc-goal-badge', CALC_GOALS[r.goal]);
+    var goalChips = [['calc-goal-cut', 'cut'], ['calc-goal-maintain', 'maintain'], ['calc-goal-bulk', 'bulk']];
+    for (var i = 0; i < goalChips.length; i++) {
+      var chip = el(goalChips[i][0]);
+      if (chip) chip.classList.toggle('selected', goalChips[i][1] === r.goal);
+    }
+    var mChip = el('calc-sex-m'), fChip = el('calc-sex-f');
+    if (mChip) mChip.classList.toggle('selected', r.sex !== 'f');
+    if (fChip) fChip.classList.toggle('selected', r.sex === 'f');
+    return r;
+  }
+
+  // Refill the inputs only when the member changes (weight = last log, height 170 / age 30 / activity 1.55)
+  function fillCalcInputs() {
+    var m = curMember();
+    var c = (m && m.calc) || {};
+    calcSex = c.sex === 'f' ? 'f' : 'm';
+    calcGoal = calcGoalKey(m && m.goal) || 'maintain';
+    var last = calcLastWeight(m);
+    var w = el('calc-weight');
+    if (w) w.value = last === null ? '70' : String(round1(last));
+    var h = el('calc-height');
+    if (h) h.value = String(num(c.height) !== null ? c.height : 170);
+    var a = el('calc-age');
+    if (a) a.value = String(num(c.age) !== null ? c.age : 30);
+    var sel = el('calc-activity');
+    if (sel) sel.value = String(num(c.activity) !== null ? c.activity : 1.55);
+    var nm = el('calc-member-name');
+    if (nm) {
+      nm.textContent = m ? (m.name + (last === null ? '' : ' · last ' + round1(last) + 'kg')) : 'No member';
+    }
+  }
+
+  // Goal badge on the trainer goal card (hidden while no goal is set)
+  function renderCalcGoalBadge() {
+    var m = curMember();
+    var g = calcGoalKey(m && m.goal);
+    var badge = el('t-goal-badge');
+    if (!badge) return;
+    badge.hidden = !g;
+    badge.textContent = g ? CALC_GOALS[g] : '';
+  }
+
+  // Match the panel and the goal badge to the current member
+  function renderCalcState() {
+    var m = curMember();
+    var id = m ? m.id : '';
+    if (id !== calcMemberId) {
+      calcMemberId = id;
+      fillCalcInputs();
+    }
+    renderCalcGoalBadge();
+    renderCalc();
+  }
+
+  // Save the result into goal, kcal, carb, pro, fat and the calc inputs of the member
+  function applyCalcToMember() {
+    var m = curMember();
+    if (!m) return null;
+    var r = calcResult();
+    m.goal = r.goal;
+    m.kcal = r.target;
+    m.carb = r.carb;
+    m.pro = r.pro;
+    m.fat = r.fat;
+    m.calc = { sex: r.sex, age: r.age, height: r.height, activity: r.activity };
+    saveState();
+    renderTrainer();
+    renderCalcGoalBadge();
+    renderCalc();
+    showToast(m.name + ': goal updated · ' + fmtInt(r.target) + ' kcal (' + CALC_GOALS[r.goal] + ')');
+    return m;
+  }
+
+  // Pick the goal chip
+  function setCalcGoal(goal) {
+    calcGoal = calcGoalKey(goal) || 'maintain';
+    return renderCalc();
+  }
+
+  // Pick the sex chip
+  function setCalcSex(sex) {
+    calcSex = sex === 'f' ? 'f' : 'm';
+    return renderCalc();
+  }
+
+  // Keep the calculator inputs (sex, age, height, activity) on the member and reuse them next time
+  function normalizeCalc(raw) {
+    var c = raw && typeof raw === 'object' ? raw : {};
+    var activity = num(c.activity);
+    if ([1.2, 1.375, 1.55, 1.725, 1.9].indexOf(activity) < 0) activity = 1.55;
+    var age = num(c.age);
+    var height = num(c.height);
+    return {
+      sex: c.sex === 'f' ? 'f' : 'm',
+      age: age === null ? 30 : Math.max(10, Math.min(100, Math.round(age))),
+      height: height === null ? 170 : Math.max(100, Math.min(230, Math.round(height))),
+      activity: activity
+    };
+  }
+
   function bindEvents() {
     on('tab-trainer', 'click', function () { switchTab('trainer'); });
     on('tab-posture', 'click', function () { switchTab('posture'); });
+    on('tab-calc', 'click', function () { switchTab('calc'); });
+    on('calc-weight', 'input', renderCalc);
+    on('calc-height', 'input', renderCalc);
+    on('calc-age', 'input', renderCalc);
+    on('calc-activity', 'change', renderCalc);
+    on('calc-goal-cut', 'click', function () { setCalcGoal('cut'); });
+    on('calc-goal-maintain', 'click', function () { setCalcGoal('maintain'); });
+    on('calc-goal-bulk', 'click', function () { setCalcGoal('bulk'); });
+    on('calc-sex-m', 'click', function () { setCalcSex('m'); });
+    on('calc-sex-f', 'click', function () { setCalcSex('f'); });
+    on('calc-apply-btn', 'click', applyCalcToMember);
 
     on('member-select', 'change', function (e) {
       appState.activeId = e.target.value;
@@ -2631,6 +2879,8 @@
     parseWorkoutVolume: parseWorkoutVolume,
     render: renderAll,
     switchTab: switchTab,
+    applyCalc: applyCalcToMember,
+    calcResult: calcResult,
     setPlumb: applyPlumb,
     setLevel: applyLevel,
     setPostureCols: applyCols,
