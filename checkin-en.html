@@ -145,6 +145,20 @@
   .steps-input::-webkit-outer-spin-button,
   .steps-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .steps-note { font-size: 12px; color: var(--muted); margin: 6px 0 8px; line-height: 1.45; }
+  .fs-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .fs-bar [hidden] { display: none !important; }
+  .fs-btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 10px; padding: 7px 11px; font-family: inherit; font-size: 12px;
+    font-weight: 800; line-height: 1.2; cursor: pointer; min-height: 32px;
+  }
+  .fs-btn:active { transform: scale(0.98); }
+  .fs-btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+  .fs-badge {
+    font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap;
+  }
+  .fs-hint { font-size: 11px; font-weight: 700; color: var(--muted); }
   .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .chips.three { grid-template-columns: repeat(3, 1fr); }
   .chip {
@@ -395,6 +409,12 @@
         <input class="steps-input" id="m-kcal-input" type="number" inputmode="numeric" min="0" max="15000" step="10" placeholder="e.g. 1850" aria-label="Today’s calories, type a number">
         <span class="unit">kcal</span>
       </div>
+      <div class="fs-bar" id="m-fs-bar">
+        <button class="fs-btn" type="button" id="m-fs-connect-btn">🥑 Connect fatsecret</button>
+        <button class="fs-btn" type="button" id="m-fs-sync-btn" hidden>🔄 Sync from fatsecret</button>
+        <span class="fs-badge" id="m-fs-status" hidden>Connected</span>
+        <span class="fs-hint" id="m-fs-hint">Connect once and today’s calories load automatically</span>
+      </div>
       <div class="steps-note" id="m-kcal-note">Type just the number. Leave it blank to skip today’s calories.</div>
     </div>
 
@@ -630,6 +650,7 @@
 
   // Typed input: keep the number as an integer
   function setKcalFromInput(raw) {
+    fsPending = null; // Typing clears the value synced from fatsecret
     var s = String(raw === null || raw === undefined ? '' : raw).replace(/,/g, '').trim();
     if (s === '') {
       draft.kcal = '';
@@ -643,6 +664,170 @@
     var kIn = el('m-kcal-input');
     if (!kIn || document.activeElement === kIn) return;
     kIn.value = draft.kcal === '' || draft.kcal === null || draft.kcal === undefined ? '' : String(draft.kcal);
+  }
+
+  // Only one fatsecret sync runs at a time
+  var fsSyncing = null;
+  // Keep the value just synced from fatsecret even if a cloud pull lands later
+  var fsPending = null;
+
+  // fatsecret Edge Function URL (Supabase URL + /functions/v1/fatsecret-sync)
+  function fsBase() {
+    var u = cloudCfg && cloudCfg.url ? String(cloudCfg.url) : '';
+    return u ? u.replace(/\/+$/, '') + '/functions/v1/fatsecret-sync' : '';
+  }
+
+  function fsMemberId() {
+    var m = curMember();
+    return m && m.id ? String(m.id) : '';
+  }
+
+  function fsReady() {
+    return !!fsBase() && !!fsMemberId() && cloudLinked();
+  }
+
+  // Swap [Connect] for [Sync] + [Connected] badge depending on the link state
+  function fsSetConnected(connected) {
+    var c = el('m-fs-connect-btn');
+    var s = el('m-fs-sync-btn');
+    var b = el('m-fs-status');
+    var h = el('m-fs-hint');
+    if (c) c.hidden = !!connected;
+    if (s) s.hidden = !connected;
+    if (b) b.hidden = !connected;
+    if (h) h.hidden = !!connected;
+  }
+
+  function fsBusy(on) {
+    var s = el('m-fs-sync-btn');
+    if (s) s.disabled = !!on;
+  }
+
+  function fsReadJson(res) {
+    return res.text().then(function (txt) {
+      var data = null;
+      try { data = JSON.parse(txt); } catch (e) { data = null; }
+      return { status: res.status, data: data };
+    });
+  }
+
+  // Start URL: pass this page (query kept, fs removed) as return_url
+  function fsConnectUrl() {
+    if (!fsReady()) return '';
+    var clean = String(location.href || '');
+    try {
+      var u = new URL(clean);
+      u.searchParams.delete('fs');
+      clean = u.toString();
+    } catch (e) {}
+    return fsBase() + '?action=start&client_id=' + encodeURIComponent(fsMemberId()) +
+      '&return_url=' + encodeURIComponent(clean);
+  }
+
+  // [Connect fatsecret] · without cloud config only show the guidance toast
+  function fsConnect() {
+    var target = fsConnectUrl();
+    if (!target) {
+      showToast(cloudOn() ? 'Open the check-in link from your trainer to connect fatsecret.' : 'Get a check-in link with cloud setup from your trainer first.');
+      return false;
+    }
+    window.location.href = target;
+    return true;
+  }
+
+  // Connection status check (connected === true shows the connected state)
+  function fsStatus() {
+    if (!fsReady()) {
+      fsSetConnected(false);
+      return Promise.resolve({ ok: false, reason: 'not-configured' });
+    }
+    return fetch(fsBase() + '?action=status&client_id=' + encodeURIComponent(fsMemberId()))
+      .then(fsReadJson)
+      .then(function (r) {
+        var data = r.data || {};
+        var connected = data.connected === true;
+        fsSetConnected(connected);
+        return { ok: true, connected: connected, configured: data.configured !== false };
+      })
+      .catch(function (err) {
+        fsSetConnected(false);
+        return { ok: false, reason: String((err && err.message) || err) };
+      });
+  }
+
+  // Today calories sync: put the returned kcal into #m-kcal-input
+  function fsSync() {
+    if (!fsReady()) {
+      showToast(cloudOn() ? 'Open the check-in link from your trainer to connect fatsecret.' : 'Get a check-in link with cloud setup from your trainer first.');
+      return Promise.resolve({ ok: false, reason: 'not-configured' });
+    }
+    if (fsSyncing) return fsSyncing;
+    fsBusy(true);
+    fsSyncing = fetch(fsBase() + '?action=sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: fsMemberId(), date: todayISO() })
+    }).then(fsReadJson).then(function (r) {
+      var data = r.data || {};
+      if (data.error === 'fatsecret_secrets_not_configured' || data.configured === false) {
+        showToast('Your trainer has not finished the fatsecret API secret setup yet.');
+        return { ok: false, reason: 'secrets' };
+      }
+      if (data.error === 'not_connected') {
+        fsSetConnected(false);
+        showToast('The fatsecret connection was lost. Please connect fatsecret again.');
+        return { ok: false, reason: 'not-connected' };
+      }
+      if (data.ok !== true) {
+        showToast('Could not load calories from fatsecret. Please try again in a moment.');
+        return { ok: false, reason: data.error || 'failed' };
+      }
+      var k = num(data.kcal);
+      k = k === null ? 0 : Math.round(k);
+      setKcalFromInput(String(k));
+      fsPending = { date: todayISO(), value: k };
+      showKcalInputValue();
+      var kIn = el('m-kcal-input');
+      if (kIn) kIn.value = String(k);
+      fsSetConnected(true);
+      if (k > 0) showToast('Loaded ' + k.toLocaleString() + ' kcal from fatsecret!');
+      else showToast('No meals recorded in fatsecret today yet.');
+      return { ok: true, kcal: k };
+    }).catch(function (err) {
+      showToast('Could not load calories from fatsecret. Please try again in a moment.');
+      return { ok: false, reason: String((err && err.message) || err) };
+    }).then(function (res) {
+      fsSyncing = null;
+      fsBusy(false);
+      return res;
+    });
+    return fsSyncing;
+  }
+
+  // Page load: ?fs=connected return syncs right away, otherwise check the status only
+  function fsInit() {
+    var sp = new URLSearchParams(String(location.search || ''));
+    var back = sp.get('fs') === 'connected';
+    if (back) {
+      showToast('fatsecret is connected! Fetching today’s calories.');
+      fsSetConnected(true);
+      try {
+        var u = new URL(location.href);
+        u.searchParams.delete('fs');
+        history.replaceState(null, '', u.toString());
+      } catch (e) {}
+      if (!fsReady()) {
+        fsSetConnected(false);
+        return;
+      }
+      setTimeout(function () { fsSync(); }, 250);
+      return;
+    }
+    if (!fsReady()) {
+      fsSetConnected(false);
+      return;
+    }
+    fsStatus();
   }
 
   function uuidV4() {
@@ -709,6 +894,8 @@
   var draftExisting = false;
   var toastTimer = null;
   var cloudBusy = false;
+  // Built-in cloud (trainer Supabase): used for sync when nothing is saved on this device
+  var DEFAULT_SB = { url: 'https://mygdlijzebbyjbkthrcc.supabase.co', key: 'sb_publishable_qkAa8_hK2jMUwuFu2RZWoA_W-cmbNvh' };
   var cloudCfg = { url: '', key: '' };
 
   function createMember(name) {
@@ -835,16 +1022,23 @@
   function loadCloudConfig() {
     var raw = null;
     try { raw = localStorage.getItem(CLOUD_KEY); } catch (e) {}
-    if (!raw) { cloudCfg = { url: '', key: '' }; return cloudCfg; }
     var parsed = null;
-    try { parsed = JSON.parse(raw); } catch (e) {}
-    cloudCfg = {
-      url: normalizeCloudUrl(parsed && parsed.url),
-      key: String((parsed && parsed.key) || '').trim()
-    };
+    if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
+    if (parsed) {
+      // A saved setting always wins (including a deliberately emptied one)
+      cloudCfg = {
+        url: normalizeCloudUrl(parsed.url),
+        key: String(parsed.key || '').trim()
+      };
+      return cloudCfg;
+    }
+    // With no saved setting, sync against the built-in Supabase right away
+    cloudCfg = { url: DEFAULT_SB.url, key: DEFAULT_SB.key };
     return cloudCfg;
   }
   function cloudOn() { return !!(cloudCfg.url && cloudCfg.key); }
+  // Even with a cloud config, only a member who arrived through a trainer link (?cid=...) writes to the cloud
+  function cloudLinked() { return cloudOn() && !!(appState && appState.linked); }
   function saveCloudConfig(url, key, silent) {
     cloudCfg = { url: normalizeCloudUrl(url), key: String(key || '').trim() };
     try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
@@ -917,7 +1111,7 @@
   }
 
   function cloudUpsertCheckin(m, rec) {
-    if (!cloudOn()) return Promise.resolve({ ok: false, skipped: true, reason: 'not-configured' });
+    if (!cloudLinked()) return Promise.resolve({ ok: false, skipped: true, reason: 'not-linked' });
     var row = buildCheckinRow(m, rec);
     return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
       method: 'POST',
@@ -1028,6 +1222,11 @@
       s.className = 'cloud-status warn';
       return;
     }
+    if (!appState || !appState.linked) {
+      s.textContent = 'Demo mode · open the check-in link from your trainer to send your records.';
+      s.className = 'cloud-status warn';
+      return;
+    }
     s.textContent = text || 'Save to send it straight to the trainer screen.';
     s.className = 'cloud-status ok';
   }
@@ -1131,7 +1330,8 @@
       cond: (base && base.cond) || '',
       neat: baseSteps === null ? '' : stepsLabel(baseSteps),
       steps: baseSteps === null ? '' : baseSteps,
-      kcal: t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : '',
+      kcal: fsPending && fsPending.date === todayISO() ? fsPending.value
+        : (t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : ''),
       memo: (t && t.memo) || '',
       intent: (t && t.renewalIntent) || m.renewalIntent || ''
     };
@@ -1390,8 +1590,8 @@
     var t = el('m-save');
     if (t) t.textContent = existed ? 'Update Today\'s Check-in' : 'Complete Today\'s Check-in';
     showToast(existed ? 'Today\'s check-in updated (no duplicate saved)'
-      : (cloudOn() ? 'Saved! Reflected on the trainer screen right away.' : 'Saved on this device.'));
-    setMemberCloudStatus(cloudOn() ? 'Sending to cloud…' : '');
+      : (cloudLinked() ? 'Saved! Reflected on the trainer screen right away.' : 'Saved on this device.'));
+    setMemberCloudStatus(cloudLinked() ? 'Sending to cloud…' : '');
     cloudUpsertCheckin(m, rec).then(function (res) {
       if (res.ok) {
         var todayRec = logOf(m, date) || rec;
@@ -1419,7 +1619,7 @@
     saveState();
     renderMember();
     showToast('Renewal intent · ' + intentLabel(key));
-    if (t && cloudOn()) {
+    if (t && cloudLinked()) {
       cloudUpsertCheckin(m, t).then(function (res) {
         if (res.ok) {
           if (syncLocalSavedAt(t, res)) saveState();
@@ -1548,6 +1748,8 @@
     on('m-memo', 'input', function (e) { draft.memo = e.target.value; });
     on('m-steps-input', 'input', function (e) { setStepsFromInput(e.target.value); });
     on('m-kcal-input', 'input', function (e) { setKcalFromInput(e.target.value); });
+    on('m-fs-connect-btn', 'click', function () { fsConnect(); });
+    on('m-fs-sync-btn', 'click', function () { fsSync(); });
     on('m-save', 'click', function () { saveCheckin(); });
 
     var intentBox = el('m-intent-chips');
@@ -1591,6 +1793,7 @@
     applyRoute();
     renderAll();
     if (cloudOn() && appState.linked) setTimeout(function () { pullCloudNow(true); }, 350);
+    fsInit();
   }
 
   // Public API for tests & external handles
@@ -1614,6 +1817,12 @@
     render: renderAll,
     syncDraft: syncDraft,
     applyRoute: applyRoute,
+    fatsecret: {
+      status: fsStatus,
+      sync: fsSync,
+      connectUrl: fsConnectUrl,
+      isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }
+    },
     cloud: {
       config: function () { return cloudCfg; },
       save: saveCloudConfig,

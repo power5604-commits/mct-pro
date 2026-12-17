@@ -846,6 +846,8 @@
   var photoCache = new Map();
   var pendingRestore = null;
   var pendingDeleteId = '';
+  // Built-in cloud (trainer Supabase): used for sync when nothing is saved on this device
+  var DEFAULT_SB = { url: 'https://mygdlijzebbyjbkthrcc.supabase.co', key: 'sb_publishable_qkAa8_hK2jMUwuFu2RZWoA_W-cmbNvh' };
   var cloudCfg = { url: '', key: '' };
 
   function emptyPosture() {
@@ -1149,13 +1151,18 @@
   function loadCloudConfig() {
     var raw = null;
     try { raw = localStorage.getItem(CLOUD_KEY); } catch (e) {}
-    if (!raw) { cloudCfg = { url: '', key: '' }; return cloudCfg; }
     var parsed = null;
-    try { parsed = JSON.parse(raw); } catch (e) {}
-    cloudCfg = {
-      url: normalizeCloudUrl(parsed && parsed.url),
-      key: String((parsed && parsed.key) || '').trim()
-    };
+    if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
+    if (parsed) {
+      // A saved setting always wins (including a deliberately emptied one)
+      cloudCfg = {
+        url: normalizeCloudUrl(parsed.url),
+        key: String(parsed.key || '').trim()
+      };
+      return cloudCfg;
+    }
+    // With no saved setting, sync against the built-in Supabase right away
+    cloudCfg = { url: DEFAULT_SB.url, key: DEFAULT_SB.key };
     return cloudCfg;
   }
   function cloudOn() { return !!(cloudCfg.url && cloudCfg.key); }
@@ -1167,8 +1174,9 @@
     return cloudCfg;
   }
   function clearCloudConfig() {
+    // Clearing the cloud setting keeps local mode instead of restoring the default
     cloudCfg = { url: '', key: '' };
-    try { localStorage.removeItem(CLOUD_KEY); } catch (e) {}
+    try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
     renderCloudBadges();
   }
 

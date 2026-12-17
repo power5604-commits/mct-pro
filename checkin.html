@@ -145,6 +145,20 @@
   .steps-input::-webkit-outer-spin-button,
   .steps-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .steps-note { font-size: 12px; color: var(--muted); margin: 6px 0 8px; line-height: 1.45; }
+  .fs-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .fs-bar [hidden] { display: none !important; }
+  .fs-btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 10px; padding: 7px 11px; font-family: inherit; font-size: 12px;
+    font-weight: 800; line-height: 1.2; cursor: pointer; min-height: 32px;
+  }
+  .fs-btn:active { transform: scale(0.98); }
+  .fs-btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+  .fs-badge {
+    font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap;
+  }
+  .fs-hint { font-size: 11px; font-weight: 700; color: var(--muted); }
   .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .chips.three { grid-template-columns: repeat(3, 1fr); }
   .chip {
@@ -395,6 +409,12 @@
         <input class="steps-input" id="m-kcal-input" type="number" inputmode="numeric" min="0" max="15000" step="10" placeholder="예: 1850" aria-label="오늘 섭취 칼로리 직접 입력">
         <span class="unit">kcal</span>
       </div>
+      <div class="fs-bar" id="m-fs-bar">
+        <button class="fs-btn" type="button" id="m-fs-connect-btn">🥑 팻시크릿 연결하기</button>
+        <button class="fs-btn" type="button" id="m-fs-sync-btn" hidden>🔄 팻시크릿에서 불러오기</button>
+        <span class="fs-badge" id="m-fs-status" hidden>연결됨</span>
+        <span class="fs-hint" id="m-fs-hint">한 번만 연결하면 오늘 칼로리를 자동으로 불러와요</span>
+      </div>
       <div class="steps-note" id="m-kcal-note">숫자만 입력하면 돼요. 비워 두면 오늘 칼로리는 기록하지 않아요.</div>
     </div>
 
@@ -602,6 +622,7 @@
 
   // 직접 입력: 숫자를 정수로 보관한다
   function setKcalFromInput(raw) {
+    fsPending = null; // 직접 고치면 팻시크릿 동기화 값은 버린다
     var s = String(raw === null || raw === undefined ? '' : raw).replace(/,/g, '').trim();
     if (s === '') {
       draft.kcal = '';
@@ -615,6 +636,170 @@
     var kIn = el('m-kcal-input');
     if (!kIn || document.activeElement === kIn) return;
     kIn.value = draft.kcal === '' || draft.kcal === null || draft.kcal === undefined ? '' : String(draft.kcal);
+  }
+
+  // 팻시크릿 동기화는 한 번에 하나만 돈다
+  var fsSyncing = null;
+  // 팻시크릿에서 막 불러온 값: 클라우드 pull 이 뒤늦게 들어와도 이 값은 지킨다
+  var fsPending = null;
+
+  // 팻시크릿 Edge Function 주소 (Supabase URL + /functions/v1/fatsecret-sync)
+  function fsBase() {
+    var u = cloudCfg && cloudCfg.url ? String(cloudCfg.url) : '';
+    return u ? u.replace(/\/+$/, '') + '/functions/v1/fatsecret-sync' : '';
+  }
+
+  function fsMemberId() {
+    var m = curMember();
+    return m && m.id ? String(m.id) : '';
+  }
+
+  function fsReady() {
+    return !!fsBase() && !!fsMemberId() && cloudLinked();
+  }
+
+  // 연결 여부에 따라 [연결하기] / [불러오기] + [연결됨] 배지를 바꾼다
+  function fsSetConnected(connected) {
+    var c = el('m-fs-connect-btn');
+    var s = el('m-fs-sync-btn');
+    var b = el('m-fs-status');
+    var h = el('m-fs-hint');
+    if (c) c.hidden = !!connected;
+    if (s) s.hidden = !connected;
+    if (b) b.hidden = !connected;
+    if (h) h.hidden = !!connected;
+  }
+
+  function fsBusy(on) {
+    var s = el('m-fs-sync-btn');
+    if (s) s.disabled = !!on;
+  }
+
+  function fsReadJson(res) {
+    return res.text().then(function (txt) {
+      var data = null;
+      try { data = JSON.parse(txt); } catch (e) { data = null; }
+      return { status: res.status, data: data };
+    });
+  }
+
+  // 연결 시작 주소: 지금 페이지(쿼리 포함, fs 제외)를 return_url 로 넘긴다
+  function fsConnectUrl() {
+    if (!fsReady()) return '';
+    var clean = String(location.href || '');
+    try {
+      var u = new URL(clean);
+      u.searchParams.delete('fs');
+      clean = u.toString();
+    } catch (e) {}
+    return fsBase() + '?action=start&client_id=' + encodeURIComponent(fsMemberId()) +
+      '&return_url=' + encodeURIComponent(clean);
+  }
+
+  // [🥑 팻시크릿 연결하기] · 클라우드 설정이 없으면 안내만 한다
+  function fsConnect() {
+    var target = fsConnectUrl();
+    if (!target) {
+      showToast(cloudOn() ? '트레이너에게 받은 체크인 링크로 열면 팻시크릿을 연결할 수 있어요.' : '먼저 트레이너에게 클라우드 연결이 포함된 체크인 링크를 받아 주세요.');
+      return false;
+    }
+    window.location.href = target;
+    return true;
+  }
+
+  // 연결 상태 조회 (connected === true 이면 연결됨으로 표시)
+  function fsStatus() {
+    if (!fsReady()) {
+      fsSetConnected(false);
+      return Promise.resolve({ ok: false, reason: 'not-configured' });
+    }
+    return fetch(fsBase() + '?action=status&client_id=' + encodeURIComponent(fsMemberId()))
+      .then(fsReadJson)
+      .then(function (r) {
+        var data = r.data || {};
+        var connected = data.connected === true;
+        fsSetConnected(connected);
+        return { ok: true, connected: connected, configured: data.configured !== false };
+      })
+      .catch(function (err) {
+        fsSetConnected(false);
+        return { ok: false, reason: String((err && err.message) || err) };
+      });
+  }
+
+  // 오늘 칼로리 동기화: 응답 kcal 을 #m-kcal-input 에 채운다
+  function fsSync() {
+    if (!fsReady()) {
+      showToast(cloudOn() ? '트레이너에게 받은 체크인 링크로 열면 팻시크릿을 연결할 수 있어요.' : '먼저 트레이너에게 클라우드 연결이 포함된 체크인 링크를 받아 주세요.');
+      return Promise.resolve({ ok: false, reason: 'not-configured' });
+    }
+    if (fsSyncing) return fsSyncing;
+    fsBusy(true);
+    fsSyncing = fetch(fsBase() + '?action=sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: fsMemberId(), date: todayISO() })
+    }).then(fsReadJson).then(function (r) {
+      var data = r.data || {};
+      if (data.error === 'fatsecret_secrets_not_configured' || data.configured === false) {
+        showToast('트레이너의 팻시크릿 API 시크릿 설정이 아직 완료되지 않았어요.');
+        return { ok: false, reason: 'secrets' };
+      }
+      if (data.error === 'not_connected') {
+        fsSetConnected(false);
+        showToast('팻시크릿 연결이 끊겼어요. [팻시크릿 연결하기]로 다시 연결해 주세요.');
+        return { ok: false, reason: 'not-connected' };
+      }
+      if (data.ok !== true) {
+        showToast('팻시크릿에서 칼로리를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        return { ok: false, reason: data.error || 'failed' };
+      }
+      var k = num(data.kcal);
+      k = k === null ? 0 : Math.round(k);
+      setKcalFromInput(String(k));
+      fsPending = { date: todayISO(), value: k };
+      showKcalInputValue();
+      var kIn = el('m-kcal-input');
+      if (kIn) kIn.value = String(k);
+      fsSetConnected(true);
+      if (k > 0) showToast('팻시크릿에서 ' + k.toLocaleString() + 'kcal를 불러왔어요!');
+      else showToast('오늘 팻시크릿에 기록된 식단이 아직 없어요.');
+      return { ok: true, kcal: k };
+    }).catch(function (err) {
+      showToast('팻시크릿에서 칼로리를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      return { ok: false, reason: String((err && err.message) || err) };
+    }).then(function (res) {
+      fsSyncing = null;
+      fsBusy(false);
+      return res;
+    });
+    return fsSyncing;
+  }
+
+  // 페이지 로드: ?fs=connected 복귀이면 바로 sync, 아니면 연결 상태만 확인
+  function fsInit() {
+    var sp = new URLSearchParams(String(location.search || ''));
+    var back = sp.get('fs') === 'connected';
+    if (back) {
+      showToast('팻시크릿이 연결되었어요! 오늘 칼로리를 불러옵니다.');
+      fsSetConnected(true);
+      try {
+        var u = new URL(location.href);
+        u.searchParams.delete('fs');
+        history.replaceState(null, '', u.toString());
+      } catch (e) {}
+      if (!fsReady()) {
+        fsSetConnected(false);
+        return;
+      }
+      setTimeout(function () { fsSync(); }, 250);
+      return;
+    }
+    if (!fsReady()) {
+      fsSetConnected(false);
+      return;
+    }
+    fsStatus();
   }
 
   function uuidV4() {
@@ -681,6 +866,8 @@
   var draftExisting = false;
   var toastTimer = null;
   var cloudBusy = false;
+  // 기본 클라우드 (트레이너 Supabase): 저장된 설정이 없으면 이 값으로 바로 동기화한다
+  var DEFAULT_SB = { url: 'https://mygdlijzebbyjbkthrcc.supabase.co', key: 'sb_publishable_qkAa8_hK2jMUwuFu2RZWoA_W-cmbNvh' };
   var cloudCfg = { url: '', key: '' };
 
   function createMember(name) {
@@ -807,16 +994,23 @@
   function loadCloudConfig() {
     var raw = null;
     try { raw = localStorage.getItem(CLOUD_KEY); } catch (e) {}
-    if (!raw) { cloudCfg = { url: '', key: '' }; return cloudCfg; }
     var parsed = null;
-    try { parsed = JSON.parse(raw); } catch (e) {}
-    cloudCfg = {
-      url: normalizeCloudUrl(parsed && parsed.url),
-      key: String((parsed && parsed.key) || '').trim()
-    };
+    if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
+    if (parsed) {
+      // 저장된 설정(값을 비운 경우 포함)이 있으면 그 값이 항상 우선이다
+      cloudCfg = {
+        url: normalizeCloudUrl(parsed.url),
+        key: String(parsed.key || '').trim()
+      };
+      return cloudCfg;
+    }
+    // 저장된 설정이 없으면 기본 Supabase 로 바로 동기화한다
+    cloudCfg = { url: DEFAULT_SB.url, key: DEFAULT_SB.key };
     return cloudCfg;
   }
   function cloudOn() { return !!(cloudCfg.url && cloudCfg.key); }
+  // 클라우드 설정이 있어도 트레이너 링크(?cid=...)로 들어온 회원만 클라우드에 쓴다
+  function cloudLinked() { return cloudOn() && !!(appState && appState.linked); }
   function saveCloudConfig(url, key, silent) {
     cloudCfg = { url: normalizeCloudUrl(url), key: String(key || '').trim() };
     try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
@@ -889,7 +1083,7 @@
   }
 
   function cloudUpsertCheckin(m, rec) {
-    if (!cloudOn()) return Promise.resolve({ ok: false, skipped: true, reason: 'not-configured' });
+    if (!cloudLinked()) return Promise.resolve({ ok: false, skipped: true, reason: 'not-linked' });
     var row = buildCheckinRow(m, rec);
     return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
       method: 'POST',
@@ -1000,6 +1194,11 @@
       s.className = 'cloud-status warn';
       return;
     }
+    if (!appState || !appState.linked) {
+      s.textContent = '체험 모드 · 트레이너에게 받은 체크인 링크로 열면 저장한 기록이 바로 전송돼요.';
+      s.className = 'cloud-status warn';
+      return;
+    }
     s.textContent = text || '저장하면 트레이너 화면으로 바로 전송돼요.';
     s.className = 'cloud-status ok';
   }
@@ -1103,7 +1302,8 @@
       cond: (base && base.cond) || '',
       neat: baseSteps === null ? '' : stepsLabel(baseSteps),
       steps: baseSteps === null ? '' : baseSteps,
-      kcal: t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : '',
+      kcal: fsPending && fsPending.date === todayISO() ? fsPending.value
+        : (t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : ''),
       memo: (t && t.memo) || '',
       intent: (t && t.renewalIntent) || m.renewalIntent || ''
     };
@@ -1370,8 +1570,8 @@
     var t = el('m-save');
     if (t) t.textContent = existed ? '오늘 체크인 수정 완료' : '오늘 체크인 완료';
     showToast(existed ? '오늘 체크인을 새로 고쳤어요 (중복 저장 없음)'
-      : (cloudOn() ? '저장 완료! 트레이너 화면에 바로 반영됐어요' : '저장 완료! 이 기기에 기록했어요'));
-    setMemberCloudStatus(cloudOn() ? '클라우드로 전송 중…' : '');
+      : (cloudLinked() ? '저장 완료! 트레이너 화면에 바로 반영됐어요' : '저장 완료! 이 기기에 기록했어요'));
+    setMemberCloudStatus(cloudLinked() ? '클라우드로 전송 중…' : '');
     cloudUpsertCheckin(m, rec).then(function (res) {
       if (res.ok) {
         var todayRec = logOf(m, date) || rec;
@@ -1399,7 +1599,7 @@
     saveState();
     renderMember();
     showToast('재등록 의사 · ' + intentLabel(key));
-    if (t && cloudOn()) {
+    if (t && cloudLinked()) {
       cloudUpsertCheckin(m, t).then(function (res) {
         if (res.ok) {
           if (syncLocalSavedAt(t, res)) saveState();
@@ -1528,6 +1728,8 @@
     on('m-memo', 'input', function (e) { draft.memo = e.target.value; });
     on('m-steps-input', 'input', function (e) { setStepsFromInput(e.target.value); });
     on('m-kcal-input', 'input', function (e) { setKcalFromInput(e.target.value); });
+    on('m-fs-connect-btn', 'click', function () { fsConnect(); });
+    on('m-fs-sync-btn', 'click', function () { fsSync(); });
     on('m-save', 'click', function () { saveCheckin(); });
 
     var intentBox = el('m-intent-chips');
@@ -1571,6 +1773,7 @@
     applyRoute();
     renderAll();
     if (cloudOn() && appState.linked) setTimeout(function () { pullCloudNow(true); }, 350);
+    fsInit();
   }
 
   // 테스트 · 외부 핸들용 공개 API
@@ -1594,6 +1797,12 @@
     render: renderAll,
     syncDraft: syncDraft,
     applyRoute: applyRoute,
+    fatsecret: {
+      status: fsStatus,
+      sync: fsSync,
+      connectUrl: fsConnectUrl,
+      isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }
+    },
     cloud: {
       config: function () { return cloudCfg; },
       save: saveCloudConfig,

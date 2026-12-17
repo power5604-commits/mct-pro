@@ -28,13 +28,15 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 ## Supabase 설정
 
 1. Supabase 프로젝트의 **SQL Editor → New query**에 `supabase-schema.sql` 전체를 붙여넣고 실행합니다.
-2. **Project Settings → API**에서 Project URL과 `anon` public key를 복사해 트레이너 페이지의 **클라우드 동기화 설정**에 입력합니다.
-3. `service_role` 비밀 키는 절대 HTML 파일이나 링크에 넣지 마세요. 이 앱은 `anon` 키만 사용합니다.
+2. 트레이너 Supabase(`https://mygdlijzebbyjbkthrcc.supabase.co`)는 4종 페이지에 `DEFAULT_SB`로 내장되어 있어 **별도 입력 없이 바로 동기화**됩니다. 다른 프로젝트를 쓰려면 트레이너 페이지의 **클라우드 동기화 설정**에 Project URL과 publishable(anon) 키를 입력하거나, 체크인 링크에 `?sb=` 값을 붙이면 그 값이 우선합니다.
+3. **클라우드 동기화 설정**에서 값을 비우면 기본값으로 돌아가지 않고 로컬 모드로 남습니다.
+4. `service_role` 비밀 키는 절대 HTML 파일이나 링크에 넣지 마세요. 이 앱은 publishable(anon) 키만 사용합니다.
 
 ## 보안 참고
 
-- 이 저장소는 공개되어 있으므로 실제 Project URL, API 키, 회원별 체크인 토큰, 회원 개인정보를 파일에 직접 적지 마세요. 해당 값들은 각 사용자의 브라우저(localStorage)에만 저장됩니다.
+- 내장된 `DEFAULT_SB` 값은 브라우저에 공개되는 publishable(anon) 키이며, 실제 접근 범위는 Supabase RLS가 제한합니다. `service_role` 키, 회원별 체크인 토큰, 회원 개인정보는 파일에 직접 적지 마세요.
 - 회원 체크인 데이터는 Supabase RLS(행 수준 보안)로 회원별 토큰(`x-checkin-token`)이 일치하는 행만 조회·저장할 수 있습니다.
+- 링크 없이 연 체크인 페이지(체험 모드)는 클라우드 설정이 있어도 읽기·쓰기를 하지 않습니다.
 
 ---
 
@@ -49,4 +51,4 @@ MCT PRO is a static HTML web app for personal-training member management and sel
 | `checkin.html` / `checkin-en.html` | Member check-in pages (Korean / English) |
 | `supabase-schema.sql` | One-time Supabase SQL schema (tables, RLS policies, triggers) |
 
-Deploy on Netlify with no build command and publish directory `/`. Never commit real API keys, project URLs, member tokens, or personal data to this repository.
+Deploy on Netlify with no build command and publish directory `/`. The trainer Supabase (`https://mygdlijzebbyjbkthrcc.supabase.co`) is embedded as `DEFAULT_SB` in all four pages, so sync works with no setup; a saved config or a `?sb=` link value takes priority, and clearing the setting keeps local mode. The embedded value is a public publishable(anon) key — never commit a `service_role` key, member tokens, or personal data.
