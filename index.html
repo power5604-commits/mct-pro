@@ -65,6 +65,15 @@
   .brand small { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: var(--accent); }
   .brand h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
   .head-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .lang-switch {
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+    height: 34px; min-width: 34px; padding: 0 10px; border-radius: 999px;
+    font-family: inherit; font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
+    line-height: 1; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .lang-switch:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .lang-switch:active { transform: scale(0.97); }
   .member-select {
     border: 1px solid var(--line); background: var(--surface); color: var(--ink);
     border-radius: 999px; padding: 7px 12px; font-family: inherit;
@@ -479,6 +488,7 @@
       <h1 id="app-title">트레이너</h1>
     </div>
     <div class="head-right">
+      <button class="lang-switch" id="lang-switch-btn" type="button" title="영어 페이지로 전환 (English)" aria-label="영어 페이지로 전환 (English)">🌐 EN</button>
       <button class="cloud-dot trainer-only" id="cloud-dot" type="button" title="클라우드 동기화 설정" aria-label="클라우드 동기화 설정">☁</button>
     </div>
   </header>
@@ -4392,6 +4402,10 @@
   }
 
   function bindEvents() {
+    on('lang-switch-btn', 'click', function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      goLangSwitch();
+    });
     on('tab-trainer', 'click', function () { switchTab('trainer'); });
     on('tab-posture', 'click', function () { switchTab('posture'); });
     on('tab-calc', 'click', function () { switchTab('calc'); });
@@ -4608,6 +4622,51 @@
   }
 
   // 테스트 · 외부 핸들용 공개 API
+  // 원터치 한/영 전환: 파일명만 바꾸고 쿼리·해시는 그대로 유지한다
+  var LANG_EN = false;
+
+  // 전환 주소 계산: trainer.html·index.html·폴더 주소 <-> trainer-en.html, checkin.html <-> checkin-en.html
+  function langSplitPath(path) {
+    var i = path.lastIndexOf('/');
+    var dir = i >= 0 ? path.slice(0, i + 1) : '';
+    var file = i >= 0 ? path.slice(i + 1) : path;
+    if (file.indexOf('.') < 0) {
+      // '/', '/mct-pro' 처럼 파일이 없는 주소는 그 폴더의 trainer 페이지로 본다
+      dir = path.charAt(path.length - 1) === '/' ? path : path + '/';
+      file = '';
+    }
+    return { dir: dir, file: file };
+  }
+
+  function langSwitchTarget(href) {
+    var raw = String(href || '');
+    if (!raw) {
+      try { raw = String(location.href || ''); } catch (e) { raw = ''; }
+    }
+    var hash = '';
+    var hi = raw.indexOf('#');
+    if (hi >= 0) { hash = raw.slice(hi); raw = raw.slice(0, hi); }
+    var query = '';
+    var qi = raw.indexOf('?');
+    if (qi >= 0) { query = raw.slice(qi); raw = raw.slice(0, qi); }
+    var parts = langSplitPath(raw);
+    var file = parts.file.toLowerCase();
+    var name;
+    if (/^checkin(-en)?\.html?$/.test(file)) {
+      name = LANG_EN ? 'checkin.html' : 'checkin-en.html';
+    } else {
+      name = LANG_EN ? 'trainer.html' : 'trainer-en.html';
+    }
+    return parts.dir + name + query + hash;
+  }
+
+  // 버튼 클릭: 계산한 주소로 이동 (같은 도메인이라 로그인·PIN 세션이 그대로 이어진다)
+  function goLangSwitch() {
+    var target = langSwitchTarget('');
+    try { location.assign(target); } catch (e) { location.href = target; }
+    return target;
+  }
+
   window.MCT = {
     getState: function () { return appState; },
     getMember: function () { return curMember(); },
@@ -4659,6 +4718,7 @@
     deleteWorkout: deleteWorkout,
     parseWorkoutVolume: parseWorkoutVolume,
     render: renderAll,
+    langSwitch: { target: langSwitchTarget, go: goLangSwitch }, // 원터치 한/영 전환: 파일명만 바꾸고 쿼리·해시는 그대로 유지한다
     switchTab: switchTab,
     applyCalc: applyCalcToMember,
     calcResult: calcResult,

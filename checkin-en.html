@@ -65,6 +65,15 @@
   .brand small { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: var(--accent); }
   .brand h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
   .head-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .lang-switch {
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+    height: 34px; min-width: 34px; padding: 0 10px; border-radius: 999px;
+    font-family: inherit; font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
+    line-height: 1; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .lang-switch:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .lang-switch:active { transform: scale(0.97); }
   .member-select {
     border: 1px solid var(--line); background: var(--surface); color: var(--ink);
     border-radius: 999px; padding: 7px 12px; font-family: inherit;
@@ -479,6 +488,9 @@
     <div class="brand">
       <small id="brand-line">MCT GYM · Member</small>
       <h1 id="app-title">Daily Check-in</h1>
+    </div>
+    <div class="head-right">
+      <button class="lang-switch" id="lang-switch-btn" type="button" title="Switch to Korean" aria-label="Switch to Korean">🌐 KR</button>
     </div>
   </header>
 
@@ -3224,6 +3236,10 @@
   }
 
   function bindEvents() {
+    on('lang-switch-btn', 'click', function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      goLangSwitch();
+    });
     on('m-tab-checkin', 'click', function () { switchMemberTab('checkin'); });
     on('m-tab-workout', 'click', function () { switchMemberTab('workout'); });
     woBindEvents();
@@ -3318,6 +3334,51 @@
   }
 
   // Public API for tests & external handles
+  // One-touch KO/EN switch: swap only the file name and keep the query and hash
+  var LANG_EN = true;
+
+  // Target URL: trainer.html / index.html / folder URL <-> trainer-en.html, checkin.html <-> checkin-en.html
+  function langSplitPath(path) {
+    var i = path.lastIndexOf('/');
+    var dir = i >= 0 ? path.slice(0, i + 1) : '';
+    var file = i >= 0 ? path.slice(i + 1) : path;
+    if (file.indexOf('.') < 0) {
+      // A URL without a file ('/', '/mct-pro') counts as the trainer page in that folder
+      dir = path.charAt(path.length - 1) === '/' ? path : path + '/';
+      file = '';
+    }
+    return { dir: dir, file: file };
+  }
+
+  function langSwitchTarget(href) {
+    var raw = String(href || '');
+    if (!raw) {
+      try { raw = String(location.href || ''); } catch (e) { raw = ''; }
+    }
+    var hash = '';
+    var hi = raw.indexOf('#');
+    if (hi >= 0) { hash = raw.slice(hi); raw = raw.slice(0, hi); }
+    var query = '';
+    var qi = raw.indexOf('?');
+    if (qi >= 0) { query = raw.slice(qi); raw = raw.slice(0, qi); }
+    var parts = langSplitPath(raw);
+    var file = parts.file.toLowerCase();
+    var name;
+    if (/^checkin(-en)?\.html?$/.test(file)) {
+      name = LANG_EN ? 'checkin.html' : 'checkin-en.html';
+    } else {
+      name = LANG_EN ? 'trainer.html' : 'trainer-en.html';
+    }
+    return parts.dir + name + query + hash;
+  }
+
+  // Button click: go to the computed URL (same origin, so the sign-in and PIN session carry over)
+  function goLangSwitch() {
+    var target = langSwitchTarget('');
+    try { location.assign(target); } catch (e) { location.href = target; }
+    return target;
+  }
+
   window.MCT = {
     getState: function () { return appState; },
     getMember: function () { return curMember(); },
@@ -3354,6 +3415,7 @@
       showStepsInputValue();
     },
     render: renderAll,
+    langSwitch: { target: langSwitchTarget, go: goLangSwitch }, // One-touch KO/EN switch: swap only the file name and keep the query and hash
     syncDraft: syncDraft,
     applyRoute: applyRoute,
     fatsecret: {

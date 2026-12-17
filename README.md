@@ -13,6 +13,14 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 | `checkin-en.html` | 영문 회원 체크인 페이지 (English check-in page) |
 | `supabase-schema.sql` | Supabase SQL Editor에서 1회 실행하는 스키마 — `pt_checkins`(체크인)·`pt_clients`(회원 명부)·RLS 정책·트리거·`get_member_checkin_profile()` 함수 |
 
+## 한/영 원터치 전환
+
+네 페이지 모두 상단 헤더 오른쪽에 **`🌐 EN` / `🌐 KR`** 버튼이 있습니다. 누르면 같은 폴더의 짝 페이지로 바로 넘어갑니다.
+
+- `trainer.html` · `index.html`(사이트 루트 `/`) ↔ `trainer-en.html`
+- `checkin.html` ↔ `checkin-en.html`
+- 체크인 링크의 `?mode=checkin&cid=...&token=...` 쿼리와 `#checkin=...` 해시는 그대로 유지되므로, 회원이 링크를 연 채로 언어만 바꿔도 같은 회원·같은 체크인 화면이 이어집니다. 같은 도메인이라 로그인 세션·로컬 기록·PIN 세션도 공유됩니다.
+
 ## Netlify 배포
 
 1. Netlify에서 **Add new site → Import an existing project → GitHub**를 선택하고 이 저장소(`mct-pro`)를 연결합니다.
@@ -57,5 +65,9 @@ MCT PRO is a static HTML web app for personal-training member management and sel
 | `trainer.html` / `trainer-en.html` | Trainer pages (Korean / English): 4 tabs — PT/macros (trainer sign-in with Supabase Auth, `pt_clients` sync, member status filters, weekly coaching note, prescribed routine, 4-digit check-in PIN, form-check video link), workout log (2 / 2×2 / 3 split, session-based weekly routine 1-4 with this-week completion, presets, per-set weight·reps·RPE·volume, last-record comparison), homework prescriptions with member completion and weight adjustment, posture 6-cut, calorie calculator with 7-day trend charts |
 | `checkin.html` / `checkin-en.html` | Member pages (Korean / English): 2 tabs — check-in (form-check video link, trainer coaching/homework card with done check, −5/−2.5/+2.5 kg adjustment and Log to Workout, optional 4-digit PIN gate) and workout log |
 | `supabase-schema.sql` | One-time Supabase SQL schema (tables, RLS policies, triggers) |
+
+## One-touch KO/EN switch
+
+Every page has a **`🌐 EN` / `🌐 KR`** button at the right of the top header. It jumps to the paired page in the same folder — `trainer.html` / `index.html` (site root) ↔ `trainer-en.html`, and `checkin.html` ↔ `checkin-en.html` — keeping the check-in link's `?mode=checkin&cid=...&token=...` query and `#checkin=...` hash, so the same member and the same check-in screen carry over. Being the same origin, the sign-in session, local records, and PIN session are shared.
 
 Deploy on Netlify with no build command and publish directory `/`. The trainer Supabase (`https://mygdlijzebbyjbkthrcc.supabase.co`) is embedded as `DEFAULT_SB` in all four pages, so sync works with no setup; a saved config or a `?sb=` link value takes priority, and clearing the setting keeps local mode. The embedded value is a public publishable(anon) key — never commit a `service_role` key, member tokens, or personal data.
