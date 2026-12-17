@@ -599,6 +599,39 @@
     .macro-grid { gap: 5px; }
     .macro-cell input { font-size: 14px; }
   }
+  /* 처음 방문 입구 화면 — 체크인 링크 없이 열렸을 때만 대시보드를 숨긴다 */
+  body.entry-mode #m-tabs,
+  body.entry-mode #m-date-bar,
+  body.entry-mode #m-coach-card,
+  body.entry-mode #v-member,
+  body.entry-mode #m-panel-workout,
+  body.entry-mode #m-saved-banner { display: none !important; }
+  body.ot-open #m-entry-card { display: none !important; }
+  #m-entry-card { margin: 16px 0 10px; }
+  .entry-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px 16px 16px; box-shadow: var(--shadow); }
+  .entry-brand { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 4px 9px; }
+  .entry-title { margin: 11px 0 0; font-size: 22px; line-height: 1.28; font-weight: 800; letter-spacing: -0.4px; color: var(--ink); }
+  .entry-sub { margin: 7px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+  .entry-slides { margin-top: 15px; }
+  .entry-slide { display: none; background: var(--surface-2); border-radius: 16px; padding: 15px 14px 16px; min-height: 106px; box-sizing: border-box; }
+  .entry-slide.active { display: block; }
+  .entry-slide-no { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .12em; color: var(--accent); }
+  .entry-slide b { display: block; margin-top: 7px; font-size: 15px; line-height: 1.35; font-weight: 800; color: var(--ink); }
+  .entry-slide p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+  .entry-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 11px; }
+  .entry-dots { display: flex; align-items: center; gap: 6px; }
+  .entry-dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: width .18s, background .18s; }
+  .entry-dot.active { width: 18px; background: var(--accent); }
+  .entry-arrows { display: flex; gap: 6px; }
+  .entry-arrow { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1; cursor: pointer; }
+  .entry-arrow:active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .entry-cta { display: block; width: 100%; margin-top: 16px; padding: 17px 14px; border: 0; border-radius: 16px; background: var(--accent); color: #ffffff; font-family: inherit; font-size: 15.5px; font-weight: 800; letter-spacing: -0.2px; cursor: pointer; box-shadow: 0 8px 18px rgba(22, 163, 74, 0.26); }
+  .entry-cta:active { transform: scale(0.99); }
+  .entry-quiet { margin-top: 14px; text-align: center; }
+  .entry-quiet p { margin: 0; font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+  .entry-ghost { margin-top: 6px; padding: 6px 8px; border: 0; background: none; color: var(--muted); font-family: inherit; font-size: 11.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .entry-ghost:active { color: var(--accent-ink); }
+  .entry-back { display: inline-block; margin: 2px 0 8px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -627,6 +660,50 @@
 
 
   <!-- ================= 회원 10초 체크인 ================= -->
+  <!-- ================= 처음 방문 입구 화면 ================= -->
+  <!-- 체크인 링크(?cid=) 없이 열리면 이 카드만 보이고, 데모 대시보드는 '미리 체험해 보기'로 연다 -->
+  <section id="m-entry-card" hidden>
+    <div class="entry-card">
+      <span class="entry-brand">MCT PRO · 신촌 PT</span>
+      <h2 class="entry-title">처음 방문하셨나요?</h2>
+      <p class="entry-sub">매일 10초 기록으로 트레이너와 이어지는 PT 관리 앱이에요.</p>
+      <div class="entry-slides" id="m-entry-slides">
+        <article class="entry-slide active" data-entry-slide="0">
+          <span class="entry-slide-no">01</span>
+          <b>10초 데일리 체크인</b>
+          <p>체중 · 걸음수 · 팻시크릿 식단까지 10초 기록</p>
+        </article>
+        <article class="entry-slide" data-entry-slide="1">
+          <span class="entry-slide-no">02</span>
+          <b>회차별 맞춤 운동일지</b>
+          <p>트레이너 루틴에 맞춰 무게·세트·RPE 바로 채우기</p>
+        </article>
+        <article class="entry-slide" data-entry-slide="2">
+          <span class="entry-slide-no">03</span>
+          <b>체형 6컷 &amp; 변화 리포트</b>
+          <p>체형 기준선 분석과 주간 성장 추이 한눈에</p>
+        </article>
+        <div class="entry-nav">
+          <div class="entry-dots" id="m-entry-dots">
+            <button class="entry-dot active" type="button" data-entry-dot="0" aria-label="1번째 주요 기능"></button>
+            <button class="entry-dot" type="button" data-entry-dot="1" aria-label="2번째 주요 기능"></button>
+            <button class="entry-dot" type="button" data-entry-dot="2" aria-label="3번째 주요 기능"></button>
+          </div>
+          <div class="entry-arrows">
+            <button class="entry-arrow" id="m-entry-prev" type="button" aria-label="이전 주요 기능">‹</button>
+            <button class="entry-arrow" id="m-entry-next" type="button" aria-label="다음 주요 기능">›</button>
+          </div>
+        </div>
+      </div>
+      <button class="entry-cta" id="m-entry-ot-btn" type="button">👋 처음이에요 · 무료 OT/상담 예약</button>
+      <div class="entry-quiet">
+        <p>기존 회원은 트레이너가 보내드린 전용 체크인 링크로 열어주세요.</p>
+        <button class="entry-ghost" id="m-demo-enter-btn" type="button">미리 체험해 보기</button>
+      </div>
+    </div>
+  </section>
+  <button class="entry-back" id="m-demo-exit-btn" type="button" hidden>← 입구로</button>
+
   <!-- 소급 입력: 어제·지난 날짜 체크인 -->
   <div class="log-date-bar" id="m-date-bar">
     <button class="log-date-btn" id="m-date-prev" type="button" aria-label="하루 전 날짜로 이동">◀ 어제</button>
@@ -3295,9 +3372,107 @@
     });
   }
 
+  // =========================================================================
+  // 8-1. 처음 방문 입구 화면 (체크인 링크 없이 열렸을 때)
+  //      주요 기능 3장 슬라이드 + '처음이에요' 예약 버튼만 남기고 대시보드는 접어 둔다
+  // =========================================================================
+  var entryMode = false;      // 지금이 입구 화면인지 (체크인 링크 없음)
+  var demoOpen = false;       // '미리 체험해 보기'로 데모 대시보드를 펼쳤는지
+  var entrySlide = 0;         // 지금 보이는 기능 슬라이드 번호
+  var entryAutoTimer = null;  // 자동 넘김 타이머
+  var ENTRY_AUTO_MS = 3500;   // 자동 넘김 간격
+  var ENTRY_BRAND = 'MCT PRO · 신촌 PT';
+  var entryBrandBase = null;
+
+  function entrySlides() {
+    return document.querySelectorAll('#m-entry-card .entry-slide');
+  }
+  function entryVisible() {
+    var c = el('m-entry-card');
+    return !!c && c.hidden === false;
+  }
+  function paintEntrySlide() {
+    var slides = entrySlides();
+    if (entrySlide >= slides.length) entrySlide = 0;
+    for (var i = 0; i < slides.length; i++) {
+      var on = i === entrySlide;
+      slides[i].classList.toggle('active', on);
+      slides[i].setAttribute('aria-hidden', on ? 'false' : 'true');
+    }
+    var dots = document.querySelectorAll('#m-entry-dots .entry-dot');
+    for (var j = 0; j < dots.length; j++) {
+      var picked = j === entrySlide;
+      dots[j].classList.toggle('active', picked);
+      dots[j].setAttribute('aria-selected', picked ? 'true' : 'false');
+    }
+    return entrySlide;
+  }
+  function stopEntryAuto() {
+    if (entryAutoTimer) { window.clearTimeout(entryAutoTimer); entryAutoTimer = null; }
+    return null;
+  }
+  function entryAutoStep() {
+    entryAutoTimer = null;
+    if (!entryVisible() || demoOpen) return;
+    entryGoSlide(entrySlide + 1, false);
+    entryAutoTimer = window.setTimeout(entryAutoStep, ENTRY_AUTO_MS);
+  }
+  function startEntryAuto() {
+    if (entryAutoTimer || !entryVisible()) return false;
+    entryAutoTimer = window.setTimeout(entryAutoStep, ENTRY_AUTO_MS);
+    return true;
+  }
+  // 손으로 넘기거나 점을 누르면 자동 넘김은 멈춘다
+  function entryGoSlide(idx, manual) {
+    var n = entrySlides().length || 1;
+    var v = Number(idx);
+    if (!isFinite(v)) v = 0;
+    entrySlide = ((Math.round(v) % n) + n) % n;
+    if (manual) stopEntryAuto();
+    paintEntrySlide();
+    return entrySlide;
+  }
+  function renderEntry() {
+    entryMode = !(appState && appState.linked);
+    var showing = entryMode && !demoOpen;
+    var card = el('m-entry-card');
+    var back = el('m-demo-exit-btn');
+    var brand = el('brand-line');
+    if (brand) {
+      if (entryBrandBase === null) entryBrandBase = brand.textContent;
+      brand.textContent = showing ? ENTRY_BRAND : entryBrandBase;
+    }
+    if (card) card.hidden = !showing;
+    if (back) back.hidden = !(entryMode && demoOpen);
+    if (document.body) {
+      document.body.classList.toggle('entry-mode', showing);
+      document.body.classList.toggle('demo-open', entryMode && demoOpen);
+    }
+    if (showing) startEntryAuto(); else stopEntryAuto();
+    paintEntrySlide();
+    return showing;
+  }
+  function entryOpenDemo() {
+    if (!entryMode) return false;
+    demoOpen = true;
+    stopEntryAuto();
+    renderEntry();
+    return true;
+  }
+  function entryCloseDemo() {
+    demoOpen = false;
+    if (document.body && document.body.classList.contains('ot-open')) otClose();
+    renderEntry();
+    var card = el('m-entry-card');
+    if (card && card.scrollIntoView) {
+      try { card.scrollIntoView({ block: 'start' }); } catch (e) {}
+    }
+    return true;
+  }
   function renderAll() {
     renderMember();
     renderDemoNote();
+    renderEntry();
     renderOptCheckin();
     applyMemberTabs();
     woRenderList();
@@ -3765,6 +3940,37 @@
   }
   function bindOtEvents() {
     if (el('m-ot-open')) el('m-ot-open').addEventListener('click', function () { otOpen(); });
+    if (el('m-entry-ot-btn')) el('m-entry-ot-btn').addEventListener('click', function () { otOpen(); });
+    if (el('m-entry-next')) el('m-entry-next').addEventListener('click', function () { entryGoSlide(entrySlide + 1, true); });
+    if (el('m-entry-prev')) el('m-entry-prev').addEventListener('click', function () { entryGoSlide(entrySlide - 1, true); });
+    if (el('m-demo-enter-btn')) el('m-demo-enter-btn').addEventListener('click', function () { entryOpenDemo(); });
+    if (el('m-demo-exit-btn')) el('m-demo-exit-btn').addEventListener('click', function () { entryCloseDemo(); });
+    var entryCard = el('m-entry-card');
+    if (entryCard) {
+      entryCard.addEventListener('click', function (e) {
+        var t = e.target;
+        var dot = t && t.closest ? t.closest('[data-entry-dot]') : null;
+        if (dot) entryGoSlide(Number(dot.getAttribute('data-entry-dot')), true);
+      });
+    }
+    var entryBox = el('m-entry-slides');
+    if (entryBox) {
+      var entryTouchX = null, entryTouchY = null;
+      entryBox.addEventListener('touchstart', function (e) {
+        var t = e.touches && e.touches[0];
+        if (!t) return;
+        entryTouchX = t.clientX; entryTouchY = t.clientY;
+      }, { passive: true });
+      entryBox.addEventListener('touchend', function (e) {
+        if (entryTouchX === null) return;
+        var t = (e.changedTouches && e.changedTouches[0]) || null;
+        var dx = t ? t.clientX - entryTouchX : 0;
+        var dy = t ? t.clientY - entryTouchY : 0;
+        entryTouchX = null; entryTouchY = null;
+        if (Math.abs(dx) < 28 || Math.abs(dx) < Math.abs(dy)) return;
+        entryGoSlide(entrySlide + (dx < 0 ? 1 : -1), true);
+      });
+    }
     if (el('m-ot-close')) el('m-ot-close').addEventListener('click', function () { otClose(); });
     if (el('m-ot-submit')) el('m-ot-submit').addEventListener('click', function () { otSubmit(); });
     if (el('m-ot-again')) el('m-ot-again').addEventListener('click', function () { otReset(); });
@@ -4653,6 +4859,11 @@
     if (cloudOn() && appState.linked) setTimeout(function () { pullCloudNow(true); }, 350);
     if (cloudOn() && appState.linked) setTimeout(function () { refreshProfile(); }, 260);
     fsInit();
+    // ?ot=1 로 열면 입구 화면에서 무료 OT/상담 설문이 바로 열린다
+    try {
+      var entrySp = new URLSearchParams(String(location.search || ''));
+      if (!appState.linked && entrySp.get('ot') === '1') otOpen();
+    } catch (e) {}
   }
 
   // 테스트 · 외부 핸들용 공개 API
@@ -4752,6 +4963,21 @@
     otSubmit: otSubmit,
     otReset: otReset,
     otStored: otStored,
+    entry: {
+      isEntryMode: function () { return !!entryMode; },
+      visible: entryVisible,
+      demoOpen: function () { return !!demoOpen; },
+      openDemo: entryOpenDemo,
+      closeDemo: entryCloseDemo,
+      slide: function () { return entrySlide; },
+      count: function () { return entrySlides().length; },
+      go: entryGoSlide,
+      next: function () { return entryGoSlide(entrySlide + 1, true); },
+      prev: function () { return entryGoSlide(entrySlide - 1, true); },
+      autoRunning: function () { return !!entryAutoTimer; },
+      stopAuto: stopEntryAuto,
+      brand: function () { var b = el('brand-line'); return b ? b.textContent : ''; }
+    },
     normalizeIntent: normalizeIntent,
     normalizeCond: normalizeCond,
     buildCheckinRow: buildCheckinRow,
