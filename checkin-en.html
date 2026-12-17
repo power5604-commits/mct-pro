@@ -931,6 +931,10 @@
     if (isTodaySel()) return existed ? 'Update Today’s Check-in' : 'Complete Today’s Check-in';
     return (existed ? 'Update ' : 'Save ') + possLabel() + ' Check-in';
   }
+  function labelEditHint() {
+    if (!draftExisting) return '';
+    return 'Editing ' + (isTodaySel() ? 'today’s' : (isYesterdaySel() ? 'yesterday’s' : dateLabel())) + ' entry';
+  }
   function labelSavedTitle(existed) {
     if (isTodaySel()) return existed ? 'Check-in updated!' : 'Check-in complete!';
     return (isYesterdaySel() ? 'Yesterday’s' : dateLabel()) + ' check-in ' + (existed ? 'updated!' : 'saved!');
@@ -3062,7 +3066,9 @@
     setText('m-label-steps', labelSteps());
     setText('m-label-kcal', labelKcal());
     var kcalNote = el('m-kcal-note');
-    if (kcalNote) kcalNote.textContent = isTodaySel() ? 'Type just the number. Leave it blank to skip today\u2019s calories.' : 'Type just the number. Leave it blank to skip that day\u2019s calories.';
+    if (kcalNote) kcalNote.textContent = isTodaySel()
+      ? 'Type just the number. Leave it blank to skip today’s calories.'
+      : 'Type just the number. Leave it blank to skip that day’s calories.';
     setText('m-tab-checkin', labelTab());
 
     if (wIn && document.activeElement !== wIn) {
@@ -3120,14 +3126,13 @@
     var logs = sortedLogs(m).filter(function (l) { return l.date !== draftDate && num(l.weight) !== null; });
     var prev = logs.length ? logs[logs.length - 1] : null;
     var lastDate = el('m-last-date');
+    if (lastDate) lastDate.textContent = labelEditHint();
     if (prev) {
       var diff = round1(w - Number(prev.weight));
       var sign = diff > 0 ? '+' : '';
       out.textContent = 'vs. last (' + fmt1(prev.weight) + 'kg · ' + prev.date.slice(5) + '): ' + sign + diff.toFixed(1) + 'kg';
-      if (lastDate) lastDate.textContent = draftExisting ? 'Editing ' + (isTodaySel() ? 'today\u2019s' : (isYesterdaySel() ? 'yesterday\u2019s' : dateLabel())) + ' entry' : '';
     } else {
       out.textContent = isTodaySel() ? 'This is your first entry. Log today\u2019s weight.' : 'This is your first entry. Add the weight for ' + dateLabel() + '.';
-      if (lastDate) lastDate.textContent = '';
     }
   }
 

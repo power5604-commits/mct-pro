@@ -917,6 +917,7 @@
   function labelTab() { return dateLabel() + ' 체크인'; }
   function labelSave(existed) { return dateLabel() + ' 체크인 ' + (existed ? '수정 완료' : '완료'); }
   function labelSavedTitle(existed) { return dateLabel() + ' 체크인 ' + (existed ? '수정 완료!' : '완료!'); }
+  function labelEditHint() { return draftExisting ? dateLabel() + ' 기록 수정' : ''; }
   function labelHomework(done, total) { return '📋 ' + dateLabel() + ' 숙제 ' + done + '/' + total + ' 완료'; }
 
   // 날짜 바 상태 (선택 날짜 · 오늘 버튼 · 어제 버튼 비활성)
@@ -3023,7 +3024,9 @@
     setText('m-label-steps', labelSteps());
     setText('m-label-kcal', labelKcal());
     var kcalNote = el('m-kcal-note');
-    if (kcalNote) kcalNote.textContent = isTodaySel() ? '숫자만 입력하면 돼요. 비워 두면 오늘 칼로리는 기록하지 않아요.' : '숫자만 입력하면 돼요. 비워 두면 이 날짜 칼로리는 기록하지 않아요.';
+    if (kcalNote) kcalNote.textContent = isTodaySel()
+      ? '숫자만 입력하면 돼요. 비워 두면 오늘 칼로리는 기록하지 않아요.'
+      : '숫자만 입력하면 돼요. 비워 두면 이 날짜 칼로리는 기록하지 않아요.';
     setText('m-tab-checkin', labelTab());
 
     if (wIn && document.activeElement !== wIn) {
@@ -3089,14 +3092,13 @@
     var logs = sortedLogs(m).filter(function (l) { return l.date !== draftDate && num(l.weight) !== null; });
     var prev = logs.length ? logs[logs.length - 1] : null;
     var lastDate = el('m-last-date');
+    if (lastDate) lastDate.textContent = labelEditHint();
     if (prev) {
       var diff = round1(w - Number(prev.weight));
       var sign = diff > 0 ? '+' : '';
       out.textContent = '직전(' + fmt1(prev.weight) + 'kg · ' + prev.date.slice(5) + ') 대비 ' + sign + diff.toFixed(1) + 'kg';
-      if (lastDate) lastDate.textContent = draftExisting ? dateLabel() + ' 기록 수정' : '';
     } else {
       out.textContent = '첫 기록이에요. ' + dateLabel() + ' 체중을 남겨 주세요.';
-      if (lastDate) lastDate.textContent = '';
     }
   }
 
