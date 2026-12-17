@@ -11,14 +11,26 @@
 </head>
 <body>
   <div><div class="cap">mobile 390×844 · light</div>
-    <iframe id="ml" width="390" height="844" src="pt.html?theme=light&v=d"></iframe></div>
+    <iframe id="ml" width="390" height="844"></iframe></div>
   <div><div class="cap">mobile 390×844 · dark</div>
-    <iframe id="md" width="390" height="844" src="pt.html?theme=dark&v=d"></iframe></div>
+    <iframe id="md" width="390" height="844"></iframe></div>
   <div><div class="cap">desktop 1280×800 · light</div>
-    <iframe id="dl" width="1280" height="800" src="pt.html?theme=light&v=d"></iframe></div>
+    <iframe id="dl" width="1280" height="800"></iframe></div>
   <div><div class="cap">desktop 1280×800 · dark</div>
-    <iframe id="dd" width="1280" height="800" src="pt.html?theme=dark&v=d"></iframe></div>
+    <iframe id="dd" width="1280" height="800"></iframe></div>
   <div><div class="cap">OT CTA target · checkin.html?ot=1</div>
-    <iframe id="ot" width="390" height="844" src="checkin.html?ot=1&v=d"></iframe></div>
+    <iframe id="ot" width="390" height="844"></iframe></div>
+<script>
+  var SRC = {
+    ml: 'pt.html?theme=light&v=e',
+    md: 'pt.html?theme=dark&v=e',
+    dl: 'pt.html?theme=light&v=e',
+    dd: 'pt.html?theme=dark&v=e',
+    ot: 'checkin.html?ot=1&v=e'
+  };
+  setTimeout(function () {
+    Object.keys(SRC).forEach(function (id) { document.getElementById(id).src = SRC[id]; });
+  }, 7000);
+</script>
 </body>
 </html>
