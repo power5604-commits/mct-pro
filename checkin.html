@@ -135,6 +135,21 @@
     padding: 10px 4px; border-radius: 10px; cursor: pointer; line-height: 1.25;
   }
   .tabs button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .log-date-bar {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
+  }
+  .log-date-btn {
+    flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-family: inherit; font-size: 12.5px; font-weight: 800; padding: 9px 12px;
+    border-radius: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .log-date-btn:disabled { opacity: .45; cursor: default; }
+  .log-date-btn.log-date-today { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+  .log-date-input {
+    flex: 1 1 auto; min-width: 0; border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 800;
+    padding: 8px 10px; border-radius: 12px;
+  }
   .card {
     background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--radius); padding: 15px; margin-bottom: 12px;
@@ -546,6 +561,7 @@
   body.pin-locked #v-member,
   body.pin-locked #m-panel-workout,
   body.pin-locked #m-tabs,
+  body.pin-locked #m-date-bar,
   body.pin-locked #m-coach-card { display: none !important; }
   .member-mode .trainer-only { display: none !important; }
   @media (max-width: 380px) {
@@ -581,6 +597,13 @@
 
 
   <!-- ================= 회원 10초 체크인 ================= -->
+  <!-- 소급 입력: 어제·지난 날짜 체크인 -->
+  <div class="log-date-bar" id="m-date-bar">
+    <button class="log-date-btn" id="m-date-prev" type="button" aria-label="하루 전 날짜로 이동">◀ 어제</button>
+    <input class="log-date-input" type="date" id="m-log-date" aria-label="체크인 날짜 선택">
+    <button class="log-date-btn log-date-today" id="m-date-today" type="button" hidden>오늘</button>
+  </div>
+
   <nav class="tabs tabs-two" id="m-tabs" role="tablist">
     <button id="m-tab-checkin" class="active" type="button" role="tab">오늘 체크인</button>
     <button id="m-tab-workout" type="button" role="tab">운동일지</button>
@@ -651,7 +674,7 @@
     </div>
 
     <div class="card">
-      <div class="card-label"><span>오늘 체중</span><span class="hint" id="m-last-date" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="card-label"><span id="m-label-weight">오늘 체중</span><span class="hint" id="m-last-date" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
       <div class="weight-row">
         <button class="step-btn" id="m-w-minus" type="button" aria-label="0.1kg 빼기">−</button>
         <div class="weight-center">
@@ -677,7 +700,7 @@
         <button class="chip" type="button" data-cond="보통">보통</button>
         <button class="chip" type="button" data-cond="피곤함">피곤함</button>
       </div>
-      <div class="sub-title"><span>오늘 걸음 수 (NEAT)</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">숫자로 입력</span></div>
+      <div class="sub-title"><span id="m-label-steps">오늘 걸음 수 (NEAT)</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">숫자로 입력</span></div>
       <div class="steps-row">
         <input class="steps-input" id="m-steps-input" type="number" inputmode="numeric" min="0" max="100000" step="100" placeholder="예: 7500" aria-label="오늘 걸음 수 직접 입력">
         <span class="unit">보</span>
@@ -689,7 +712,7 @@
         <button class="chip" type="button" data-neat="8천보" data-steps="8000">8천보</button>
         <button class="chip" type="button" data-neat="1만보+" data-steps="10000">1만보+</button>
       </div>
-      <div class="sub-title" style="margin-top:14px"><span>오늘 섭취 칼로리 (선택)</span><span class="hint" id="m-kcal-goal" style="font-size:11px;color:var(--muted);font-weight:700">목표 1,750kcal</span></div>
+      <div class="sub-title" style="margin-top:14px"><span id="m-label-kcal">오늘 섭취 칼로리 (선택)</span><span class="hint" id="m-kcal-goal" style="font-size:11px;color:var(--muted);font-weight:700">목표 1,750kcal</span></div>
       <div class="steps-row">
         <input class="steps-input" id="m-kcal-input" type="number" inputmode="numeric" min="0" max="15000" step="10" placeholder="예: 1850" aria-label="오늘 섭취 칼로리 직접 입력">
         <span class="unit">kcal</span>
@@ -861,6 +884,54 @@
     var d = parseISO(iso) || new Date();
     d.setDate(d.getDate() + n);
     return todayISO(d);
+  }
+
+  // ---------------------------------------------------- check-in date (backfill)
+  // Only today, yesterday or the last LOG_DATE_DAYS days can be picked (a future date is pulled back to today)
+  function clampLogDate(raw) {
+    var today = todayISO();
+    var want = String(raw === null || raw === undefined ? '' : raw).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(want) || !parseISO(want)) return today;
+    if (want > today) return today;
+    var min = minLogDate();
+    if (want < min) return min;
+    return want;
+  }
+  function minLogDate() { return addDaysISO(todayISO(), -(LOG_DATE_DAYS - 1)); }
+  function selDate() { return clampLogDate(checkinDate || todayISO()); }
+  function isTodaySel() { return selDate() === todayISO(); }
+  function isYesterdaySel() { return selDate() === addDaysISO(todayISO(), -1); }
+  function dateLabelOf(iso) {
+    var t = todayISO();
+    var d = String(iso || '');
+    if (d === t) return '오늘';
+    if (d === addDaysISO(t, -1)) return '어제';
+    var x = parseISO(d);
+    return x ? ((x.getMonth() + 1) + '월 ' + x.getDate() + '일') : d;
+  }
+  function dateLabel() { return dateLabelOf(selDate()); }
+  // 화면 문구: 오늘이면 기존 문구 그대로, 지난 날짜면 날짜를 앞에 붙인다
+  function labelWeight() { return dateLabel() + ' 체중'; }
+  function labelSteps() { return dateLabel() + ' 걸음 수 (NEAT)'; }
+  function labelKcal() { return dateLabel() + ' 섭취 칼로리 (선택)'; }
+  function labelTab() { return dateLabel() + ' 체크인'; }
+  function labelSave(existed) { return dateLabel() + ' 체크인 ' + (existed ? '수정 완료' : '완료'); }
+  function labelSavedTitle(existed) { return dateLabel() + ' 체크인 ' + (existed ? '수정 완료!' : '완료!'); }
+  function labelHomework(done, total) { return '📋 ' + dateLabel() + ' 숙제 ' + done + '/' + total + ' 완료'; }
+
+  // 날짜 바 상태 (선택 날짜 · 오늘 버튼 · 어제 버튼 비활성)
+  function renderLogDateBar() {
+    var dateIn = el('m-log-date');
+    if (dateIn) {
+      dateIn.max = todayISO();
+      dateIn.min = minLogDate();
+      if (document.activeElement !== dateIn) dateIn.value = selDate();
+      dateIn.setAttribute('aria-label', dateLabel() + ' 체크인 날짜');
+    }
+    var todayBtn = el('m-date-today');
+    if (todayBtn) todayBtn.hidden = isTodaySel();
+    var prevBtn = el('m-date-prev');
+    if (prevBtn) prevBtn.disabled = selDate() <= minLogDate();
   }
   function num(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -1131,7 +1202,7 @@
     fsSyncing = fetch(fsBase() + '?action=sync', {
       method: 'POST',
       headers: fsHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ client_id: fsMemberId(), date: todayISO() })
+      body: JSON.stringify({ client_id: fsMemberId(), date: selDate() })
     }).then(fsReadJson).then(function (r) {
       var data = r.data || {};
       if (data.error === 'fatsecret_secrets_not_configured' || data.configured === false) {
@@ -1150,13 +1221,13 @@
       var k = num(data.kcal);
       k = k === null ? 0 : Math.round(k);
       setKcalFromInput(String(k));
-      fsPending = { date: todayISO(), value: k };
+      fsPending = { date: selDate(), value: k };
       showKcalInputValue();
       var kIn = el('m-kcal-input');
       if (kIn) kIn.value = String(k);
       fsSetConnected(true);
       if (k > 0) showToast('팻시크릿에서 ' + k.toLocaleString() + 'kcal를 불러왔어요!');
-      else showToast('오늘 팻시크릿에 기록된 식단이 아직 없어요.');
+      else showToast(dateLabel() + ' 팻시크릿에 기록된 식단이 아직 없어요.');
       return { ok: true, kcal: k };
     }).catch(function (err) {
       showToast('팻시크릿에서 칼로리를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -1257,6 +1328,9 @@
   var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '' };
   var draftDate = todayISO();
   var draftExisting = false;
+  // Backfill date the member picked (defaults to today, up to LOG_DATE_DAYS days back)
+  var LOG_DATE_DAYS = 30;
+  var checkinDate = todayISO();
   var toastTimer = null;
   var cloudBusy = false;
   // 기본 클라우드 (트레이너 Supabase): 저장된 설정이 없으면 이 값으로 바로 동기화한다
@@ -1320,6 +1394,12 @@
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
     m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); });
+    // A legacy single homework (m.homework) from an earlier day moves into that day's slot
+    if (!m.homeworkByDate || typeof m.homeworkByDate !== 'object') m.homeworkByDate = {};
+    if (m.homework && typeof m.homework === 'object' && m.homework.date) {
+      var legacyHwDate = String(m.homework.date).slice(0, 10);
+      if (legacyHwDate !== todayISO() && !m.homeworkByDate[legacyHwDate]) m.homeworkByDate[legacyHwDate] = m.homework;
+    }
     m.splitMode = (m.splitMode === '2' || m.splitMode === '2x2') ? m.splitMode : '3';
     m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
@@ -1700,18 +1780,32 @@
   // =========================================================================
   // 6. 회원 화면 렌더
   // =========================================================================
+  // Changing the date loads that date's record into the form and the workout log
+  function setCheckinDate(raw) {
+    var next = clampLogDate(raw);
+    var changed = next !== checkinDate;
+    checkinDate = next;
+    if (changed) fsPending = null;
+    syncDraft();
+    renderAll();
+    return checkinDate;
+  }
+
   function syncDraft() {
     var m = curMember();
     if (!m) {
       draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '' };
       return;
     }
-    var today = todayISO();
-    draftDate = today;
-    var t = logOf(m, today);
-    var logs = sortedLogs(m);
-    var last = logs.length ? logs[logs.length - 1] : null;
-    var base = t || last;
+    var date = selDate();
+    draftDate = date;
+    var t = logOf(m, date);
+    // Today with no record yet carries over the latest record; a past date shows only its own record
+    var base = t;
+    if (!base && date === todayISO()) {
+      var logs = sortedLogs(m).filter(function (l) { return String(l.date) <= date; });
+      base = logs.length ? logs[logs.length - 1] : null;
+    }
     draftExisting = !!t;
     var baseSteps = base ? logSteps(base) : null;
     draft = {
@@ -1720,7 +1814,7 @@
       cond: (base && base.cond) || '',
       neat: baseSteps === null ? '' : stepsLabel(baseSteps),
       steps: baseSteps === null ? '' : baseSteps,
-      kcal: fsPending && fsPending.date === todayISO() ? fsPending.value
+      kcal: fsPending && fsPending.date === date ? fsPending.value
         : (t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : ''),
       memo: (t && t.memo) || '',
       intent: (t && t.renewalIntent) || m.renewalIntent || '',
@@ -2235,10 +2329,12 @@
   function woFindPrev(m, name) {
     var list = woAllFlat(m);
     var best = null, bestDate = '', bestOrder = -1;
+    var upto = selDate();
     for (var i = 0; i < list.length; i++) {
       var w = list[i];
       if (!woMatchesName(w, name)) continue;
       var d = w.date || '';
+      if (d && d > upto) continue;
       if (!best || d > bestDate || (d === bestDate && i > bestOrder)) { best = w; bestDate = d; bestOrder = i; }
     }
     return best;
@@ -2309,7 +2405,13 @@
     var all = (m.workouts && m.workouts[key]) || [];
     var slot = ensureActiveSlot(m);
     // 목록에는 지금 선택한 회차의 기록만 보여준다 (회차끼리 섞이지 않게)
-    var list = all.filter(function (w) { return w && w.deleted !== true && woSlotOf(m, w) === slot; });
+    var list = all.filter(function (w) {
+      if (!w || w.deleted === true) return false;
+      if (woSlotOf(m, w) !== slot) return false;
+      var wd = String(w.date || '').slice(0, 10);
+      if (!wd) return selDate() === todayISO();   // legacy records without a date only show on today
+      return wd === selDate();
+    });
     // 처방 루틴은 트레이너가 정한 순서대로 위에, 직접 추가한 기록은 그 아래에
     var presIds = prescribedForSession(m, slot + 1).map(function (p) { return p.id; });
     list.sort(function (a, b) {
@@ -2335,7 +2437,7 @@
       e.appendChild(woIco);
       var woTxt = document.createElement('span');
       woTxt.className = 'workout-empty-text';
-      woTxt.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + '  일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
+      woTxt.textContent = (selDate() === todayISO() ? '' : dateLabel() + ' ') + sessionLabel(slot) + ' · ' + splitLabel(mode) + '  일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
       e.appendChild(woTxt);
       box.appendChild(e);
       woUpdatePrev();
@@ -2510,7 +2612,7 @@
       var parsed = woParseSetList(raw);
       sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
     }
-    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat, slot: slot,
+    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: selDate(), cat: cat, slot: slot,
                 exercise: raw, memo: memo, sets: sets, updatedAt: Date.now() };
     if (o.pid) rec.pid = String(o.pid);
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
@@ -2611,10 +2713,32 @@
       two: Array.isArray(w.two) ? w.two : [],
       twox2: Array.isArray(w.twox2) ? w.twox2 : [],
       three: Array.isArray(w.three) ? w.three : [],
-      homework: (m && m.homework && m.homework.date) ? m.homework : null,
+      homework: homeworkFor(m, todayISO(), false),
+      homeworkByDate: homeworkExport(m),
       weekDone: (m && m.weekDone && m.weekDone.week) ? m.weekDone : null,
       updatedAt: Date.now()
     };
+  }
+  // Copy per-date homework (today included) into the shape pushed to the cloud
+  function homeworkExport(m) {
+    var out = {};
+    function put(d, h) {
+      if (!h || typeof h !== 'object') return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d))) return;
+      out[d] = {
+        date: String(h.date || d).slice(0, 10),
+        done: h.done || {},
+        weight: h.weight || {},
+        ts: h.ts || {},
+        wts: h.wts || {}
+      };
+    }
+    var map = homeworkMap(m, false);
+    if (map) Object.keys(map).forEach(function (d) { put(d, map[d]); });
+    if (m && m.homework && typeof m.homework === 'object' && m.homework.date) {
+      put(String(m.homework.date).slice(0, 10), m.homework);
+    }
+    return Object.keys(out).length ? out : null;
   }
   function woTimeOf(w) {
     if (!w) return 0;
@@ -2709,7 +2833,30 @@
       });
       m.workouts[k] = woDropExpiredTombstones(out);
     });
-    if (remote.homework) m.homework = woMergeHomework(m.homework, remote.homework);
+    if (remote.homeworkByDate && typeof remote.homeworkByDate === 'object') {
+      Object.keys(remote.homeworkByDate).forEach(function (d) {
+        var rh = remote.homeworkByDate[d];
+        if (!rh || typeof rh !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(String(d))) return;
+        var local = homeworkFor(m, d, true);
+        if (!local) return;
+        var merged = woMergeHomework(local, Object.assign({}, rh, { date: String(d) }));
+        if (merged && merged !== local) {
+          merged.date = String(d);
+          var map = homeworkMap(m, true);
+          if (map) map[String(d)] = merged;
+        }
+      });
+    }
+    if (remote.homework && remote.homework.date) {
+      var ldate = String(remote.homework.date).slice(0, 10);
+      var lh = homeworkFor(m, ldate, true);
+      var lmerged = lh ? woMergeHomework(lh, Object.assign({}, remote.homework, { date: ldate })) : null;
+      if (lmerged && lmerged !== lh) {
+        lmerged.date = ldate;
+        var lmap = homeworkMap(m, true);
+        if (lmap) lmap[ldate] = lmerged;
+      }
+    }
     var wd = remote.weekDone;
     if (wd && typeof wd === 'object' && wd.week) {
       if (!m.weekDone || !m.weekDone.week || String(wd.week) >= String(m.weekDone.week)) m.weekDone = wd;
@@ -2816,7 +2963,8 @@
   function woCloudPush() {
     var m = curMember();
     if (!m || !cloudLinked()) return;
-    var rec = logOf(m, todayISO()) || { date: todayISO(), weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
+    var day = selDate();
+    var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
     cloudUpsertCheckin(m, rec).then(function (res) {
       if (res && res.ok) setMemberCloudStatus('운동일지까지 클라우드로 보냈어요.');
     }).catch(function () {});
@@ -2833,7 +2981,7 @@
   function showSavedBanner(existed) {
     var box = el('m-saved-banner');
     if (!box) return false;
-    setText('m-saved-title', existed ? '오늘 체크인 수정 완료!' : '오늘 체크인 완료!');
+    setText('m-saved-title', labelSavedTitle(existed));
     setText('m-saved-text', existed ? '바뀐 기록으로 새로 저장했어요. 고치는 것도 10초면 돼요.'
       : (cloudLinked() ? '기록을 트레이너 화면으로 보냈어요. 내일도 10초면 돼요.' : '이 기기에 기록했어요. 내일도 10초면 돼요.'));
     box.hidden = false;
@@ -2870,6 +3018,12 @@
 
     // 체중
     var wIn = el('m-weight');
+    renderLogDateBar();
+    setText('m-label-weight', labelWeight());
+    setText('m-label-steps', labelSteps());
+    setText('m-label-kcal', labelKcal());
+    setText('m-tab-checkin', labelTab());
+
     if (wIn && document.activeElement !== wIn) {
       wIn.value = draft.weight === '' || draft.weight === null ? '' : fmt1(draft.weight);
     }
@@ -2887,7 +3041,7 @@
     toggleStepChips();
 
     var saveBtn = el('m-save');
-    if (saveBtn) saveBtn.textContent = draftExisting ? '오늘 체크인 수정 완료' : '오늘 체크인 완료';
+    if (saveBtn) saveBtn.textContent = labelSave(draftExisting);
 
     renderStamps();
     renderChart();
@@ -2937,9 +3091,9 @@
       var diff = round1(w - Number(prev.weight));
       var sign = diff > 0 ? '+' : '';
       out.textContent = '직전(' + fmt1(prev.weight) + 'kg · ' + prev.date.slice(5) + ') 대비 ' + sign + diff.toFixed(1) + 'kg';
-      if (lastDate) lastDate.textContent = draftExisting ? '오늘 기록 수정' : '';
+      if (lastDate) lastDate.textContent = draftExisting ? dateLabel() + ' 기록 수정' : '';
     } else {
-      out.textContent = '첫 기록이에요. 오늘 체중을 남겨 주세요.';
+      out.textContent = '첫 기록이에요. ' + dateLabel() + ' 체중을 남겨 주세요.';
       if (lastDate) lastDate.textContent = '';
     }
   }
@@ -3068,7 +3222,7 @@
     var m = curMember();
     if (!m) return { ok: false, reason: 'no-member' };
     var options = opts || {};
-    var date = options.date || todayISO();
+    var date = clampLogDate(options.date || selDate());
     var w = num(draft.weight);
     if (w === null || w < 20 || w > 300) {
       showToast('체중을 20~300kg 사이로 입력해 주세요.');
@@ -3109,9 +3263,9 @@
     saveState();
     renderMember();
     var t = el('m-save');
-    if (t) t.textContent = existed ? '오늘 체크인 수정 완료' : '오늘 체크인 완료';
+    if (t) t.textContent = labelSave(existed);
     showSavedBanner(existed);
-    showToast(existed ? '오늘 체크인을 새로 고쳤어요 (중복 저장 없음)'
+    showToast(existed ? (dateLabel() + ' 체크인을 새로 고쳤어요 (중복 저장 없음)')
       : (cloudLinked() ? '저장 완료! 트레이너 화면에 바로 반영됐어요' : '저장 완료! 이 기기에 기록했어요'));
     setMemberCloudStatus(cloudLinked() ? '클라우드로 전송 중…' : '');
     cloudUpsertCheckin(m, rec).then(function (res) {
@@ -3136,7 +3290,7 @@
     if (!key) return;
     draft.intent = key;
     m.renewalIntent = key;
-    var t = logOf(m, todayISO());
+    var t = logOf(m, selDate());
     if (t) t.renewalIntent = key;
     saveState();
     renderMember();
@@ -3286,22 +3440,51 @@
     if (!h.ts || typeof h.ts !== 'object') h.ts = {};
     if (!h.wts || typeof h.wts !== 'object') h.wts = {};
   }
-  function homeworkState(m) {
-    var today = todayISO();
-    var h = (m && m.homework && typeof m.homework === 'object') ? m.homework : null;
-    if (!h || h.date !== today) {
-      h = { date: today, done: {}, weight: {}, ts: {}, wts: {} };
-      if (m) m.homework = h;
+  // m.homeworkByDate = { 'YYYY-MM-DD': { date, done, weight, ts, wts } }  (homework per date)
+  //  · Backfilling a past date never wipes today's homework.
+  function homeworkMap(m, create) {
+    if (!m) return null;
+    if (!m.homeworkByDate || typeof m.homeworkByDate !== 'object') {
+      if (!create) return null;
+      m.homeworkByDate = {};
     }
-    homeworkTsOf(h);
-    return h;
+    return m.homeworkByDate;
   }
-  function homeworkToday(m) {
-    var h = (m && m.homework && typeof m.homework === 'object') ? m.homework : null;
-    if (!h || h.date !== todayISO()) return { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
-    homeworkTsOf(h);
-    return h;
+  // Today stays on the legacy key m.homework (other code and the cloud row read it);
+  // a past date lives in m.homeworkByDate[date].
+  function homeworkFor(m, date, create) {
+    var d = String(date || selDate()).slice(0, 10);
+    if (!m) return null;
+    if (d === todayISO()) {
+      var h = (m.homework && typeof m.homework === 'object') ? m.homework : null;
+      if (!h || String(h.date || '').slice(0, 10) !== d) {
+        // the day rolled over: keep the older day's homework in its own slot
+        if (h && h.date) {
+          var old = String(h.date).slice(0, 10);
+          var mp = homeworkMap(m, true);
+          if (mp && !mp[old]) mp[old] = h;
+        }
+        if (create === false) return null;
+        h = { date: d, done: {}, weight: {}, ts: {}, wts: {} };
+        m.homework = h;
+      }
+      homeworkTsOf(h);
+      return h;
+    }
+    var map = homeworkMap(m, create !== false);
+    if (!map) return null;
+    var rec = map[d];
+    if (!rec || typeof rec !== 'object') {
+      if (create === false) return null;
+      rec = { date: d, done: {}, weight: {}, ts: {}, wts: {} };
+      map[d] = rec;
+    }
+    rec.date = d;
+    homeworkTsOf(rec);
+    return rec;
   }
+  function homeworkState(m) { return homeworkFor(m, selDate(), true); }
+  function homeworkToday(m) { return homeworkFor(m, selDate(), true); }
   function homeworkSummary(m) {
     var list = prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
     var h = homeworkToday(m);
@@ -3474,7 +3657,7 @@
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
         if (!w || w.deleted === true) return;
         if (String(w.pid || '') !== String(p.id)) return;
-        if (String(w.date || '') !== todayISO()) return;
+        if (String(w.date || '') !== selDate()) return;
         out = w;
       });
     });
@@ -3501,7 +3684,7 @@
     for (var i = 0; i < n; i++) sets.push({ weight: null, reps: null, rpe: null });
     return {
       id: 'w_' + newToken().slice(0, 8),
-      text: '', date: todayISO(), cat: p.cat || '', slot: slot,
+      text: '', date: selDate(), cat: p.cat || '', slot: slot,
       exercise: prescribedTitle(p), memo: '', sets: sets,
       pid: p.id, hwBlank: true, updatedAt: Date.now()
     };
@@ -3515,6 +3698,7 @@
     var ids = {};
     (Array.isArray(m.prescribed) ? m.prescribed : []).forEach(function (p) { if (p) ids[p.id] = true; });
     var today = todayISO();
+    var keepDate = selDate();
     var n = 0;
     var groups = {};
     ['two', 'twox2', 'three'].forEach(function (k) {
@@ -3527,7 +3711,7 @@
     });
     Object.keys(groups).forEach(function (pid) {
       var arr = groups[pid];
-      var todays = arr.filter(function (w) { return String(w.date || '') === today; });
+      var todays = arr.filter(function (w) { return String(w.date || '') === keepDate; });
       // 두 기기에서 같은 처방 카드를 각자 만들었으면 가장 많이 채운 하나만 남긴다
       var keep = null;
       todays.forEach(function (w) {
@@ -3544,7 +3728,8 @@
       arr.forEach(function (w) {
         if (w.deleted === true || w.hwBlank !== true) return;
         if (hwSetCount(w) > 0) { delete w.hwBlank; w.updatedAt = Date.now(); return; }
-        if (String(w.date || '') < today || !ids[pid]) {
+        var wd = String(w.date || '');
+        if ((wd < today && wd !== keepDate) || !ids[pid]) {
           w.deleted = true;
           w.updatedAt = Date.now();
           n++;
@@ -3610,7 +3795,8 @@
     btn.setAttribute('data-hw-total', String(total));
     btn.setAttribute('data-hw-done', String(done));
     if (!total) return;
-    setText('m-hw-summary-text', '📋 오늘 숙제 ' + done + '/' + total + ' 완료');
+    setText('m-hw-summary-text', labelHomework(done, total));
+    btn.setAttribute('aria-label', labelHomework(done, total) + ' · 운동일지 탭 열기');
   }
   function renderPrescribedCard(m) {
     var card = el('m-prescribed-card');
@@ -3800,7 +3986,7 @@
       renderPrescribedCard(m);
       renderHomeworkBanner(m);
       woRenderList();
-      showToast('오늘 운동일지에 채웠어요.');
+      showToast(dateLabel() + ' 운동일지에 채웠어요.');
       return true;
     }
     // fromHomework: woAddWorkout never reads leftover form values and uses only the prescribed values.
@@ -3809,7 +3995,7 @@
       memo: p.text || '', fromHomework: true, slot: slot, pid: p.id
     };
     var added = woAddWorkout(name, opts);
-    if (added) showToast('오늘 운동일지에 기록했어요.');
+    if (added) showToast(dateLabel() + ' 운동일지에 기록했어요.');
     renderPrescribedCard(m);
     renderHomeworkBanner(m);
     return !!added;
@@ -3895,6 +4081,9 @@
       if (e && e.preventDefault) e.preventDefault();
       goLangSwitch();
     });
+    on('m-log-date', 'change', function (e) { setCheckinDate(e.target && e.target.value); });
+    on('m-date-prev', 'click', function () { setCheckinDate(addDaysISO(selDate(), -1)); });
+    on('m-date-today', 'click', function () { setCheckinDate(todayISO()); });
     on('m-tab-checkin', 'click', function () { switchMemberTab('checkin'); });
     on('m-tab-workout', 'click', function () { switchMemberTab('workout'); });
     on('m-hw-summary', 'click', function () { switchMemberTab('workout'); });
@@ -3921,7 +4110,7 @@
     on('m-kcal-input', 'input', function (e) { setKcalFromInput(e.target.value); });
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
-    on('m-save', 'click', function () { saveCheckin(); });
+    on('m-save', 'click', function () { saveCheckin({ date: selDate() }); });
     on('m-video-url', 'input', function (e) { draft.videoUrl = e.target.value; });
     on('m-pin-unlock', 'click', function () { unlockPin(); });
     on('m-pin-input', 'input', function (e) {
@@ -4041,6 +4230,12 @@
     getDraft: function () { return draft; },
     isLinked: function () { return !!appState.linked; },
     saveCheckin: saveCheckin,
+    selectedDate: selDate,
+    setCheckinDate: setCheckinDate,
+    selectDate: setCheckinDate,
+    minLogDate: minLogDate,
+    dateLabel: dateLabel,
+    homeworkForDate: homeworkFor,
     savedBannerVisible: function () { var b = el('m-saved-banner'); return !!b && b.hidden === false; },
     refreshProfile: refreshProfile,
     unlockPin: unlockPin,

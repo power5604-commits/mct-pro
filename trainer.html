@@ -3016,6 +3016,8 @@
       twox2: Array.isArray(w.twox2) ? w.twox2 : [],
       three: Array.isArray(w.three) ? w.three : [],
       homework: (m && m.homework && m.homework.date) ? m.homework : null,
+      // Per-date homework logged by the member app is passed through untouched
+      homeworkByDate: (m && m.homeworkByDate && typeof m.homeworkByDate === 'object') ? m.homeworkByDate : null,
       weekDone: (m && m.weekDone && m.weekDone.week) ? m.weekDone : null,
       updatedAt: Date.now()
     };
@@ -3114,6 +3116,14 @@
       m.workouts[k] = woDropExpiredTombstones(out);
     });
     if (remote.homework) m.homework = woMergeHomework(m.homework, remote.homework);
+    if (remote.homeworkByDate && typeof remote.homeworkByDate === 'object') {
+      var hbd = {};
+      Object.keys(remote.homeworkByDate).forEach(function (k) { hbd[k] = remote.homeworkByDate[k]; });
+      if (m.homeworkByDate && typeof m.homeworkByDate === 'object') {
+        Object.keys(m.homeworkByDate).forEach(function (k) { if (!hbd[k]) hbd[k] = m.homeworkByDate[k]; });
+      }
+      m.homeworkByDate = hbd;
+    }
     var wd = remote.weekDone;
     if (wd && typeof wd === 'object' && wd.week) {
       if (!m.weekDone || !m.weekDone.week || String(wd.week) >= String(m.weekDone.week)) m.weekDone = wd;
@@ -4486,12 +4496,13 @@
       return l && l.date && l.date >= from && l.date <= today;
     });
   }
+  // Average of the last 7 completed days (through yesterday): a member still eating today is not flagged
   function avgKcal7(m) {
     var today = todayISO();
-    var from = addDaysISO(today, -6);
+    var from = addDaysISO(today, -7);
     var vals = [];
     memberLogsOf(m).forEach(function (l) {
-      if (!l || !l.date || l.date < from || l.date > today) return;
+      if (!l || !l.date || l.date < from || l.date >= today) return;
       var k = num(l.kcal);
       if (k !== null && k > 0) vals.push(k);
     });
@@ -4500,11 +4511,12 @@
     vals.forEach(function (v) { sum += v; });
     return sum / vals.length;
   }
+  // Calorie off-target: completed-day average more than 10% away from the goal. No completed day (only today) = not off-target
   function kcalOffTarget(m) {
     var avg = avgKcal7(m);
     var goal = num(m.kcal);
     if (avg === null || goal === null || goal <= 0) return false;
-    return Math.abs(avg - goal) / goal > 0.15;
+    return Math.abs(avg - goal) / goal > 0.10;
   }
   function renewSoon(m) {
     var total = num(m.ptTotal), used = num(m.ptUsed);
