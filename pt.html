@@ -12,9 +12,15 @@
   <meta name="twitter:card" content="summary" />
   <meta name="theme-color" content="#101310" />
   <script>
-    /* 저장된 테마가 없으면 기기 설정(라이트/다크)을 따릅니다. */
+    /* 저장된 테마가 없으면 기기 설정(라이트/다크)을 따릅니다. ?theme=light|dark 로 미리 지정 가능. */
     (function () {
       try {
+        var forced = null;
+        try { forced = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+        if (forced === 'light' || forced === 'dark') {
+          document.documentElement.setAttribute('data-theme', forced);
+          return;
+        }
         var t = localStorage.getItem('mct-pt-theme');
         if (t !== 'light' && t !== 'dark') {
           t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';

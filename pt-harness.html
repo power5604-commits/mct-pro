@@ -4,26 +4,20 @@
 <meta charset="utf-8" />
 <title>pt.html layout harness (temporary)</title>
 <style>
-  body { margin: 0; padding: 16px; background: #7a7a7a; display: flex; gap: 16px; align-items: flex-start; font: 12px/1.4 sans-serif; }
+  body { margin: 0; padding: 12px; background: #6f6f6f; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; font: 12px/1.4 -apple-system, sans-serif; }
+  .cap { color: #fff; margin-bottom: 5px; font-weight: 700; }
+  iframe { display: block; border: 0; background: #fff; box-shadow: 0 0 0 2px #000; }
   .cell { }
-  .cap { color: #fff; margin-bottom: 6px; font-weight: 700; }
-  iframe { display: block; border: 0; background: #fff; box-shadow: 0 0 0 3px #000; }
 </style>
 </head>
-<body>
-  <div class="cell"><div class="cap" id="capM">mobile 390×844</div>
-    <iframe id="m" width="390" height="844" src="pt.html"></iframe></div>
-  <div class="cell"><div class="cap" id="capD">desktop 1280×800</div>
-    <iframe id="d" width="1280" height="800" src="pt.html"></iframe></div>
-<script>
-  // 테마를 지정하고 두 프레임을 다시 엽니다 (검수용 임시 파일)
-  window.setTheme = function (t) {
-    try { localStorage.setItem('mct-pt-theme', t); } catch (e) {}
-    document.getElementById('capM').textContent = 'mobile 390×844 · ' + t;
-    document.getElementById('capD').textContent = 'desktop 1280×800 · ' + t;
-    document.getElementById('m').src = 'pt.html?t=' + Date.now();
-    document.getElementById('d').src = 'pt.html?t=' + Date.now();
-  };
-</script>
+<body aria-hidden="true">
+  <div class="cell"><div class="cap" id="cap-ml">mobile 390×844 · light</div>
+    <iframe id="ml" width="390" height="844" src="pt.html?theme=light&v=b"></iframe></div>
+  <div class="cell"><div class="cap" id="cap-md">mobile 390×844 · dark</div>
+    <iframe id="md" width="390" height="844" src="pt.html?theme=dark&v=b"></iframe></div>
+  <div class="cell"><div class="cap" id="cap-dl">desktop 1280×800 · light</div>
+    <iframe id="dl" width="1280" height="800" src="pt.html?theme=light&v=b"></iframe></div>
+  <div class="cell"><div class="cap" id="cap-dd">desktop 1280×800 · dark</div>
+    <iframe id="dd" width="1280" height="800" src="pt.html?theme=dark&v=b"></iframe></div>
 </body>
 </html>
