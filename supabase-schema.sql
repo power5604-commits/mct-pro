@@ -28,8 +28,11 @@
 --   · 토큰은 추측 불가능한 UUID 기반 랜덤 값이며, 회원별로 다릅니다.
 --   · 이 프로젝트(anon key + 회원 토큰)는 트레이너 1명 전용으로 운영하세요.
 --   · service_role(비밀) 키는 절대 HTML/링크에 넣지 마세요. 이 앱은 anon 키만 씁니다.
---   · 저장 대상은 체중·걸음수·열량·매크로·컨디션·메모·재등록 의사(renewal_intent)뿐입니다.
---     체형평가 사진(IndexedDB)·코칭 노트·회원 인적사항은 클라우드로 전송되지 않습니다.
+--   · 저장 대상은 체중·걸음수·열량·매크로·컨디션·메모·재등록 의사(renewal_intent)·
+--     폼 체크 영상/사진 링크(video_url)뿐입니다. 체형평가 사진(IndexedDB)은 클라우드로
+--     전송되지 않습니다.
+--   · public.pt_clients(회원 명부)는 로그인한 트레이너만 읽고 씁니다. 회원은 로그인 없이
+--     get_member_checkin_profile(링크 토큰 + 4자리 PIN)로 자기 프로필만 받습니다.
 -- ============================================================================
 
 -- 0) 확장 (Supabase 기본 활성. 없을 때만 필요)
@@ -64,7 +67,7 @@ alter table public.pt_checkins add column if not exists workouts jsonb;
 comment on table public.pt_checkins is 'MCT PRO 트레이너 웹앱 · 회원 일일 체크인 (회원 1명 × 날짜 1행, UPSERT)';
 comment on column public.pt_checkins.client_token is '회원별 체크인 비밀 토큰 · 요청 헤더 x-checkin-token 값과 일치해야 RLS 통과';
 comment on column public.pt_checkins.renewal_intent is '회원이 고른 재등록 의사 · will_renew(재등록 예정) | considering(고민 중) | until_this(이번 회차까지)';
-comment on column public.pt_checkins.workouts is '회원 운동일지 JSONB (two/twox2/three 분할별 종목·세트별 무게/횟수/RPE/메모)';
+comment on column public.pt_checkins.workouts is '회원 운동일지 JSONB (two/twox2/three 분할별 종목·세트별 무게/횟수/RPE/메모 + homework: 오늘 숙제 완료·조절 중량 + weekDone: 이번 주 회차 완료)';
 -- 2) 인덱스 -----------------------------------------------------------------
 create index if not exists pt_checkins_client_date_idx
   on public.pt_checkins (client_id, log_date desc);
@@ -160,35 +163,150 @@ create policy "pt_checkins token update"
 
 -- ※ delete 정책은 만들지 않습니다 = anon 은 삭제 불가(실수로 전부 지워지는 사고 방지)
 
--- 4b) 팻시크릿 연동 토큰 테이블 ----------------------------------------------
--- 체크인 페이지의 [🥑 팻시크릿 연결하기] 는 Supabase Edge Function(fatsecret-sync)을 거쳐
--- 회원별 OAuth 토큰을 이 테이블에 보관합니다. 함수는 service_role 키로 동작하므로
--- RLS 를 켜 두고 anon/authenticated 정책은 만들지 않습니다 (브라우저에서 직접 읽기·쓰기 불가).
-create table if not exists public.pt_fatsecret_tokens (
-  client_id            text primary key,                    -- 회원 ID (pt_checkins.client_id 와 동일)
-  request_token        text,                                 -- OAuth 1.0a 임시 토큰 (연결 진행 중에만)
-  request_token_secret text,                                 -- 임시 토큰 시크릿
-  oauth_token          text,                                 -- 연결 완료된 접근 토큰
-  oauth_token_secret   text,                                 -- 접근 토큰 시크릿
-  created_at           timestamptz not null default now(),
-  updated_at           timestamptz not null default now()
-);
-alter table public.pt_fatsecret_tokens enable row level security;
-revoke all on public.pt_fatsecret_tokens from anon, authenticated;
-
 -- 5) 권한 (Supabase 기본값과 동일하지만 명시) -------------------------------
 grant usage on schema public to anon, authenticated;
 grant select, insert, update on public.pt_checkins to anon;
 grant select, insert, update, delete on public.pt_checkins to authenticated;
 
--- 6) 설치 확인 --------------------------------------------------------------
+-- 6) 트레이너 로그인 회원 명부 (public.pt_clients) --------------------------
+--   · 트레이너가 Supabase Auth(이메일+비밀번호)로 로그인하면 회원 목록·목표·루틴·
+--     처방·PIN 이 이 테이블에 저장되고, PC·폰 어디서 열어도 같은 목록이 보입니다.
+--   · 회원은 로그인하지 않습니다. 회원은 체크인 링크(비밀 토큰)로 들어와
+--     get_member_checkin_profile() 함수를 통해서만 자기 프로필을 받습니다.
+--   · 한 행 = 회원 1명. id 는 웹앱이 만든 UUID 기반 회원 ID 입니다.
+create table if not exists public.pt_clients (
+  id             text         primary key,                    -- 회원 ID (웹앱 UUID)
+  trainer_uid    uuid         references auth.users(id),      -- 담당 트레이너 계정 (선택)
+  name           text         not null,                       -- 회원 이름
+  checkin_token  text         not null,                       -- 체크인 링크 비밀 토큰
+  pin            text,                                        -- 4자리 체크인 PIN (null/빈 값 = 잠금 없음)
+  pt_used        integer      not null default 0,             -- 진행 회차
+  pt_total       integer      not null default 20,            -- 등록 회차
+  renewal_intent text         default '',                     -- 재등록 의사
+  goal           text         default '',                     -- cut | maintain | bulk
+  kcal           integer      not null default 1750,          -- 목표 열량
+  carb           integer      not null default 180,
+  pro            integer      not null default 130,
+  fat            integer      not null default 55,
+  split_mode     text         not null default '3',           -- 2 | 2x2 | 3
+  week_plan      jsonb,                                       -- 요일별 루틴
+  prescribed     jsonb,                                       -- 처방 루틴 [{id, cat, text}]
+  coach_note     text         default '',                     -- 주간 코칭 메모
+  calc           jsonb,                                       -- 칼로리 계산기 입력값
+  deleted        boolean      not null default false,         -- 회원 삭제 표시 (되살아나지 않게)
+  updated_at     timestamptz  not null default now()
+);
+
+comment on table public.pt_clients is 'MCT PRO 트레이너 웹앱 · 회원 명부 (회원 1명 = 1행, 트레이너 로그인 전용)';
+comment on column public.pt_clients.pin is '회원별 4자리 체크인 PIN · 비어 있으면 잠금 없음';
+comment on column public.pt_clients.prescribed is '트레이너가 처방한 루틴 JSONB [{id, cat, text}]';
+comment on column public.pt_clients.deleted is '회원 삭제 표시 · true 인 행은 앱이 불러오지 않음';
+
+create index if not exists pt_clients_trainer_idx on public.pt_clients (trainer_uid);
+create index if not exists pt_clients_updated_at_idx on public.pt_clients (updated_at desc);
+
+-- 이전 버전에 없을 수 있는 컬럼도 안전하게 추가
+alter table public.pt_clients add column if not exists pin text;
+alter table public.pt_clients add column if not exists goal text default '';
+alter table public.pt_clients add column if not exists week_plan jsonb;
+alter table public.pt_clients add column if not exists prescribed jsonb;
+alter table public.pt_clients add column if not exists coach_note text default '';
+alter table public.pt_clients add column if not exists calc jsonb;
+
+-- RLS: 로그인한 트레이너(= power5604@gmail.com)만 자기 회원 명부를 읽고 쓴다
+alter table public.pt_clients enable row level security;
+
+drop policy if exists "trainer_all_pt_clients" on public.pt_clients;
+create policy "trainer_all_pt_clients"
+  on public.pt_clients
+  for all
+  to authenticated
+  using (
+    trainer_uid = auth.uid()
+    or lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com'
+  )
+  with check (
+    trainer_uid = auth.uid()
+    or lower(coalesce(auth.jwt() ->> 'email', '')) = 'power5604@gmail.com'
+  );
+
+grant all on table public.pt_clients to authenticated, service_role;
+
+-- 체크인 행의 폼 체크 영상/사진 링크
+alter table public.pt_checkins add column if not exists video_url text;
+comment on column public.pt_checkins.video_url is '회원이 붙여넣은 폼 체크 영상/사진 링크 (유튜브·드라이브 등)';
+
+-- 7) 회원 체크인 프로필 함수 (로그인 없이 링크 토큰 + PIN 으로만) ------------
+--   · 체크인 링크를 열면 웹앱이 이 함수를 호출해 최신 PT 회차·목표·매크로·루틴·
+--     처방·코칭 메모를 받습니다. (링크를 다시 보내지 않아도 새로고침만으로 최신화)
+--   · PIN 이 걸린 회원은 pin_required:true 를 돌려주고, 4자리 PIN 이 맞을 때만
+--     profile 을 돌려줍니다.
+create or replace function public.get_member_checkin_profile(
+  p_cid text,
+  p_token text,
+  p_pin text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.pt_clients%rowtype;
+begin
+  select * into v_row
+  from public.pt_clients
+  where id = p_cid
+    and checkin_token = p_token
+    and deleted = false
+  limit 1;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+
+  if coalesce(v_row.pin, '') <> '' and coalesce(p_pin, '') <> v_row.pin then
+    return jsonb_build_object('ok', false, 'pin_required', true, 'name', v_row.name);
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'profile', jsonb_build_object(
+      'id', v_row.id,
+      'name', v_row.name,
+      'ptUsed', v_row.pt_used,
+      'ptTotal', v_row.pt_total,
+      'renewalIntent', coalesce(v_row.renewal_intent, ''),
+      'goal', coalesce(v_row.goal, ''),
+      'kcal', v_row.kcal,
+      'carb', v_row.carb,
+      'pro', v_row.pro,
+      'fat', v_row.fat,
+      'splitMode', coalesce(v_row.split_mode, '3'),
+      'weekPlan', v_row.week_plan,
+      'prescribed', v_row.prescribed,
+      'coachNote', coalesce(v_row.coach_note, '')
+    )
+  );
+end;
+$$;
+
+grant execute on function public.get_member_checkin_profile(text, text, text) to anon, authenticated;
+
+-- 8) 설치 확인 --------------------------------------------------------------
 -- RUN 후 결과가 ok=true 로 나오면 준비 완료입니다.
 select
   true                                      as ok,
-  'public.pt_checkins'                      as table_name,
-  (select count(*) from public.pt_checkins) as row_count,
-  (select relrowsecurity from pg_class where oid = 'public.pt_checkins'::regclass) as rls_enabled,
-  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_checkins') as policy_count;
+  (select count(*) from public.pt_checkins) as checkin_rows,
+  (select count(*) from public.pt_clients)  as client_rows,
+  (select relrowsecurity from pg_class where oid = 'public.pt_checkins'::regclass) as checkin_rls,
+  (select relrowsecurity from pg_class where oid = 'public.pt_clients'::regclass)  as client_rls,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_checkins') as checkin_policies,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_clients')  as client_policies,
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'get_member_checkin_profile') as profile_function;
+
+notify pgrst, 'reload schema';
 
 -- ============================================================================
 -- [참고] 앱이 실제로 보내는 요청 (검증/디버깅용 · 실행하지 않아도 됩니다)
@@ -214,8 +332,42 @@ select
 --        &limit=500
 --    headers: apikey / Authorization + x-checkin-token: {회원 토큰들, 쉼표 구분}
 --
--- ③ 수동 확인용 샘플 쿼리 (SQL Editor)
+-- ③ 트레이너 로그인 (Supabase Auth · 앱의 [🔐 트레이너 로그인] 버튼)
+--    POST {SUPABASE_URL}/auth/v1/token?grant_type=password
+--    headers: apikey:{PUBLISHABLE_KEY}
+--    body:   {"email":"power5604@gmail.com","password":"********"}
+--    · 처음 한 번은 POST {SUPABASE_URL}/auth/v1/signup 으로 계정을 만들고,
+--      Supabase 가 보낸 확인 메일의 링크를 누른 뒤 로그인합니다.
+--      (Authentication → Providers → Email 의 'Confirm email' 이 켜져 있으면 필수)
+--    · 로그인하면 access_token 을 localStorage(mct_trainer_auth_v1)에 저장하고,
+--      이후 pt_clients 요청은 Authorization: Bearer {access_token} 으로 나갑니다.
+--
+-- ④ 회원 명부 동기화 (로그인한 트레이너만)
+--    POST {SUPABASE_URL}/rest/v1/pt_clients?on_conflict=id
+--    headers: apikey:{PUBLISHABLE_KEY}
+--             Authorization: Bearer {access_token}
+--             Prefer: resolution=merge-duplicates,return=minimal
+--    body:   [{"id":"3f2c9a1e-…","name":"박준혁","checkin_token":"4c1f…","pin":"1234",
+--              "pt_used":14,"pt_total":20,"renewal_intent":"will_renew","goal":"cut",
+--              "kcal":2000,"carb":200,"pro":140,"fat":60,"split_mode":"3",
+--              "week_plan":{...},"prescribed":[{"id":"pr-…","cat":"하체","text":"백스쿼트 70kg × 8회 × 4세트"}],
+--              "coach_note":"이번 주 하체 집중","calc":{...},"deleted":false,
+--              "updated_at":"2026-12-17T06:50:00.000Z"}]
+--    GET {SUPABASE_URL}/rest/v1/pt_clients?select=*&deleted=eq.false&order=updated_at.asc
+--    · 회원 삭제는 행을 지우지 않고 deleted:true 로 upsert 합니다 (다른 기기에서 되살아나지 않게).
+--
+-- ⑤ 회원 체크인 프로필 (로그인 없이 링크 토큰 + PIN)
+--    POST {SUPABASE_URL}/rest/v1/rpc/get_member_checkin_profile
+--    headers: apikey:{PUBLISHABLE_KEY}
+--    body:   {"p_cid":"3f2c9a1e-…","p_token":"4c1f…","p_pin":"1234"}
+--    응답:   {"ok":true,"profile":{"ptUsed":14,"ptTotal":20,"kcal":2000,…,
+--              "prescribed":[…],"coachNote":"이번 주 하체 집중"}}
+--            {"ok":false,"pin_required":true,"name":"박준혁"}   ← PIN 필요/불일치
+--            {"ok":false,"error":"not_found"}                  ← 링크 토큰 불일치
+--
+-- ⑥ 수동 확인용 샘플 쿼리 (SQL Editor)
 --    select * from public.pt_checkins order by log_date desc limit 20;
+--    select id, name, pt_used, pt_total, pin, deleted, updated_at from public.pt_clients order by updated_at desc;
 -- ============================================================================
 --
 -- [선택 · 디버깅용] 토큰 제한을 잠시 풀어 열람을 허용해야 할 때만 사용하세요 (권장하지 않음)

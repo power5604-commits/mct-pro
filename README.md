@@ -7,11 +7,11 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 기본 주소(`/`)로 접속했을 때 열리는 트레이너 페이지 (`trainer.html`과 동일) |
-| `trainer.html` | 국문 트레이너 페이지 — 4탭(PT·매크로 / 운동일지 / 체형평가 6컷 / 칼로리 계산기). 회원 관리, 운동일지(2·2분할×2·3분할, 요일별 루틴, 34종 프리셋, 세트별 무게·횟수·RPE·볼륨·직전 기록), 체중·걸음수·섭취 칼로리·운동량 7일 추이 그래프(칼로리 계산기 탭), 클라우드 동기화 설정 |
-| `checkin.html` | 국문 회원 페이지 — 2탭(오늘 체크인 / 운동일지). 체중·걸음수·섭취 칼로리·컨디션·메모 입력과 회원 운동일지 기록 |
+| `trainer.html` | 국문 트레이너 페이지 — 4탭(PT·매크로 / 운동일지 / 체형평가 6컷 / 칼로리 계산기). 회원 관리, **🔐 트레이너 로그인(Supabase Auth) + `pt_clients` 클라우드 명부 동기화**, 회원 상태 필터 4종(전체·미체크인·칼로리 이탈·재등록 임박), 주간 코칭 메모, 회원 처방 숙제(종목·무게·횟수·세트·메모)와 **회원 숙제 완료도(%)·중량 조절 확인**, 4자리 체크인 PIN, 폼 체크 영상 링크, 운동일지(2·2분할×2·3분할, **1·2·3·4 회차 주간 루틴 + 이번 주 완료 X / Y회**, 34종 프리셋, 세트별 무게·횟수·RPE·볼륨·직전 기록), 체중·걸음수·섭취 칼로리·운동량 7일 추이 그래프(칼로리 계산기 탭), 클라우드 동기화 설정 |
+| `checkin.html` | 국문 회원 페이지 — 2탭(오늘 체크인 / 운동일지). 체중·걸음수·섭취 칼로리·컨디션·메모·🎥 폼 체크 영상 링크 입력, 트레이너 코칭·처방 숙제 카드(**완료 체크 · −5kg/−2.5kg/+2.5kg 중량 조절 · 일지에 기록**, 새로고침만으로 최신화), 1·2·3·4 회차 주간 루틴과 이번 주 완료 횟수, PIN 잠금 회원은 4자리 PIN 입력 후 시작 |
 | `trainer-en.html` | 영문 트레이너 페이지 (English trainer page) |
 | `checkin-en.html` | 영문 회원 체크인 페이지 (English check-in page) |
-| `supabase-schema.sql` | Supabase SQL Editor에서 1회 실행하는 체크인 동기화 스키마 (테이블·RLS 정책·트리거) |
+| `supabase-schema.sql` | Supabase SQL Editor에서 1회 실행하는 스키마 — `pt_checkins`(체크인)·`pt_clients`(회원 명부)·RLS 정책·트리거·`get_member_checkin_profile()` 함수 |
 
 ## Netlify 배포
 
@@ -32,6 +32,13 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 3. **클라우드 동기화 설정**에서 값을 비우면 기본값으로 돌아가지 않고 로컬 모드로 남습니다.
 4. `service_role` 비밀 키는 절대 HTML 파일이나 링크에 넣지 마세요. 이 앱은 publishable(anon) 키만 사용합니다.
 
+## 트레이너 로그인 (처음 한 번)
+
+1. 트레이너 페이지 상단 **🔐 트레이너 로그인** → 이메일(`power5604@gmail.com`)과 비밀번호를 입력하고 **[처음 가입]**.
+2. Supabase 가 보낸 **확인 메일의 링크**를 누른 뒤 다시 **[로그인]** 합니다.
+3. 로그인하면 회원 목록·목표·루틴·처방·PIN 이 `public.pt_clients` 에 저장되어 PC·폰 어디서든 같은 목록이 열립니다. 로그아웃해도 이 기기의 로컬 기록은 그대로 남습니다.
+4. 회원은 로그인하지 않습니다. **체크인 링크**로만 들어오고, PIN 을 걸어 둔 회원만 4자리 PIN 을 입력합니다.
+
 ## 보안 참고
 
 - 내장된 `DEFAULT_SB` 값은 브라우저에 공개되는 publishable(anon) 키이며, 실제 접근 범위는 Supabase RLS가 제한합니다. `service_role` 키, 회원별 체크인 토큰, 회원 개인정보는 파일에 직접 적지 마세요.
@@ -47,8 +54,8 @@ MCT PRO is a static HTML web app for personal-training member management and sel
 | File | Description |
 | --- | --- |
 | `index.html` | Trainer page served at the site root (same as `trainer.html`) |
-| `trainer.html` / `trainer-en.html` | Trainer pages (Korean / English): 4 tabs — PT/macros, workout log (2 / 2×2 / 3 split, weekly plan, presets, per-set weight·reps·RPE·volume, last-record comparison), posture 6-cut, calorie calculator with 7-day trend charts |
-| `checkin.html` / `checkin-en.html` | Member pages (Korean / English): 2 tabs — check-in and workout log |
+| `trainer.html` / `trainer-en.html` | Trainer pages (Korean / English): 4 tabs — PT/macros (trainer sign-in with Supabase Auth, `pt_clients` sync, member status filters, weekly coaching note, prescribed routine, 4-digit check-in PIN, form-check video link), workout log (2 / 2×2 / 3 split, session-based weekly routine 1-4 with this-week completion, presets, per-set weight·reps·RPE·volume, last-record comparison), homework prescriptions with member completion and weight adjustment, posture 6-cut, calorie calculator with 7-day trend charts |
+| `checkin.html` / `checkin-en.html` | Member pages (Korean / English): 2 tabs — check-in (form-check video link, trainer coaching/homework card with done check, −5/−2.5/+2.5 kg adjustment and Log to Workout, optional 4-digit PIN gate) and workout log |
 | `supabase-schema.sql` | One-time Supabase SQL schema (tables, RLS policies, triggers) |
 
 Deploy on Netlify with no build command and publish directory `/`. The trainer Supabase (`https://mygdlijzebbyjbkthrcc.supabase.co`) is embedded as `DEFAULT_SB` in all four pages, so sync works with no setup; a saved config or a `?sb=` link value takes priority, and clearing the setting keeps local mode. The embedded value is a public publishable(anon) key — never commit a `service_role` key, member tokens, or personal data.

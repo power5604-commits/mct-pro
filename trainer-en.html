@@ -230,7 +230,20 @@
   .workout-item:last-child { border-bottom: 0; }
   .workout-item span { flex: 1; word-break: break-word; }
   .workout-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
-  .week-plan { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+  .week-head { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+  .week-head .badge { font-size: 11px; }
+  .week-plan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; align-items: stretch; }
+  .session-item { display: flex; align-items: stretch; gap: 2px; min-width: 0; }
+  .session-item .week-day { flex: 1; min-width: 0; }
+  .session-check {
+    flex: 0 0 auto; width: 26px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface-2); color: var(--muted); font-family: inherit;
+    font-size: 12px; font-weight: 800; padding: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .session-check.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .week-day.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .week-day.done .wd-cat { text-decoration: line-through; opacity: 0.7; }
   .week-day {
     border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
     border-radius: 10px; padding: 6px 1px; font-family: inherit; font-size: 11px;
@@ -373,6 +386,82 @@
   .modal-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
   .modal-note { margin: 12px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
   .modal-note code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 4px; font-size: 11px; }
+  .member-bar { display: flex; flex-direction: column; gap: 7px; margin: -2px 0 12px; }
+  .auth-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .auth-btn { font-size: 12px; padding: 8px 10px; white-space: nowrap; }
+  .auth-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .auth-state { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .member-filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .member-filters .chip { padding: 7px 3px; font-size: 11.5px; font-weight: 800; }
+  .member-filters .fcount { font-size: 10.5px; font-weight: 800; opacity: 0.7; }
+  .member-bar .member-select { width: 100%; }
+  .coach-input {
+    width: 100%; min-height: 74px; resize: vertical; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--ink); border-radius: 12px;
+    padding: 10px 12px; font-family: inherit; font-size: 13px; font-weight: 600;
+    line-height: 1.5; outline: none;
+  }
+  .coach-input:focus { border-color: var(--accent); }
+  .video-link {
+    display: inline-block; margin-top: 9px; font-size: 12.5px; font-weight: 800;
+    color: var(--accent-ink); background: var(--accent-soft); border: 1px solid var(--accent);
+    border-radius: 999px; padding: 7px 12px; text-decoration: none;
+  }
+  .prescribed-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .prescribed-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px;
+    border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px;
+    font-size: 12.5px; font-weight: 700; line-height: 1.45; word-break: break-word;
+  }
+  .prescribed-item .prescribed-cat {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 800; color: var(--accent-ink);
+    background: var(--accent-soft); border-radius: 999px; padding: 2px 7px;
+  }
+  .prescribed-item .prescribed-text { flex: 1; }
+  .prescribed-item .prescribed-del {
+    flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 800; cursor: pointer; padding: 0 2px; line-height: 1;
+  }
+  .prescribed-empty { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .prescribe-grid { display: grid; grid-template-columns: 1.4fr 1fr 0.9fr 0.9fr; gap: 6px; }
+  .prescribe-grid .input-box { padding: 9px 8px; font-size: 12.5px; }
+  .hw-item { align-items: flex-start; }
+  .hw-check {
+    flex: 0 0 auto; border: 0; background: transparent; font-size: 17px; line-height: 1.1;
+    cursor: pointer; padding: 0 2px;
+  }
+  .hw-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .hw-title { font-size: 12.5px; font-weight: 800; word-break: break-word; }
+  .hw-target { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .hw-memo { font-size: 11.5px; font-weight: 600; color: var(--muted); word-break: break-word; }
+  .hw-state { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); }
+  .hw-state.adjusted { color: var(--warn-ink); }
+  .hw-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .hw-adj, .hw-log {
+    font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 5px 9px; cursor: pointer;
+  }
+  .hw-adj:active, .hw-log:active { transform: scale(0.97); }
+  .hw-log { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .hw-flag { flex: 0 0 auto; font-size: 15px; line-height: 1.2; }
+  .prescribed-item.done .hw-title { text-decoration: line-through; opacity: 0.65; }
+  .coach-note {
+    font-size: 13px; font-weight: 700; line-height: 1.55; white-space: pre-wrap;
+    word-break: break-word; padding: 10px 12px; border-radius: 12px;
+    background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent);
+  }
+  .pin-gate { margin: 14px 0; }
+  .pin-input {
+    width: 100%; margin-top: 10px; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); border-radius: 14px; padding: 12px; font-family: inherit;
+    font-size: 24px; font-weight: 800; letter-spacing: 0.5em; text-align: center; outline: none;
+  }
+  .pin-input:focus { border-color: var(--accent); }
+  body.pin-locked #v-member,
+  body.pin-locked #m-panel-workout,
+  body.pin-locked #m-tabs,
+  body.pin-locked #m-coach-card { display: none !important; }
   .member-mode .trainer-only { display: none !important; }
   @media (max-width: 380px) {
     .tabs button { font-size: 11px; }
@@ -390,10 +479,26 @@
       <h1 id="app-title">Trainer</h1>
     </div>
     <div class="head-right">
-      <select class="member-select trainer-only" id="member-select" aria-label="Select member"></select>
       <button class="cloud-dot trainer-only" id="cloud-dot" type="button" title="Cloud sync settings" aria-label="Cloud sync settings">☁</button>
     </div>
   </header>
+
+<div class="member-bar trainer-only" id="t-member-bar">
+  <!-- Sign-in / member filters / member select -->
+  <div class="auth-line" id="t-cloud-row">
+    <button class="sec-btn auth-btn" id="t-auth-btn" type="button">🔐 Trainer Login</button>
+    <span class="auth-state" id="t-auth-state"></span>
+  </div>
+  <div class="member-filters" id="t-member-filters" role="group" aria-label="Member status filters">
+    <button class="chip filter-chip selected" id="t-filter-all" type="button" data-filter="all" aria-pressed="true">All <span class="fcount" id="t-filter-all-count">0</span></button>
+    <button class="chip filter-chip" id="t-filter-missed" type="button" data-filter="missed" aria-pressed="false">No check-in <span class="fcount" id="t-filter-missed-count">0</span></button>
+    <button class="chip filter-chip" id="t-filter-kcal" type="button" data-filter="kcal" aria-pressed="false">Off calories <span class="fcount" id="t-filter-kcal-count">0</span></button>
+    <button class="chip filter-chip" id="t-filter-renew" type="button" data-filter="renew" aria-pressed="false">Renewal due <span class="fcount" id="t-filter-renew-count">0</span></button>
+  </div>
+  <select class="member-select" id="member-select" aria-label="Select member"></select>
+  <div class="delta-note" id="t-filter-empty" hidden style="text-align:left">No member matches this filter. Try another one.</div>
+</div>
+
 
   <nav class="tabs tabs-four" id="main-tabs" role="tablist">
     <button id="tab-trainer" class="active" type="button" role="tab">PT · Macros</button>
@@ -460,6 +565,24 @@
       <button class="primary-btn sm" id="t-macro-save" type="button">Save Goals</button>
     </div>
 
+    <!-- Weekly coaching note -->
+    <div class="card" id="t-coach-card">
+      <div class="card-label"><span>Weekly coaching & feedback</span><span class="hint" id="t-coach-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <textarea class="coach-input" id="t-coach-note" maxlength="400" placeholder="e.g. Raise lower-body volume this week, hit 130g protein. Watch the knees!" aria-label="Weekly coaching & feedback"></textarea>
+      <button class="primary-btn sm" id="t-coach-save" type="button" style="margin-top:9px">Save coaching note</button>
+      <a class="video-link" id="t-latest-video" hidden target="_blank" rel="noopener">🎥 Watch form-check video</a>
+    </div>
+
+    <!-- Member check-in PIN -->
+    <div class="card" id="t-pin-card">
+      <div class="card-label"><span>🔒 Member check-in PIN (4 digits, optional)</span><span class="hint" id="t-pin-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="row">
+        <input class="input-box" id="t-pin-input" type="tel" inputmode="numeric" maxlength="4" placeholder="e.g. 1234 (empty = no lock)" aria-label="🔒 Member check-in PIN (4 digits, optional)">
+        <button class="sec-btn" id="t-pin-save" type="button">Save PIN</button>
+      </div>
+      <div class="delta-note" style="text-align:left">With a PIN, the member enters 4 digits before the check-in opens. The same phone remembers it for that session.</div>
+    </div>
+
     <div class="card">
       <div class="card-label"><span>KakaoTalk Feedback Report</span><button class="sec-btn" id="t-report-copy" type="button">Copy</button></div>
       <div class="report-box" id="t-report"></div>
@@ -470,6 +593,23 @@
   <!-- ================= Posture 6-Cut ================= -->
   <!-- ================= Workouts ================= -->
   <section id="panel-workout" hidden>
+    <!-- Prescribed routine -->
+    <div class="card" id="t-prescribed-card">
+      <div class="card-label"><span>📋 Prescribed routine</span><span class="row tight"><span class="badge" id="t-prescribed-cat">Lower</span><span class="badge muted" id="t-hw-progress">Homework Completion: 0 / 0 (0%)</span></span></div>
+      <div class="prescribe-grid">
+        <input class="input-box" id="t-prescribe-exercise" type="text" maxlength="40" placeholder="Exercise (e.g. Back squat)" aria-label="Exercise (e.g. Back squat)">
+        <input class="input-box" id="t-prescribe-weight" type="number" inputmode="decimal" step="0.5" min="0" placeholder="Weight (kg)" aria-label="Weight (kg)">
+        <input class="input-box" id="t-prescribe-reps" type="number" inputmode="numeric" min="1" placeholder="Reps" aria-label="Reps">
+        <input class="input-box" id="t-prescribe-sets" type="number" inputmode="numeric" min="1" placeholder="Sets" aria-label="Sets">
+      </div>
+      <div class="row" style="margin-top:7px">
+        <input class="input-box" id="t-prescribe-input" type="text" maxlength="80" placeholder="Memo (e.g. keep breathing)" aria-label="Memo (e.g. keep breathing)">
+        <button class="sec-btn" id="t-prescribe-add" type="button">+ Add</button>
+      </div>
+      <div class="prescribed-list" id="t-prescribed-list"></div>
+      <div class="delta-note" style="text-align:left">Prescriptions stack under the category selected now and show on the member screen.</div>
+    </div>
+
     <div class="card">
       <div class="card-label">
         <span>Workout Log (2-Split / 2-Split ×2 / 3-Split)</span>
@@ -479,6 +619,7 @@
           <button class="sec-btn" id="t-split-3" type="button">3-Split</button>
         </div>
       </div>
+      <div class="week-head"><span class="badge" id="t-week-done"></span></div>
       <div class="week-plan" id="t-week-plan" role="group" aria-label="Weekly Routine"></div>
       <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="Category"></div>
       <div class="preset-chips" id="t-preset-chips" role="group" aria-label="Exercise Presets"></div>
@@ -595,6 +736,26 @@
     </div>
   </section>
 
+</div>
+
+<!-- Trainer sign-in modal -->
+<div class="modal-backdrop" id="trainer-auth-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="trainer-auth-title">
+    <div class="modal-head">
+      <h2 id="trainer-auth-title">Trainer Login</h2>
+      <button class="icon-btn" id="auth-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="sub-title" style="margin-top:0"><span>Email</span></div>
+    <input class="input-box" id="auth-email" type="email" value="power5604@gmail.com" autocomplete="username" spellcheck="false">
+    <div class="sub-title"><span>Password</span></div>
+    <input class="input-box" id="auth-password" type="password" autocomplete="current-password">
+    <div class="cloud-status" id="auth-status">Sign in to keep the member list, goals, routines and prescriptions in the cloud (pt_clients) and open them the same on any phone or PC.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary-btn sm" id="auth-signin-btn" type="button">Sign in</button>
+      <button class="sec-btn" id="auth-signup-btn" type="button">Create account</button>
+    </div>
+    <p class="modal-note">Create the account once with [Create account], confirm it from the email, then sign in. Members never sign in — their check-in link is enough.</p>
+  </div>
 </div>
 
 <div class="toast-host"><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
@@ -1001,6 +1162,8 @@
       splitMode: '3',
       weekPlan: woNormalizeWeekPlan(null),
       coachNote: '',
+      pin: '',
+      prescribed: [],
       logs: [],
       workouts: { two: [], twox2: [], three: [] },
       posture: emptyPosture(),
@@ -1040,6 +1203,9 @@
     m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
     m.goal = (m.goal === 'cut' || m.goal === 'maintain' || m.goal === 'bulk') ? m.goal : '';
     m.calc = normalizeCalc(m.calc);
+    m.pin = normalizePin(m.pin);
+    m.prescribed = normalizePrescribed(m.prescribed);
+    m.coachNote = String(m.coachNote || '');
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
     m.logs.forEach(function (l) {
       l.sleep = normalizeSleep(l.sleep);
@@ -1073,6 +1239,7 @@
 
   function saveState() {
     try { localStorage.setItem(STATE_KEY, JSON.stringify(appState)); } catch (e) {}
+    authQueuePush();
   }
 
   function loadUI() {
@@ -1360,7 +1527,7 @@
     var headers = header ? { 'x-checkin-token': header } : {};
     return cloudFetch(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url' +
       '&order=log_date.desc&limit=500' + filter,
       { headers: headers }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -1411,6 +1578,8 @@
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
         savedAt: cloudTs || Date.now(),
+        videoUrl: row.video_url !== undefined && row.video_url !== null
+          ? String(row.video_url) : ((exist && exist.videoUrl) || ''),
         source: row.source || 'member',
         fromCloud: true
       };
@@ -1526,6 +1695,7 @@
     };
     var token = b64urlEncode(JSON.stringify(payload));
     var sb = cloudOn() ? ('&sb=' + b64urlEncode(cloudCfg.url + '|' + cloudCfg.key)) : '';
+    var pinq = normalizePin(m.pin) ? '&pin=1' : '';
     return checkinPageUrl() +
       '?mode=checkin' +
       '&cid=' + encodeURIComponent(m.id) +
@@ -1539,6 +1709,7 @@
       '&ri=' + encodeURIComponent(m.renewalIntent || '') +
       '&intent=' + encodeURIComponent(m.renewalIntent || '') +
       sb +
+      pinq +
       '#checkin=' + token;
   }
 
@@ -1581,14 +1752,23 @@
   function renderMemberSelect() {
     var sel = el('member-select');
     if (!sel) return;
+    var list = filteredMembers();
     sel.innerHTML = '';
-    appState.members.forEach(function (m) {
+    list.forEach(function (m) {
       var o = document.createElement('option');
       o.value = m.id;
       o.textContent = m.name;
       if (m.id === appState.activeId) o.selected = true;
       sel.appendChild(o);
     });
+    if (!list.length) {
+      var o2 = document.createElement('option');
+      o2.value = '';
+      o2.textContent = 'No member';
+      o2.disabled = true;
+      o2.selected = true;
+      sel.appendChild(o2);
+    }
   }
 
   function setText(id, text) {
@@ -1908,7 +2088,7 @@
   var SPLIT_KEYS = { '2': 'two', '2x2': 'twox2', '3': 'three' };
   var WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var REST_LABEL = "Rest";
-  var DEFAULT_WEEK_PLAN = {"2": ["Upper", "", "", "Lower", "", "", ""], "2x2": ["Lower 1", "Upper 1", "", "Lower 2", "Upper 2", "", ""], "3": ["Lower", "", "Push", "", "Pull", "", ""]};
+  var DEFAULT_WEEK_PLAN = {"2": ["Upper", "Lower"], "2x2": ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], "3": ["Lower", "Push", "Pull"]};
   var PRESET_GROUPS = {"lower": ["Back Extension", "Inner Thigh", "Back Squat", "Low Bar Squat", "Front Squat", "Zercher Squat", "Walking Lunge", "Deadlift", "Sumo Deadlift", "Band Abduction", "Hip Abduction", "Hip Thrust", "Leg Curl", "Smith Machine Squat", "Calf Raise"], "upper": ["Assisted Pull-Up", "Dips", "Chest Press Machine", "Shoulder Press Machine", "Seated Row", "Lat Pulldown", "Bench Press", "Barbell Row", "Smith Machine Barbell Row", "Dumbbell Press", "Single-Arm Dumbbell Row", "Cable Rotation", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Pull-Up", "Cable Chest Press", "Single-Arm Seated Row", "Dumbbell Row"], "push": ["Dips", "Chest Press Machine", "Shoulder Press Machine", "Bench Press", "Dumbbell Press", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Cable Chest Press"], "pull": ["Assisted Pull-Up", "Seated Row", "Lat Pulldown", "Barbell Row", "Smith Machine Barbell Row", "Single-Arm Dumbbell Row", "Cable Rotation", "Pull-Up", "Single-Arm Seated Row", "Dumbbell Row"]};
   var CAT_PRESET_KEY = {"Upper": "upper", "Upper 1": "upper", "Upper 2": "upper", "Lower": "lower", "Lower 1": "lower", "Lower 2": "lower", "Push": "push", "Pull": "pull"};
   var activeWorkoutCat = '';
@@ -1928,9 +2108,14 @@
   function splitLabel(mode) { return SPLIT_LABELS[mode] || SPLIT_LABELS['3']; }
 
   // C_WO_WEEK
+  // Weekly routine is an ordered list of sessions (1, 2, 3, 4) instead of weekdays.
+  //  · 2-split = 2 sessions, 2-split x2 = 4, 3-split = 3
+  //  · No dates or weekday names are shown: only how many sessions are done this week.
+    function sessionLabel(i) { return 'Session ' + (i + 1); }
+  function woSessionCount(mode) { return defaultWeekPlan(mode).length; }
   function defaultWeekPlan(mode) {
     var src = DEFAULT_WEEK_PLAN[mode] || DEFAULT_WEEK_PLAN['3'];
-    return src.map(function (v) { return v || REST_LABEL; });
+    return src.slice();
   }
   function woNormalizeWeekPlan(raw) {
     var src = raw && typeof raw === 'object' ? raw : {};
@@ -1939,23 +2124,85 @@
       var cats = splitCats(mode);
       var def = defaultWeekPlan(mode);
       var arr = Array.isArray(src[mode]) ? src[mode] : [];
-      out[mode] = [];
-      for (var i = 0; i < 7; i++) {
-        var has = arr[i] !== null && arr[i] !== undefined;
-        var v = has ? arr[i] : def[i];
-        if (v === '') v = REST_LABEL;
-        out[mode].push(cats.indexOf(v) >= 0 || v === REST_LABEL ? v : def[i]);
-      }
+      var picked = [];
+      arr.forEach(function (v) {
+        var t = v === null || v === undefined ? '' : String(v);
+        if (cats.indexOf(t) >= 0) picked.push(t);
+      });
+      var rows = [];
+      for (var i = 0; i < def.length; i++) rows.push(picked[i] !== undefined ? picked[i] : def[i]);
+      out[mode] = rows;
     });
     return out;
   }
   function weekPlanFor(m) {
-    if (!m.weekPlan || typeof m.weekPlan !== 'object') m.weekPlan = woNormalizeWeekPlan(null);
     var mode = splitModeOf(m);
-    if (!Array.isArray(m.weekPlan[mode]) || m.weekPlan[mode].length !== 7) m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
+    var need = defaultWeekPlan(mode).length;
+    if (!m.weekPlan || typeof m.weekPlan !== 'object') m.weekPlan = woNormalizeWeekPlan(null);
+    if (!Array.isArray(m.weekPlan[mode]) || m.weekPlan[mode].length !== need) m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
     return m.weekPlan[mode];
   }
-  function todayWeekIndex() { return (new Date().getDay() + 6) % 7; }
+  function weekStartISO() {
+    var d = new Date();
+    var day = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - day);
+    return todayISO(d);
+  }
+  // m.weekDone = { week: 'YYYY-MM-DD' (Monday of this week), done: { '2': [bool], '2x2': [bool], '3': [bool] } }
+  function weekDoneFor(m) {
+    var mode = splitModeOf(m);
+    var n = woSessionCount(mode);
+    var w = weekStartISO();
+    if (!m.weekDone || typeof m.weekDone !== 'object' || m.weekDone.week !== w) {
+      m.weekDone = { week: w, done: {} };
+    }
+    if (!m.weekDone.done || typeof m.weekDone.done !== 'object') m.weekDone.done = {};
+    var src = Array.isArray(m.weekDone.done[mode]) ? m.weekDone.done[mode] : [];
+    var rows = [];
+    for (var i = 0; i < n; i++) rows.push(src[i] === true);
+    m.weekDone.done[mode] = rows;
+    return rows;
+  }
+  function weekDoneCount(m) {
+    var rows = weekDoneFor(m);
+    var c = 0;
+    rows.forEach(function (v) { if (v) c++; });
+    return c;
+  }
+  function woToggleSessionDone(m, idx) {
+    var n = woSessionCount(splitModeOf(m));
+    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
+    var rows = weekDoneFor(m);
+    rows[idx] = !rows[idx];
+    woPersist();
+    woRefresh();
+    showToast(rows[idx] ? 'Session marked done for this week.' : 'Session unmarked.');
+    return rows[idx];
+  }
+  function woSelectSession(m, idx) {
+    var plan = weekPlanFor(m);
+    if (idx === null || idx === undefined || idx < 0 || idx >= plan.length) return null;
+    var cats = splitCats(splitModeOf(m));
+    if (cats.indexOf(plan[idx]) < 0) return null;
+    activeWorkoutCat = plan[idx];
+    activeCatMemberId = m.id;
+    woRefresh();
+    return activeWorkoutCat;
+  }
+  function woCycleSession(m, idx) {
+    var n = woSessionCount(splitModeOf(m));
+    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
+    var cats = splitCats(splitModeOf(m));
+    var plan = weekPlanFor(m);
+    var pos = cats.indexOf(plan[idx]);
+    var next = cats[(pos + 1) % cats.length];
+    plan[idx] = next;
+    activeWorkoutCat = next;
+    activeCatMemberId = m.id;
+    woPersist();
+    woRefresh();
+    return next;
+  }
 
   // C_WO_CAT
   function catPresets(cat) {
@@ -1966,8 +2213,9 @@
     var cats = splitCats(splitModeOf(m));
     if (activeCatMemberId !== m.id || cats.indexOf(activeWorkoutCat) < 0) {
       activeCatMemberId = m.id;
-      var todayCat = weekPlanFor(m)[todayWeekIndex()];
-      activeWorkoutCat = cats.indexOf(todayCat) >= 0 ? todayCat : cats[0];
+      var plan = weekPlanFor(m);
+      var first = plan[0];
+      activeWorkoutCat = cats.indexOf(first) >= 0 ? first : cats[0];
     }
     return activeWorkoutCat;
   }
@@ -1984,22 +2232,6 @@
     activeWorkoutCat = cat;
     activeCatMemberId = m.id;
     woRefresh();
-  }
-  function woCycleDay(m, idx) {
-    if (idx === null || idx === undefined || idx < 0 || idx > 6) return null;
-    var cats = splitCats(splitModeOf(m));
-    var opts = cats.concat([REST_LABEL]);
-    var wp = weekPlanFor(m);
-    var pos = opts.indexOf(wp[idx]);
-    var next = opts[(pos + 1) % opts.length];
-    wp[idx] = next;
-    if (cats.indexOf(next) >= 0) {
-      activeWorkoutCat = next;
-      activeCatMemberId = m.id;
-    }
-    woPersist();
-    woRefresh();
-    return next;
   }
   function woPickPreset(name) {
     var inp = woEl('workout-input');
@@ -2026,26 +2258,51 @@
   function woRenderWeekPlan(m) {
     var host = woEl('week-plan');
     if (!host || !m) return;
-    var wp = weekPlanFor(m);
-    var today = todayWeekIndex();
+    var plan = weekPlanFor(m);
+    var cur = ensureActiveCat(m);
+    var done = weekDoneFor(m);
     host.innerHTML = '';
-    for (var i = 0; i < 7; i++) {
+    host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
+    plan.forEach(function (cat, i) {
+      var item = document.createElement('div');
+      item.className = 'session-item';
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'week-day' + (wp[i] === REST_LABEL ? ' rest' : '') + (i === today ? ' today' : '');
-      b.setAttribute('data-day', String(i));
-      b.setAttribute('data-assign', wp[i]);
-      b.setAttribute('title', WEEK_DAYS[i] + ' · ' + wp[i]);
+      b.className = 'week-day session-chip' + (cat === cur ? ' selected' : '') + (done[i] ? ' done' : '');
+      b.setAttribute('data-session', String(i));
+      b.setAttribute('data-assign', cat);
+      b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
       var d = document.createElement('span');
       d.className = 'wd-day';
-      d.textContent = WEEK_DAYS[i];
+      d.textContent = sessionLabel(i);
       var c = document.createElement('span');
       c.className = 'wd-cat';
-      c.textContent = wp[i];
+      c.textContent = cat;
       b.appendChild(d);
       b.appendChild(c);
-      host.appendChild(b);
-    }
+      item.appendChild(b);
+      var chk = document.createElement(WO_PREFIX === 'm' ? 'button' : 'span');
+      chk.className = 'session-check' + (done[i] ? ' on' : '');
+      chk.setAttribute('data-session-done', String(i));
+      chk.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
+      chk.textContent = done[i] ? '✓' : '○';
+      if (WO_PREFIX === 'm') {
+        chk.type = 'button';
+        chk.setAttribute('aria-label', sessionLabel(i) + ' ' + 'done');
+      }
+      item.appendChild(chk);
+      host.appendChild(item);
+    });
+    renderWeekDone(m);
+  }
+  function renderWeekDone(m) {
+    var badge = woEl('week-done');
+    if (!badge) return;
+    var plan = weekPlanFor(m);
+    var done = weekDoneCount(m);
+    badge.textContent = 'This week: ' + done + ' / ' + plan.length + ' sessions';
+    badge.setAttribute('data-done', String(done));
+    badge.setAttribute('data-total', String(plan.length));
   }
   function woRenderCatTabs(m) {
     var host = woEl('cat-tabs');
@@ -2548,7 +2805,9 @@
     return {
       two: Array.isArray(w.two) ? w.two : [],
       twox2: Array.isArray(w.twox2) ? w.twox2 : [],
-      three: Array.isArray(w.three) ? w.three : []
+      three: Array.isArray(w.three) ? w.three : [],
+      homework: (m && m.homework && m.homework.date) ? m.homework : null,
+      weekDone: (m && m.weekDone && m.weekDone.week) ? m.weekDone : null
     };
   }
   function woMergeWorkouts(m, remote) {
@@ -2564,6 +2823,14 @@
         if (!have[w.id]) { m.workouts[k].push(w); have[w.id] = true; }
       });
     });
+    var hw = remote.homework;
+    if (hw && typeof hw === 'object' && hw.date) {
+      if (!m.homework || !m.homework.date || String(hw.date) >= String(m.homework.date)) m.homework = hw;
+    }
+    var wd = remote.weekDone;
+    if (wd && typeof wd === 'object' && wd.week) {
+      if (!m.weekDone || !m.weekDone.week || String(wd.week) >= String(m.weekDone.week)) m.weekDone = wd;
+    }
   }
 
   // C_WO_BIND
@@ -2582,10 +2849,17 @@
     var wp = woEl('week-plan');
     if (wp) {
       wp.addEventListener('click', function (e) {
-        var btn = e.target.closest ? e.target.closest('[data-day]') : null;
-        if (!btn) return;
         var m = curMember(); if (!m) return;
-        woCycleDay(m, num(btn.getAttribute('data-day')));
+        var chk = e.target.closest ? e.target.closest('[data-session-done]') : null;
+        if (chk && WO_PREFIX === 'm') {
+          woToggleSessionDone(m, num(chk.getAttribute('data-session-done')));
+          return;
+        }
+        var btn = e.target.closest ? e.target.closest('[data-session]') : null;
+        if (!btn) return;
+        var idx = num(btn.getAttribute('data-session'));
+        if (WO_PREFIX === 't') woCycleSession(m, idx);
+        else woSelectSession(m, idx);
       });
     }
     var ct = woEl('cat-tabs');
@@ -2684,6 +2958,7 @@
     renderWorkouts();
     renderTrends(m);
 
+    renderOptTrainer(m);
     // Report
     var rep = el('t-report');
     if (rep) rep.textContent = buildReport(m);
@@ -3214,6 +3489,7 @@
         photoCache.delete(ref.slice(4));
       }
     });
+    authDeleteClient(m);
     appState.members = appState.members.filter(function (x) { return x.id !== m.id; });
     var gone = deletedIds();
     if (gone.indexOf(m.id) < 0) gone.push(m.id);
@@ -3392,6 +3668,761 @@
     };
   }
 
+  // Prescribed routine / safe link / PIN shared helpers
+  var OPT_PIN_RE = /^\d{4}$/;
+
+  function normalizePrescribed(raw) {
+    var out = [];
+    (Array.isArray(raw) ? raw : []).forEach(function (p) {
+      if (!p) return;
+      var text = String(p.text || '').trim();
+      var exercise = String(p.exercise || '').trim();
+      if (!text && !exercise) return;
+      var w = num(p.weight), r = num(p.reps), st = num(p.sets);
+      out.push({
+        id: String(p.id || ('pr-' + uuidV4().slice(0, 8))),
+        cat: String(p.cat || ''),
+        exercise: exercise.slice(0, 40),
+        weight: (w !== null && w > 0) ? round1(w) : null,
+        reps: (r !== null && r > 0) ? Math.round(r) : null,
+        sets: (st !== null && st > 0) ? Math.round(st) : null,
+        text: text.slice(0, 120)
+      });
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------- prescribed homework
+  // m.homework = { date: 'YYYY-MM-DD', done: { [pid]: true }, weight: { [pid]: kg } }
+  function homeworkState(m) {
+    var today = todayISO();
+    var h = (m && m.homework && typeof m.homework === 'object') ? m.homework : null;
+    if (!h || h.date !== today) {
+      h = { date: today, done: {}, weight: {} };
+      if (m) m.homework = h;
+    }
+    if (!h.done || typeof h.done !== 'object') h.done = {};
+    if (!h.weight || typeof h.weight !== 'object') h.weight = {};
+    return h;
+  }
+  function homeworkToday(m) {
+    var h = (m && m.homework && typeof m.homework === 'object') ? m.homework : null;
+    if (!h || h.date !== todayISO()) return { date: todayISO(), done: {}, weight: {} };
+    if (!h.done || typeof h.done !== 'object') h.done = {};
+    if (!h.weight || typeof h.weight !== 'object') h.weight = {};
+    return h;
+  }
+  function homeworkSummary(m) {
+    var list = normalizePrescribed(m && m.prescribed);
+    var h = homeworkToday(m);
+    var done = 0;
+    list.forEach(function (p) { if (h.done[p.id]) done++; });
+    var total = list.length;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    return { total: total, done: done, pct: pct };
+  }
+  function homeworkWeightOf(m, p) {
+    var h = homeworkToday(m);
+    var v = num(h.weight[p.id]);
+    if (v !== null && v >= 0) return round1(v);
+    return num(p.weight);
+  }
+  function homeworkAdjusted(m, p) {
+    var target = num(p.weight);
+    var now = homeworkWeightOf(m, p);
+    return target !== null && now !== null && round1(now) !== round1(target);
+  }
+  function prescribedTitle(p) {
+    return String((p && (p.exercise || p.text)) || '');
+  }
+  function homeworkTargetText(p) {
+    var bits = [];
+    if (num(p.weight) !== null) bits.push(num(p.weight) + 'kg');
+    if (num(p.reps) !== null) bits.push(num(p.reps) + ' reps');
+    if (num(p.sets) !== null) bits.push(num(p.sets) + ' sets');
+    return bits.length ? ('Target ' + bits.join(' · ')) : '';
+  }
+  function homeworkStateText(m, p) {
+    var target = num(p.weight);
+    var now = homeworkWeightOf(m, p);
+    if (now === null) return '';
+    if (target !== null && round1(now) !== round1(target)) {
+      return target + 'kg → ' + now + 'kg ' + '(adjusted)';
+    }
+    return now + 'kg';
+  }
+
+  function safeLink(u) {
+    var s = String(u || '').trim();
+    if (!s) return '';
+    return /^https?:\/\/\S+$/i.test(s) ? s.slice(0, 300) : '';
+  }
+
+  function normalizePin(v) {
+    var s = String(v === null || v === undefined ? '' : v).replace(/[^0-9]/g, '').slice(0, 4);
+    return OPT_PIN_RE.test(s) ? s : '';
+  }
+
+  // Online PT: trainer sign-in, pt_clients sync, member filters, coaching/prescription, PIN
+  var AUTH_KEY = 'mct_trainer_auth_v1';
+  var authSession = null;
+  var authPushed = {};
+  var authBusy = false;
+  var authTimer = null;
+  var authPulling = false;
+  var authPushPending = false;
+  var memberFilter = 'all';
+  var MEMBER_FILTERS = ['all', 'missed', 'kcal', 'renew'];
+
+  // ---------------------------------------------------------------- auth
+  function authLoad() {
+    var raw = null;
+    try { raw = localStorage.getItem(AUTH_KEY); } catch (e) {}
+    authSession = null;
+    if (raw) { try { authSession = JSON.parse(raw); } catch (e) { authSession = null; } }
+    if (!authSession || !authSession.access_token) authSession = null;
+    return authSession;
+  }
+  function authStore(s) {
+    authSession = s || null;
+    try {
+      if (authSession) localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+      else localStorage.removeItem(AUTH_KEY);
+    } catch (e) {}
+    renderAuth();
+    return authSession;
+  }
+  function authOn() { return !!(authSession && authSession.access_token); }
+  function authEmail() { return String((authSession && authSession.email) || ''); }
+  function authSetStatus(text, kind) {
+    var n = el('auth-status');
+    if (!n) return;
+    n.textContent = text || '';
+    n.className = 'cloud-status' + (kind ? ' ' + kind : '');
+  }
+  function authFetch(path, opts) {
+    var o = opts || {};
+    var retried = !!o.retried;
+    var headers = Object.assign({
+      'apikey': String(cloudCfg.key || ''),
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    }, o.headers || {});
+    if (authOn()) headers['Authorization'] = 'Bearer ' + authSession.access_token;
+    var init = { method: o.method || 'GET', headers: headers };
+    if (o.body !== undefined) init.body = o.body;
+    return fetch(cloudCfg.url + path, init).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
+        // A 401 (expired access token) is retried once after a refresh_token exchange
+        if (res.status === 401 && !retried && authSession && authSession.refresh_token) {
+          return authRefresh().then(function () {
+            var again = Object.assign({}, o, { retried: true });
+            return authFetch(path, again);
+          });
+        }
+        if (!res.ok) {
+          var msg = (data && (data.message || data.msg || data.error_description || data.hint || data.error || data.details)) || (res.status + ' ' + res.statusText);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+  function authRefresh() {
+    if (!authSession || !authSession.refresh_token) return Promise.reject(new Error('no-refresh-token'));
+    return authTokenRequest('/auth/v1/token?grant_type=refresh_token', { refresh_token: authSession.refresh_token }).then(function (res) {
+      var d = res.data || {};
+      if (!res.ok || !d.access_token) throw new Error(d.error_description || d.msg || d.error || 'refresh failed');
+      authStore({
+        access_token: d.access_token,
+        refresh_token: d.refresh_token || authSession.refresh_token,
+        user_id: (d.user && d.user.id) || authSession.user_id,
+        email: (d.user && d.user.email) || authSession.email,
+        expires_at: Date.now() + (Number(d.expires_in) || 3600) * 1000
+      });
+      return authSession;
+    });
+  }
+  function authTokenRequest(path, body) {
+    var init = {
+      method: 'POST',
+      headers: { 'apikey': String(cloudCfg.key || ''), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    };
+    return fetch(cloudCfg.url + path, init).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+  function authModalOpen() {
+    var m = el('trainer-auth-modal');
+    if (m) m.hidden = false;
+    var e = el('auth-email');
+    if (e && !String(e.value || '').trim()) e.value = 'power5604@gmail.com';
+    authSetStatus(authOn() ? ('Signed in · ' + authEmail()) : 'Sign in to keep the member list, goals, routines and prescriptions in the cloud (pt_clients) and open them the same on any phone or PC.');
+    return true;
+  }
+  function authModalClose() {
+    var m = el('trainer-auth-modal');
+    if (m) m.hidden = true;
+  }
+  function authSignIn() {
+    if (!cloudOn()) { authSetStatus('Set up the cloud (Supabase) first.', 'warn'); return Promise.resolve({ ok: false, reason: 'cloud' }); }
+    var emailEl = el('auth-email'), pwEl = el('auth-password');
+    var email = String((emailEl && emailEl.value) || '').trim();
+    var pw = String((pwEl && pwEl.value) || '');
+    if (!email || !pw) { authSetStatus('Enter your email and password.', 'warn'); return Promise.resolve({ ok: false, reason: 'input' }); }
+    if (authBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    authBusy = true;
+    authSetStatus('Signing in…');
+    return authTokenRequest('/auth/v1/token?grant_type=password', { email: email, password: pw }).then(function (res) {
+      authBusy = false;
+      var d = res.data || {};
+      if (!res.ok || !d.access_token) {
+        var msg = d.error_description || d.msg || d.error || ('HTTP ' + res.status);
+        authSetStatus('Sign-in failed · ' + msg, 'warn');
+        return { ok: false, reason: msg };
+      }
+      authStore({
+        access_token: d.access_token,
+        refresh_token: d.refresh_token || '',
+        user_id: (d.user && d.user.id) || '',
+        email: (d.user && d.user.email) || email,
+        expires_at: Date.now() + (Number(d.expires_in) || 3600) * 1000
+      });
+      authPushed = {};
+      if (pwEl) pwEl.value = '';
+      authModalClose();
+      showToast('Signed in · member list synced with the cloud.');
+      return authSync(true).then(function () { return { ok: true, email: authEmail() }; });
+    }).catch(function (err) {
+      authBusy = false;
+      authSetStatus('Sign-in failed · ' + err.message, 'warn');
+      return { ok: false, reason: err.message };
+    });
+  }
+  function authSignUp() {
+    if (!cloudOn()) { authSetStatus('Set up the cloud (Supabase) first.', 'warn'); return Promise.resolve({ ok: false, reason: 'cloud' }); }
+    var emailEl = el('auth-email'), pwEl = el('auth-password');
+    var email = String((emailEl && emailEl.value) || '').trim();
+    var pw = String((pwEl && pwEl.value) || '');
+    if (!email || !pw) { authSetStatus('Enter your email and password.', 'warn'); return Promise.resolve({ ok: false, reason: 'input' }); }
+    if (pw.length < 6) { authSetStatus('Use a password of at least 6 characters.', 'warn'); return Promise.resolve({ ok: false, reason: 'password' }); }
+    if (authBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    authBusy = true;
+    authSetStatus('Signing in…');
+    return authTokenRequest('/auth/v1/signup', { email: email, password: pw }).then(function (res) {
+      authBusy = false;
+      var d = res.data || {};
+      if (res.ok && d.access_token) {
+        authStore({
+          access_token: d.access_token,
+          refresh_token: d.refresh_token || '',
+          user_id: (d.user && d.user.id) || '',
+          email: (d.user && d.user.email) || email,
+          expires_at: Date.now() + (Number(d.expires_in) || 3600) * 1000
+        });
+        authPushed = {};
+        if (pwEl) pwEl.value = '';
+        authModalClose();
+        showToast('Account created · signed in.');
+        return authSync(true).then(function () { return { ok: true, email: authEmail() }; });
+      }
+      if (res.ok) {
+        authSetStatus('Confirmation email sent. Open its link, then sign in.', 'ok');
+        return { ok: true, confirm: true };
+      }
+      var msg = d.msg || d.error_description || d.error || ('HTTP ' + res.status);
+      authSetStatus('Sign-in failed · ' + msg, 'warn');
+      return { ok: false, reason: msg };
+    }).catch(function (err) {
+      authBusy = false;
+      authSetStatus('Sign-in failed · ' + err.message, 'warn');
+      return { ok: false, reason: err.message };
+    });
+  }
+  function authSignOut() {
+    authStore(null);
+    authPushed = {};
+    showToast('Signed out (this device keeps its data).');
+    return true;
+  }
+  function authButtonClick() {
+    if (authOn()) return authSignOut();
+    return authModalOpen();
+  }
+  function renderAuth() {
+    var btn = el('t-auth-btn');
+    if (btn) {
+      btn.textContent = authOn() ? ('✅ ' + authEmail() + ' · Log out') : '🔐 Trainer Login';
+      btn.classList.toggle('on', authOn());
+    }
+    var st = el('t-auth-state');
+    if (st) st.textContent = authOn() ? 'Syncing with the cloud DB' : (cloudOn() ? 'Sign in to store the member list in the cloud' : 'Local mode · sign in after cloud setup');
+  }
+
+  // -------------------------------------------------- pt_clients (cloud DB)
+  function clientRowOf(m) {
+    var row = {
+      id: m.id,
+      name: m.name,
+      checkin_token: m.checkinToken || '',
+      pin: normalizePin(m.pin) || null,
+      pt_used: Math.max(0, Math.round(num(m.ptUsed) || 0)),
+      pt_total: Math.max(1, Math.round(num(m.ptTotal) || 20)),
+      renewal_intent: m.renewalIntent || '',
+      goal: m.goal || '',
+      kcal: Math.round(num(m.kcal) || 1750),
+      carb: Math.round(num(m.carb) || 180),
+      pro: Math.round(num(m.pro) || 130),
+      fat: Math.round(num(m.fat) || 55),
+      split_mode: m.splitMode || '3',
+      week_plan: m.weekPlan || null,
+      prescribed: Array.isArray(m.prescribed) ? m.prescribed : [],
+      coach_note: m.coachNote || '',
+      calc: m.calc || null,
+      deleted: false,
+      updated_at: new Date().toISOString()
+    };
+    var uid = String((authSession && authSession.user_id) || '');
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid)) row.trainer_uid = uid;
+    return row;
+  }
+  function clientSignature(row) {
+    return JSON.stringify([row.id, row.name, row.checkin_token, row.pin, row.pt_used, row.pt_total,
+      row.renewal_intent, row.goal, row.kcal, row.carb, row.pro, row.fat, row.split_mode,
+      JSON.stringify(row.week_plan), JSON.stringify(row.prescribed), row.coach_note, JSON.stringify(row.calc)]);
+  }
+  function authPushClients(ids) {
+    if (!authOn() || !cloudOn()) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    var rows = [];
+    var explicit = !!(ids && ids.length);
+    var targets = explicit ? ids.map(findMember) : appState.members.slice();
+    targets.forEach(function (m) {
+      if (!m) return;
+      var row = clientRowOf(m);
+      var sig = clientSignature(row);
+      if (!explicit && authPushed[m.id] === sig) return;
+      authPushed[m.id] = sig;
+      rows.push(row);
+    });
+    if (!rows.length) return Promise.resolve({ ok: true, pushed: 0 });
+    return authFetch('/rest/v1/pt_clients?on_conflict=id', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(rows)
+    }).then(function () {
+      rows.forEach(function (row) {
+        var m = findMember(row.id);
+        if (m) m.updatedAt = tsOf(row.updated_at);
+      });
+      return { ok: true, pushed: rows.length };
+    }).catch(function (err) {
+      rows.forEach(function (row) { delete authPushed[row.id]; });
+      return { ok: false, reason: err.message };
+    });
+  }
+  function authQueuePush() {
+    if (!authOn() || !cloudOn()) return;
+    if (authPulling) { authPushPending = true; return; }
+    if (authTimer) clearTimeout(authTimer);
+    authTimer = setTimeout(function () {
+      authTimer = null;
+      authPushClients().catch(function () {});
+    }, 800);
+  }
+  function applyClientRow(m, row) {
+    if (!m || !row) return;
+    var ts = tsOf(row.updated_at);
+    if (row.name) m.name = String(row.name);
+    if (row.checkin_token) m.checkinToken = String(row.checkin_token);
+    m.pin = normalizePin(row.pin);
+    if (num(row.pt_total) !== null) m.ptTotal = Math.max(1, Math.round(num(row.pt_total)));
+    if (num(row.pt_used) !== null) m.ptUsed = Math.max(0, Math.round(num(row.pt_used)));
+    m.ptUsed = Math.min(m.ptUsed, m.ptTotal);
+    if (row.renewal_intent !== undefined) m.renewalIntent = normalizeIntent(row.renewal_intent) || '';
+    if (row.goal !== undefined) m.goal = (row.goal === 'cut' || row.goal === 'maintain' || row.goal === 'bulk') ? row.goal : '';
+    ['kcal', 'carb', 'pro', 'fat'].forEach(function (k) {
+      var v = num(row[k]);
+      if (v !== null && v > 0) m[k] = Math.round(v);
+    });
+    if (row.split_mode === '2' || row.split_mode === '2x2' || row.split_mode === '3') m.splitMode = row.split_mode;
+    if (row.week_plan) m.weekPlan = woNormalizeWeekPlan(row.week_plan);
+    m.prescribed = normalizePrescribed(row.prescribed !== undefined ? row.prescribed : m.prescribed);
+    if (row.coach_note !== undefined) m.coachNote = String(row.coach_note || '');
+    if (row.calc && typeof row.calc === 'object') m.calc = normalizeCalc(row.calc);
+    if (ts > 0) m.updatedAt = ts;
+    authPushed[m.id] = clientSignature(clientRowOf(m));
+  }
+  function authMergeClients(rows) {
+    var merged = 0, added = 0;
+    (rows || []).forEach(function (row) {
+      if (!row || !row.id || row.deleted === true) return;
+      var ts = tsOf(row.updated_at);
+      var m = findMember(row.id);
+      if (!m) {
+        if (isDeletedId(row.id)) return;
+        m = createMember(row.name || 'New member');
+        m.id = row.id;
+        appState.members.push(m);
+        applyClientRow(m, row);
+        added++;
+        merged++;
+        return;
+      }
+      if (m.updatedAt && ts > 0 && ts <= m.updatedAt) return;
+      applyClientRow(m, row);
+      merged++;
+    });
+    if (!findMember(appState.activeId) && appState.members.length) appState.activeId = appState.members[0].id;
+    return { merged: merged, added: added };
+  }
+  function authApplyDeleted(rows) {
+    var removed = 0;
+    (rows || []).forEach(function (row) {
+      if (!row || !row.id) return;
+      var gone = deletedIds();
+      if (gone.indexOf(row.id) < 0) gone.push(row.id);
+      var m = findMember(row.id);
+      if (!m) return;
+      var ts = tsOf(row.updated_at);
+      if (m.updatedAt && ts > 0 && ts <= m.updatedAt) return;
+      appState.members = appState.members.filter(function (x) { return x.id !== row.id; });
+      if (appState.activeId === row.id && appState.members.length) appState.activeId = appState.members[0].id;
+      removed++;
+    });
+    return removed;
+  }
+  function authDeleteClient(m) {
+    if (!m || !authOn() || !cloudOn()) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    var row = clientRowOf(m);
+    row.deleted = true;
+    delete authPushed[m.id];
+    return authFetch('/rest/v1/pt_clients?on_conflict=id', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([row])
+    }).then(function () { return { ok: true }; }).catch(function (err) { return { ok: false, reason: err.message }; });
+  }
+  function authPullClients(silent) {
+    if (!authOn() || !cloudOn()) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    if (authBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    authBusy = true;
+    authPulling = true;
+    authSetStatus('Syncing…');
+    return authFetch('/rest/v1/pt_clients?select=*&deleted=eq.false&order=updated_at.asc').then(function (rows) {
+      var res = authMergeClients(Array.isArray(rows) ? rows : []);
+      return authFetch('/rest/v1/pt_clients?select=id,updated_at&deleted=eq.true').then(function (gone) {
+        return Array.isArray(gone) ? gone : [];
+      }).catch(function () { return []; }).then(function (goneRows) {
+        var removed = authApplyDeleted(goneRows);
+        authPulling = false;
+        saveState();
+        renderAll();
+        var msg = 'Synced · ' + res.merged + ' members matched';
+        authSetStatus(msg);
+        if (!silent) showToast(msg);
+        return { ok: true, merged: res.merged, added: res.added, removed: removed };
+      });
+    }).catch(function (err) {
+      authPulling = false;
+      authSetStatus('Sync failed · ' + err.message, 'warn');
+      if (!silent) showToast('Sync failed · ' + err.message);
+      return { ok: false, reason: err.message };
+    }).then(function (r) {
+      authBusy = false;
+      if (authPushPending) {
+        authPushPending = false;
+        authQueuePush();
+      }
+      return r;
+    });
+  }
+  function authSync(silent) {
+    if (!authOn() || !cloudOn()) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    return authPushClients().then(function () { return authPullClients(silent); });
+  }
+
+  // ------------------------------------------------------------- filters
+  function memberLogsOf(m) { return Array.isArray(m && m.logs) ? m.logs : []; }
+  function checkedInWithin(m, days) {
+    var today = todayISO();
+    var from = addDaysISO(today, -(Math.max(1, days) - 1));
+    return memberLogsOf(m).some(function (l) {
+      return l && l.date && l.date >= from && l.date <= today;
+    });
+  }
+  function avgKcal7(m) {
+    var today = todayISO();
+    var from = addDaysISO(today, -6);
+    var vals = [];
+    memberLogsOf(m).forEach(function (l) {
+      if (!l || !l.date || l.date < from || l.date > today) return;
+      var k = num(l.kcal);
+      if (k !== null && k > 0) vals.push(k);
+    });
+    if (!vals.length) return null;
+    var sum = 0;
+    vals.forEach(function (v) { sum += v; });
+    return sum / vals.length;
+  }
+  function kcalOffTarget(m) {
+    var avg = avgKcal7(m);
+    var goal = num(m.kcal);
+    if (avg === null || goal === null || goal <= 0) return false;
+    return Math.abs(avg - goal) / goal > 0.15;
+  }
+  function renewSoon(m) {
+    var total = num(m.ptTotal), used = num(m.ptUsed);
+    if (total === null || total <= 0 || used === null) return false;
+    return used / total >= 0.7;
+  }
+  function matchesFilter(m, key) {
+    if (!m) return false;
+    if (key === 'missed') return !checkedInWithin(m, 3);
+    if (key === 'kcal') return kcalOffTarget(m);
+    if (key === 'renew') return renewSoon(m);
+    return true;
+  }
+  function filteredMembers() {
+    return (appState.members || []).filter(function (m) { return matchesFilter(m, memberFilter); });
+  }
+  function renderFilters() {
+    var counts = { all: 0, missed: 0, kcal: 0, renew: 0 };
+    (appState.members || []).forEach(function (m) {
+      counts.all++;
+      MEMBER_FILTERS.forEach(function (k) {
+        if (k !== 'all' && matchesFilter(m, k)) counts[k]++;
+      });
+    });
+    MEMBER_FILTERS.forEach(function (k) {
+      var chip = el('t-filter-' + k);
+      if (chip) {
+        chip.classList.toggle('selected', memberFilter === k);
+        chip.setAttribute('aria-pressed', memberFilter === k ? 'true' : 'false');
+      }
+      var badge = el('t-filter-' + k + '-count');
+      if (badge) badge.textContent = String(counts[k]);
+    });
+    var empty = el('t-filter-empty');
+    if (empty) empty.hidden = !(memberFilter !== 'all' && counts[memberFilter] === 0);
+    return counts;
+  }
+  function setMemberFilter(key) {
+    memberFilter = MEMBER_FILTERS.indexOf(key) >= 0 ? key : 'all';
+    var list = filteredMembers();
+    if (list.length && !list.some(function (m) { return m.id === appState.activeId; })) {
+      appState.activeId = list[0].id;
+    }
+    renderAll();
+    return memberFilter;
+  }
+
+  // --------------------------------------------------- prescribed routine
+  function prescribedOf(m) {
+    if (!m) return [];
+    if (!Array.isArray(m.prescribed)) m.prescribed = [];
+    return m.prescribed;
+  }
+  function renderPrescribed(m) {
+    var host = el('t-prescribed-list');
+    if (!host || !m) return;
+    var cat = ensureActiveCat(m);
+    setText('t-prescribed-cat', cat);
+    renderHomeworkSummary(m);
+    host.innerHTML = '';
+    var list = prescribedOf(m).filter(function (p) { return p && p.cat === cat; });
+    if (!list.length) {
+      var em = document.createElement('div');
+      em.className = 'prescribed-empty';
+      em.textContent = 'No prescription yet. Add the routine you want for this member.';
+      host.appendChild(em);
+      return;
+    }
+    var h = homeworkToday(m);
+    list.forEach(function (p) {
+      var done = !!h.done[p.id];
+      var row = document.createElement('div');
+      row.className = 'prescribed-item hw-item' + (done ? ' done' : '');
+      row.setAttribute('data-pid', p.id);
+      var flag = document.createElement('span');
+      flag.className = 'hw-flag';
+      flag.setAttribute('data-hw-flag', p.id);
+      flag.textContent = done ? '✅' : '⬜';
+      var body = document.createElement('div');
+      body.className = 'hw-body';
+      var title = document.createElement('div');
+      title.className = 'hw-title';
+      title.textContent = prescribedTitle(p);
+      if (p.cat) {
+        var catBadge = document.createElement('span');
+        catBadge.className = 'prescribed-cat';
+        catBadge.textContent = p.cat;
+        title.appendChild(catBadge);
+      }
+      body.appendChild(title);
+      var target = homeworkTargetText(p);
+      if (target) {
+        var tl = document.createElement('div');
+        tl.className = 'hw-target';
+        tl.textContent = target;
+        body.appendChild(tl);
+      }
+      if (p.text && p.exercise) {
+        var memo = document.createElement('div');
+        memo.className = 'hw-memo';
+        memo.textContent = p.text;
+        body.appendChild(memo);
+      }
+      var stateText = homeworkStateText(m, p);
+      if (stateText) {
+        var st = document.createElement('div');
+        st.className = 'hw-state' + (homeworkAdjusted(m, p) ? ' adjusted' : '');
+        st.setAttribute('data-hw-state', p.id);
+        st.textContent = stateText;
+        body.appendChild(st);
+      }
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'prescribed-del';
+      del.setAttribute('data-del-pid', p.id);
+      del.setAttribute('aria-label', 'Prescription removed.');
+      del.textContent = '✕';
+      row.appendChild(flag);
+      row.appendChild(body);
+      row.appendChild(del);
+      host.appendChild(row);
+    });
+  }
+  function renderHomeworkSummary(m) {
+    var badge = el('t-hw-progress');
+    if (!badge) return;
+    var sum = homeworkSummary(m);
+    if (!sum.total) {
+      badge.textContent = 'No homework set';
+      return;
+    }
+    badge.textContent = 'Homework Completion: ' + sum.done + ' / ' + sum.total + ' (' + sum.pct + '%)';
+  }
+  function addPrescribed() {
+    var m = curMember();
+    if (!m) return null;
+    var exEl = el('t-prescribe-exercise');
+    var memoEl = el('t-prescribe-input');
+    var wEl = el('t-prescribe-weight');
+    var rEl = el('t-prescribe-reps');
+    var sEl = el('t-prescribe-sets');
+    var exercise = String((exEl && exEl.value) || '').trim();
+    var memo = String((memoEl && memoEl.value) || '').trim();
+    if (!exercise && !memo) { showToast('Write the prescription first.'); return null; }
+    var cat = ensureActiveCat(m);
+    var item = {
+      id: 'pr-' + uuidV4().slice(0, 8),
+      cat: cat,
+      exercise: exercise.slice(0, 40),
+      weight: (num(wEl && wEl.value) !== null && num(wEl && wEl.value) > 0) ? round1(num(wEl && wEl.value)) : null,
+      reps: (num(rEl && rEl.value) !== null && num(rEl && rEl.value) > 0) ? Math.round(num(rEl && rEl.value)) : null,
+      sets: (num(sEl && sEl.value) !== null && num(sEl && sEl.value) > 0) ? Math.round(num(sEl && sEl.value)) : null,
+      text: memo.slice(0, 120)
+    };
+    prescribedOf(m).push(item);
+    if (exEl) exEl.value = '';
+    if (memoEl) memoEl.value = '';
+    if (wEl) wEl.value = '';
+    if (rEl) rEl.value = '';
+    if (sEl) sEl.value = '';
+    saveState();
+    renderTrainer();
+    showToast(cat + ' prescription added.');
+    return item;
+  }
+  function deletePrescribed(pid) {
+    var m = curMember();
+    if (!m || !pid) return false;
+    var before = prescribedOf(m).length;
+    m.prescribed = prescribedOf(m).filter(function (p) { return p.id !== pid; });
+    if (m.prescribed.length === before) return false;
+    saveState();
+    renderTrainer();
+    showToast('Prescription removed.');
+    return true;
+  }
+
+  // ---------------------------------------------- coaching note & video link
+  function saveCoachNote() {
+    var m = curMember();
+    if (!m) return null;
+    var t = el('t-coach-note');
+    m.coachNote = String((t && t.value) || '').trim().slice(0, 400);
+    saveState();
+    renderTrainer();
+    showToast('Coaching note saved.');
+    return m.coachNote;
+  }
+  function renderCoach(m) {
+    var t = el('t-coach-note');
+    if (t && document.activeElement !== t) t.value = m.coachNote || '';
+    var st = el('t-coach-state');
+    if (st) st.textContent = m.coachNote ? 'Shown on the member check-in screen' : 'Leave it empty to hide it from the member';
+  }
+  function latestVideoOf(m) {
+    var logs = sortedLogs(m);
+    for (var i = logs.length - 1; i >= 0; i--) {
+      var u = safeLink(logs[i] && logs[i].videoUrl);
+      if (u) return u;
+    }
+    return '';
+  }
+  function renderLatestVideo(m) {
+    var a = el('t-latest-video');
+    if (!a) return;
+    var u = latestVideoOf(m);
+    a.hidden = !u;
+    if (u) {
+      a.href = u;
+      a.textContent = '🎥 Watch form-check video';
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener');
+    } else {
+      a.removeAttribute('href');
+    }
+  }
+
+  // ---------------------------------------------------------- check-in PIN
+  function savePin() {
+    var m = curMember();
+    if (!m) return null;
+    var inp = el('t-pin-input');
+    var raw = String((inp && inp.value) || '').replace(/[^0-9]/g, '').slice(0, 4);
+    if (raw.length !== 0 && raw.length !== 4) { showToast('Enter a 4-digit PIN.'); return null; }
+    m.pin = raw;
+    saveState();
+    renderTrainer();
+    showToast(raw ? 'PIN lock set. Send the member a new check-in link.' : 'PIN lock removed.');
+    return raw;
+  }
+  function renderPin(m) {
+    var t = el('t-pin-input');
+    if (t && document.activeElement !== t) t.value = normalizePin(m.pin);
+    var st = el('t-pin-state');
+    if (st) st.textContent = normalizePin(m.pin) ? 'Locked · the member must enter the PIN' : 'No lock · the link opens right away';
+  }
+
+  function renderOptTrainer(m) {
+    renderFilters();
+    renderAuth();
+    if (!m) return;
+    renderPrescribed(m);
+    renderCoach(m);
+    renderPin(m);
+    renderLatestVideo(m);
+  }
+
   function bindEvents() {
     on('tab-trainer', 'click', function () { switchTab('trainer'); });
     on('tab-posture', 'click', function () { switchTab('posture'); });
@@ -3432,6 +4463,32 @@
     on('t-pt-minus', 'click', function () { adjustPt(-1); });
     on('t-pt-plus', 'click', function () { adjustPt(1); });
     on('t-macro-save', 'click', saveMacros);
+    on('t-auth-btn', 'click', authButtonClick);
+    on('auth-close', 'click', authModalClose);
+    on('auth-signin-btn', 'click', function () { authSignIn(); });
+    on('auth-signup-btn', 'click', function () { authSignUp(); });
+    on('auth-password', 'keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); authSignIn(); }
+    });
+    on('t-coach-save', 'click', function () { saveCoachNote(); });
+    on('t-pin-save', 'click', function () { savePin(); });
+    on('t-pin-input', 'input', function (e) {
+      e.target.value = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+    });
+    on('t-prescribe-add', 'click', function () { addPrescribed(); });
+    on('t-prescribe-input', 'keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); addPrescribed(); }
+    });
+    var presList = el('t-prescribed-list');
+    if (presList) {
+      presList.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-del-pid]') : null;
+        if (btn) deletePrescribed(btn.getAttribute('data-del-pid'));
+      });
+    }
+    ['all', 'missed', 'kcal', 'renew'].forEach(function (k) {
+      on('t-filter-' + k, 'click', function () { setMemberFilter(k); });
+    });
     woBindEvents();
     on('t-report-copy', 'click', function () {
       var m = curMember();
@@ -3570,6 +4627,7 @@
 
   function init() {
     loadCloudConfig();
+    authLoad();
     loadUI();
     appState = loadState();
     if (!appState.members.length) appState.members.push(createMember('Member'));
@@ -3578,6 +4636,7 @@
     renderAll();
     preloadPhotos();
     if (cloudOn()) setTimeout(function () { pullCloudNow(true); }, 700);
+    if (authOn() && cloudOn()) setTimeout(function () { authPullClients(true); }, 1100);
   }
 
   // Public API for tests & external handles
@@ -3604,11 +4663,30 @@
     normalizeCond: normalizeCond,
     adjustPt: adjustPt,
     saveMacros: saveMacros,
+    saveCoachNote: saveCoachNote,
+    addPrescribed: addPrescribed,
+    deletePrescribed: deletePrescribed,
+    savePin: savePin,
+    setMemberFilter: setMemberFilter,
+    filteredMembers: filteredMembers,
+    filterMatches: matchesFilter,
+    auth: {
+      on: authOn,
+      session: function () { return authSession; },
+      signIn: authSignIn,
+      signUp: authSignUp,
+      signOut: authSignOut,
+      push: authPushClients,
+      pull: authPullClients,
+      refresh: authRefresh,
+      sync: authSync,
+      row: clientRowOf
+    },
     addWorkout: addWorkout,
     addWorkoutSet: woAddSet,
     removeWorkoutSet: woRemoveSet,
     setSplitMode: woSetSplitMode,
-    cycleWeekDay: woCycleDay,
+    cycleWeekDay: woCycleSession,
     workoutSetVolume: woSetVolume,
     deleteWorkout: deleteWorkout,
     parseWorkoutVolume: parseWorkoutVolume,

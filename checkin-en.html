@@ -239,7 +239,20 @@
   .workout-item:last-child { border-bottom: 0; }
   .workout-item span { flex: 1; word-break: break-word; }
   .workout-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
-  .week-plan { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+  .week-head { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+  .week-head .badge { font-size: 11px; }
+  .week-plan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; align-items: stretch; }
+  .session-item { display: flex; align-items: stretch; gap: 2px; min-width: 0; }
+  .session-item .week-day { flex: 1; min-width: 0; }
+  .session-check {
+    flex: 0 0 auto; width: 26px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface-2); color: var(--muted); font-family: inherit;
+    font-size: 12px; font-weight: 800; padding: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .session-check.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .week-day.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .week-day.done .wd-cat { text-decoration: line-through; opacity: 0.7; }
   .week-day {
     border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
     border-radius: 10px; padding: 6px 1px; font-family: inherit; font-size: 11px;
@@ -375,6 +388,82 @@
   .modal-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
   .modal-note { margin: 12px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
   .modal-note code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 4px; font-size: 11px; }
+  .member-bar { display: flex; flex-direction: column; gap: 7px; margin: -2px 0 12px; }
+  .auth-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .auth-btn { font-size: 12px; padding: 8px 10px; white-space: nowrap; }
+  .auth-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .auth-state { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .member-filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .member-filters .chip { padding: 7px 3px; font-size: 11.5px; font-weight: 800; }
+  .member-filters .fcount { font-size: 10.5px; font-weight: 800; opacity: 0.7; }
+  .member-bar .member-select { width: 100%; }
+  .coach-input {
+    width: 100%; min-height: 74px; resize: vertical; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--ink); border-radius: 12px;
+    padding: 10px 12px; font-family: inherit; font-size: 13px; font-weight: 600;
+    line-height: 1.5; outline: none;
+  }
+  .coach-input:focus { border-color: var(--accent); }
+  .video-link {
+    display: inline-block; margin-top: 9px; font-size: 12.5px; font-weight: 800;
+    color: var(--accent-ink); background: var(--accent-soft); border: 1px solid var(--accent);
+    border-radius: 999px; padding: 7px 12px; text-decoration: none;
+  }
+  .prescribed-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .prescribed-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px;
+    border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px;
+    font-size: 12.5px; font-weight: 700; line-height: 1.45; word-break: break-word;
+  }
+  .prescribed-item .prescribed-cat {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 800; color: var(--accent-ink);
+    background: var(--accent-soft); border-radius: 999px; padding: 2px 7px;
+  }
+  .prescribed-item .prescribed-text { flex: 1; }
+  .prescribed-item .prescribed-del {
+    flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 800; cursor: pointer; padding: 0 2px; line-height: 1;
+  }
+  .prescribed-empty { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .prescribe-grid { display: grid; grid-template-columns: 1.4fr 1fr 0.9fr 0.9fr; gap: 6px; }
+  .prescribe-grid .input-box { padding: 9px 8px; font-size: 12.5px; }
+  .hw-item { align-items: flex-start; }
+  .hw-check {
+    flex: 0 0 auto; border: 0; background: transparent; font-size: 17px; line-height: 1.1;
+    cursor: pointer; padding: 0 2px;
+  }
+  .hw-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .hw-title { font-size: 12.5px; font-weight: 800; word-break: break-word; }
+  .hw-target { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .hw-memo { font-size: 11.5px; font-weight: 600; color: var(--muted); word-break: break-word; }
+  .hw-state { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); }
+  .hw-state.adjusted { color: var(--warn-ink); }
+  .hw-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .hw-adj, .hw-log {
+    font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 5px 9px; cursor: pointer;
+  }
+  .hw-adj:active, .hw-log:active { transform: scale(0.97); }
+  .hw-log { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .hw-flag { flex: 0 0 auto; font-size: 15px; line-height: 1.2; }
+  .prescribed-item.done .hw-title { text-decoration: line-through; opacity: 0.65; }
+  .coach-note {
+    font-size: 13px; font-weight: 700; line-height: 1.55; white-space: pre-wrap;
+    word-break: break-word; padding: 10px 12px; border-radius: 12px;
+    background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent);
+  }
+  .pin-gate { margin: 14px 0; }
+  .pin-input {
+    width: 100%; margin-top: 10px; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); border-radius: 14px; padding: 12px; font-family: inherit;
+    font-size: 24px; font-weight: 800; letter-spacing: 0.5em; text-align: center; outline: none;
+  }
+  .pin-input:focus { border-color: var(--accent); }
+  body.pin-locked #v-member,
+  body.pin-locked #m-panel-workout,
+  body.pin-locked #m-tabs,
+  body.pin-locked #m-coach-card { display: none !important; }
   .member-mode .trainer-only { display: none !important; }
   @media (max-width: 380px) {
     .tabs button { font-size: 11px; }
@@ -393,11 +482,33 @@
     </div>
   </header>
 
+  <!-- 4-digit PIN lock -->
+  <div class="pin-gate" id="m-pin-gate" hidden>
+    <div class="card">
+      <div class="card-label"><span>🔒 Enter 4-digit PIN</span></div>
+      <div class="delta-note" style="text-align:left">Enter the 4-digit PIN your trainer set to open the check-in for today.</div>
+      <input class="pin-input" id="m-pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" aria-label="🔒 Enter 4-digit PIN">
+      <button class="primary-btn" id="m-pin-unlock" type="button" style="margin-top:10px">Unlock</button>
+      <div class="cloud-status warn" id="m-pin-status" hidden></div>
+    </div>
+  </div>
+
+
   <!-- ================= Member 10s Check-in ================= -->
   <nav class="tabs tabs-two" id="m-tabs" role="tablist">
     <button id="m-tab-checkin" class="active" type="button" role="tab">Check-in</button>
     <button id="m-tab-workout" type="button" role="tab">Workouts</button>
   </nav>
+
+  <!-- Trainer coaching & prescribed routine -->
+  <div class="card" id="m-coach-card" hidden>
+    <div class="card-label"><span>💬 Trainer coaching & prescribed routine</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">Note from your trainer</span></div>
+    <div class="coach-note" id="m-coach-note-view"></div>
+    <div id="m-prescribed-block">
+      <div class="sub-title"><span>📋 Prescribed routine</span><span class="badge" id="m-hw-progress">Homework Completion: 0 / 0 (0%)</span></div>
+      <div class="prescribed-list" id="m-prescribed-list"></div>
+    </div>
+  </div>
 
   <section id="v-member">
     <div class="cloud-status warn" id="m-demo-note" style="text-align:left">Demo mode · open the check-in link your trainer sent to connect your PT sessions and renewal intent. Without a link you can still try today’s check-in here.</div>
@@ -475,6 +586,13 @@
       <input class="input-box" id="m-memo" type="text" placeholder="e.g. Chicken breast salad, Greek yogurt" maxlength="120">
     </div>
 
+    <!-- Form-check video / photo link -->
+    <div class="card">
+      <div class="card-label"><span>🎥 Form-check video / photo link (optional)</span><span class="hint" style="font-size:11px;color:var(--muted);font-weight:700">Optional</span></div>
+      <input class="input-box" id="m-video-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="300" placeholder="e.g. https://youtu.be/… (squat side view, 30s)" aria-label="🎥 Form-check video / photo link (optional)">
+      <div class="steps-note" id="m-video-note">Paste a YouTube or Drive link and your trainer will review your form.</div>
+    </div>
+
     <button class="primary-btn" id="m-save" type="button">Complete Today's Check-in</button>
     <div class="cloud-status" id="m-cloud-status" style="text-align:left"></div>
 
@@ -501,6 +619,7 @@
           <button class="sec-btn" id="m-split-3" type="button">3-Split</button>
         </div>
       </div>
+      <div class="week-head"><span class="badge" id="m-week-done"></span></div>
       <div class="week-plan" id="m-week-plan" role="group" aria-label="Weekly Routine"></div>
       <div class="cat-tabs" id="m-cat-tabs" role="group" aria-label="Category"></div>
       <div class="preset-chips" id="m-preset-chips" role="group" aria-label="Exercise Presets"></div>
@@ -974,7 +1093,7 @@
   // 1. State
   // =========================================================================
   var appState = null;
-  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '' };
+  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '' };
   var draftDate = todayISO();
   var draftExisting = false;
   var toastTimer = null;
@@ -996,6 +1115,8 @@
       pro: 130,
       fat: 55,
       coachNote: '',
+      pin: '',
+      prescribed: [],
       logs: [],
       splitMode: '3',
       weekPlan: woNormalizeWeekPlan(null),
@@ -1033,6 +1154,8 @@
     m.carb = num(m.carb) || 180;
     m.pro = num(m.pro) || 130;
     m.fat = num(m.fat) || 55;
+    m.pin = normalizePin(m.pin);
+    m.prescribed = normalizePrescribed(m.prescribed);
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
     m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); });
@@ -1183,6 +1306,7 @@
       fat: null,
       condition: rec.cond || null,
       memo: rec.memo || null,
+      video_url: safeLink(rec.videoUrl) || null,
       renewal_intent: rec.renewalIntent || m.renewalIntent || null,
       workouts: woExportWorkouts(m),
       source: rec.source === 'trainer' ? 'trainer' : 'member'
@@ -1225,7 +1349,7 @@
     if (!cloudOn() || !m) return Promise.resolve([]);
     return cloudFetch(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url' +
       '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
       { headers: { 'x-checkin-token': m.checkinToken || '' } }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -1267,6 +1391,8 @@
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
         savedAt: cloudTs || Date.now(),
+        videoUrl: row.video_url !== undefined && row.video_url !== null
+          ? String(row.video_url) : ((exist && exist.videoUrl) || ''),
         source: row.source || 'member',
         fromCloud: true
       };
@@ -1409,7 +1535,7 @@
   function syncDraft() {
     var m = curMember();
     if (!m) {
-      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '' };
+      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '' };
       return;
     }
     var today = todayISO();
@@ -1429,7 +1555,8 @@
       kcal: fsPending && fsPending.date === todayISO() ? fsPending.value
         : (t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : ''),
       memo: (t && t.memo) || '',
-      intent: (t && t.renewalIntent) || m.renewalIntent || ''
+      intent: (t && t.renewalIntent) || m.renewalIntent || '',
+      videoUrl: (t && t.videoUrl) || ''
     };
   }
 
@@ -1447,7 +1574,7 @@
   var SPLIT_KEYS = { '2': 'two', '2x2': 'twox2', '3': 'three' };
   var WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   var REST_LABEL = "Rest";
-  var DEFAULT_WEEK_PLAN = {"2": ["Upper", "", "", "Lower", "", "", ""], "2x2": ["Lower 1", "Upper 1", "", "Lower 2", "Upper 2", "", ""], "3": ["Lower", "", "Push", "", "Pull", "", ""]};
+  var DEFAULT_WEEK_PLAN = {"2": ["Upper", "Lower"], "2x2": ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], "3": ["Lower", "Push", "Pull"]};
   var PRESET_GROUPS = {"lower": ["Back Extension", "Inner Thigh", "Back Squat", "Low Bar Squat", "Front Squat", "Zercher Squat", "Walking Lunge", "Deadlift", "Sumo Deadlift", "Band Abduction", "Hip Abduction", "Hip Thrust", "Leg Curl", "Smith Machine Squat", "Calf Raise"], "upper": ["Assisted Pull-Up", "Dips", "Chest Press Machine", "Shoulder Press Machine", "Seated Row", "Lat Pulldown", "Bench Press", "Barbell Row", "Smith Machine Barbell Row", "Dumbbell Press", "Single-Arm Dumbbell Row", "Cable Rotation", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Pull-Up", "Cable Chest Press", "Single-Arm Seated Row", "Dumbbell Row"], "push": ["Dips", "Chest Press Machine", "Shoulder Press Machine", "Bench Press", "Dumbbell Press", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Cable Chest Press"], "pull": ["Assisted Pull-Up", "Seated Row", "Lat Pulldown", "Barbell Row", "Smith Machine Barbell Row", "Single-Arm Dumbbell Row", "Cable Rotation", "Pull-Up", "Single-Arm Seated Row", "Dumbbell Row"]};
   var CAT_PRESET_KEY = {"Upper": "upper", "Upper 1": "upper", "Upper 2": "upper", "Lower": "lower", "Lower 1": "lower", "Lower 2": "lower", "Push": "push", "Pull": "pull"};
   var activeWorkoutCat = '';
@@ -1467,9 +1594,14 @@
   function splitLabel(mode) { return SPLIT_LABELS[mode] || SPLIT_LABELS['3']; }
 
   // C_WO_WEEK
+  // Weekly routine is an ordered list of sessions (1, 2, 3, 4) instead of weekdays.
+  //  · 2-split = 2 sessions, 2-split x2 = 4, 3-split = 3
+  //  · No dates or weekday names are shown: only how many sessions are done this week.
+    function sessionLabel(i) { return 'Session ' + (i + 1); }
+  function woSessionCount(mode) { return defaultWeekPlan(mode).length; }
   function defaultWeekPlan(mode) {
     var src = DEFAULT_WEEK_PLAN[mode] || DEFAULT_WEEK_PLAN['3'];
-    return src.map(function (v) { return v || REST_LABEL; });
+    return src.slice();
   }
   function woNormalizeWeekPlan(raw) {
     var src = raw && typeof raw === 'object' ? raw : {};
@@ -1478,23 +1610,85 @@
       var cats = splitCats(mode);
       var def = defaultWeekPlan(mode);
       var arr = Array.isArray(src[mode]) ? src[mode] : [];
-      out[mode] = [];
-      for (var i = 0; i < 7; i++) {
-        var has = arr[i] !== null && arr[i] !== undefined;
-        var v = has ? arr[i] : def[i];
-        if (v === '') v = REST_LABEL;
-        out[mode].push(cats.indexOf(v) >= 0 || v === REST_LABEL ? v : def[i]);
-      }
+      var picked = [];
+      arr.forEach(function (v) {
+        var t = v === null || v === undefined ? '' : String(v);
+        if (cats.indexOf(t) >= 0) picked.push(t);
+      });
+      var rows = [];
+      for (var i = 0; i < def.length; i++) rows.push(picked[i] !== undefined ? picked[i] : def[i]);
+      out[mode] = rows;
     });
     return out;
   }
   function weekPlanFor(m) {
-    if (!m.weekPlan || typeof m.weekPlan !== 'object') m.weekPlan = woNormalizeWeekPlan(null);
     var mode = splitModeOf(m);
-    if (!Array.isArray(m.weekPlan[mode]) || m.weekPlan[mode].length !== 7) m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
+    var need = defaultWeekPlan(mode).length;
+    if (!m.weekPlan || typeof m.weekPlan !== 'object') m.weekPlan = woNormalizeWeekPlan(null);
+    if (!Array.isArray(m.weekPlan[mode]) || m.weekPlan[mode].length !== need) m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
     return m.weekPlan[mode];
   }
-  function todayWeekIndex() { return (new Date().getDay() + 6) % 7; }
+  function weekStartISO() {
+    var d = new Date();
+    var day = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - day);
+    return todayISO(d);
+  }
+  // m.weekDone = { week: 'YYYY-MM-DD' (Monday of this week), done: { '2': [bool], '2x2': [bool], '3': [bool] } }
+  function weekDoneFor(m) {
+    var mode = splitModeOf(m);
+    var n = woSessionCount(mode);
+    var w = weekStartISO();
+    if (!m.weekDone || typeof m.weekDone !== 'object' || m.weekDone.week !== w) {
+      m.weekDone = { week: w, done: {} };
+    }
+    if (!m.weekDone.done || typeof m.weekDone.done !== 'object') m.weekDone.done = {};
+    var src = Array.isArray(m.weekDone.done[mode]) ? m.weekDone.done[mode] : [];
+    var rows = [];
+    for (var i = 0; i < n; i++) rows.push(src[i] === true);
+    m.weekDone.done[mode] = rows;
+    return rows;
+  }
+  function weekDoneCount(m) {
+    var rows = weekDoneFor(m);
+    var c = 0;
+    rows.forEach(function (v) { if (v) c++; });
+    return c;
+  }
+  function woToggleSessionDone(m, idx) {
+    var n = woSessionCount(splitModeOf(m));
+    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
+    var rows = weekDoneFor(m);
+    rows[idx] = !rows[idx];
+    woPersist();
+    woRefresh();
+    showToast(rows[idx] ? 'Session marked done for this week.' : 'Session unmarked.');
+    return rows[idx];
+  }
+  function woSelectSession(m, idx) {
+    var plan = weekPlanFor(m);
+    if (idx === null || idx === undefined || idx < 0 || idx >= plan.length) return null;
+    var cats = splitCats(splitModeOf(m));
+    if (cats.indexOf(plan[idx]) < 0) return null;
+    activeWorkoutCat = plan[idx];
+    activeCatMemberId = m.id;
+    woRefresh();
+    return activeWorkoutCat;
+  }
+  function woCycleSession(m, idx) {
+    var n = woSessionCount(splitModeOf(m));
+    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
+    var cats = splitCats(splitModeOf(m));
+    var plan = weekPlanFor(m);
+    var pos = cats.indexOf(plan[idx]);
+    var next = cats[(pos + 1) % cats.length];
+    plan[idx] = next;
+    activeWorkoutCat = next;
+    activeCatMemberId = m.id;
+    woPersist();
+    woRefresh();
+    return next;
+  }
 
   // C_WO_CAT
   function catPresets(cat) {
@@ -1505,8 +1699,9 @@
     var cats = splitCats(splitModeOf(m));
     if (activeCatMemberId !== m.id || cats.indexOf(activeWorkoutCat) < 0) {
       activeCatMemberId = m.id;
-      var todayCat = weekPlanFor(m)[todayWeekIndex()];
-      activeWorkoutCat = cats.indexOf(todayCat) >= 0 ? todayCat : cats[0];
+      var plan = weekPlanFor(m);
+      var first = plan[0];
+      activeWorkoutCat = cats.indexOf(first) >= 0 ? first : cats[0];
     }
     return activeWorkoutCat;
   }
@@ -1523,22 +1718,6 @@
     activeWorkoutCat = cat;
     activeCatMemberId = m.id;
     woRefresh();
-  }
-  function woCycleDay(m, idx) {
-    if (idx === null || idx === undefined || idx < 0 || idx > 6) return null;
-    var cats = splitCats(splitModeOf(m));
-    var opts = cats.concat([REST_LABEL]);
-    var wp = weekPlanFor(m);
-    var pos = opts.indexOf(wp[idx]);
-    var next = opts[(pos + 1) % opts.length];
-    wp[idx] = next;
-    if (cats.indexOf(next) >= 0) {
-      activeWorkoutCat = next;
-      activeCatMemberId = m.id;
-    }
-    woPersist();
-    woRefresh();
-    return next;
   }
   function woPickPreset(name) {
     var inp = woEl('workout-input');
@@ -1565,26 +1744,51 @@
   function woRenderWeekPlan(m) {
     var host = woEl('week-plan');
     if (!host || !m) return;
-    var wp = weekPlanFor(m);
-    var today = todayWeekIndex();
+    var plan = weekPlanFor(m);
+    var cur = ensureActiveCat(m);
+    var done = weekDoneFor(m);
     host.innerHTML = '';
-    for (var i = 0; i < 7; i++) {
+    host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
+    plan.forEach(function (cat, i) {
+      var item = document.createElement('div');
+      item.className = 'session-item';
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'week-day' + (wp[i] === REST_LABEL ? ' rest' : '') + (i === today ? ' today' : '');
-      b.setAttribute('data-day', String(i));
-      b.setAttribute('data-assign', wp[i]);
-      b.setAttribute('title', WEEK_DAYS[i] + ' · ' + wp[i]);
+      b.className = 'week-day session-chip' + (cat === cur ? ' selected' : '') + (done[i] ? ' done' : '');
+      b.setAttribute('data-session', String(i));
+      b.setAttribute('data-assign', cat);
+      b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
       var d = document.createElement('span');
       d.className = 'wd-day';
-      d.textContent = WEEK_DAYS[i];
+      d.textContent = sessionLabel(i);
       var c = document.createElement('span');
       c.className = 'wd-cat';
-      c.textContent = wp[i];
+      c.textContent = cat;
       b.appendChild(d);
       b.appendChild(c);
-      host.appendChild(b);
-    }
+      item.appendChild(b);
+      var chk = document.createElement(WO_PREFIX === 'm' ? 'button' : 'span');
+      chk.className = 'session-check' + (done[i] ? ' on' : '');
+      chk.setAttribute('data-session-done', String(i));
+      chk.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
+      chk.textContent = done[i] ? '✓' : '○';
+      if (WO_PREFIX === 'm') {
+        chk.type = 'button';
+        chk.setAttribute('aria-label', sessionLabel(i) + ' ' + 'done');
+      }
+      item.appendChild(chk);
+      host.appendChild(item);
+    });
+    renderWeekDone(m);
+  }
+  function renderWeekDone(m) {
+    var badge = woEl('week-done');
+    if (!badge) return;
+    var plan = weekPlanFor(m);
+    var done = weekDoneCount(m);
+    badge.textContent = 'This week: ' + done + ' / ' + plan.length + ' sessions';
+    badge.setAttribute('data-done', String(done));
+    badge.setAttribute('data-total', String(plan.length));
   }
   function woRenderCatTabs(m) {
     var host = woEl('cat-tabs');
@@ -2087,7 +2291,9 @@
     return {
       two: Array.isArray(w.two) ? w.two : [],
       twox2: Array.isArray(w.twox2) ? w.twox2 : [],
-      three: Array.isArray(w.three) ? w.three : []
+      three: Array.isArray(w.three) ? w.three : [],
+      homework: (m && m.homework && m.homework.date) ? m.homework : null,
+      weekDone: (m && m.weekDone && m.weekDone.week) ? m.weekDone : null
     };
   }
   function woMergeWorkouts(m, remote) {
@@ -2103,6 +2309,14 @@
         if (!have[w.id]) { m.workouts[k].push(w); have[w.id] = true; }
       });
     });
+    var hw = remote.homework;
+    if (hw && typeof hw === 'object' && hw.date) {
+      if (!m.homework || !m.homework.date || String(hw.date) >= String(m.homework.date)) m.homework = hw;
+    }
+    var wd = remote.weekDone;
+    if (wd && typeof wd === 'object' && wd.week) {
+      if (!m.weekDone || !m.weekDone.week || String(wd.week) >= String(m.weekDone.week)) m.weekDone = wd;
+    }
   }
 
   // C_WO_BIND
@@ -2121,10 +2335,17 @@
     var wp = woEl('week-plan');
     if (wp) {
       wp.addEventListener('click', function (e) {
-        var btn = e.target.closest ? e.target.closest('[data-day]') : null;
-        if (!btn) return;
         var m = curMember(); if (!m) return;
-        woCycleDay(m, num(btn.getAttribute('data-day')));
+        var chk = e.target.closest ? e.target.closest('[data-session-done]') : null;
+        if (chk && WO_PREFIX === 'm') {
+          woToggleSessionDone(m, num(chk.getAttribute('data-session-done')));
+          return;
+        }
+        var btn = e.target.closest ? e.target.closest('[data-session]') : null;
+        if (!btn) return;
+        var idx = num(btn.getAttribute('data-session'));
+        if (WO_PREFIX === 't') woCycleSession(m, idx);
+        else woSelectSession(m, idx);
       });
     }
     var ct = woEl('cat-tabs');
@@ -2226,6 +2447,8 @@
     }
     var memoIn = el('m-memo');
     if (memoIn && document.activeElement !== memoIn) memoIn.value = draft.memo || '';
+    var vidIn = el('m-video-url');
+    if (vidIn && document.activeElement !== vidIn) vidIn.value = draft.videoUrl || '';
     renderWeightDelta();
 
     // Chips
@@ -2393,6 +2616,7 @@
   function renderAll() {
     renderMember();
     renderDemoNote();
+    renderOptCheckin();
     applyMemberTabs();
     woRenderList();
   }
@@ -2438,6 +2662,7 @@
       steps: stepsNum,
       kcal: kcalNum,
       memo: String(draft.memo || '').trim(),
+      videoUrl: safeLink(draft.videoUrl),
       renewalIntent: draft.intent || m.renewalIntent || '',
       savedAt: Date.now(),
       source: 'member'
@@ -2589,6 +2814,415 @@
     if (n) n.addEventListener(evt, fn);
   }
 
+  // Prescribed routine / safe link / PIN shared helpers
+  var OPT_PIN_RE = /^\d{4}$/;
+
+  function normalizePrescribed(raw) {
+    var out = [];
+    (Array.isArray(raw) ? raw : []).forEach(function (p) {
+      if (!p) return;
+      var text = String(p.text || '').trim();
+      var exercise = String(p.exercise || '').trim();
+      if (!text && !exercise) return;
+      var w = num(p.weight), r = num(p.reps), st = num(p.sets);
+      out.push({
+        id: String(p.id || ('pr-' + uuidV4().slice(0, 8))),
+        cat: String(p.cat || ''),
+        exercise: exercise.slice(0, 40),
+        weight: (w !== null && w > 0) ? round1(w) : null,
+        reps: (r !== null && r > 0) ? Math.round(r) : null,
+        sets: (st !== null && st > 0) ? Math.round(st) : null,
+        text: text.slice(0, 120)
+      });
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------- prescribed homework
+  // m.homework = { date: 'YYYY-MM-DD', done: { [pid]: true }, weight: { [pid]: kg } }
+  function homeworkState(m) {
+    var today = todayISO();
+    var h = (m && m.homework && typeof m.homework === 'object') ? m.homework : null;
+    if (!h || h.date !== today) {
+      h = { date: today, done: {}, weight: {} };
+      if (m) m.homework = h;
+    }
+    if (!h.done || typeof h.done !== 'object') h.done = {};
+    if (!h.weight || typeof h.weight !== 'object') h.weight = {};
+    return h;
+  }
+  function homeworkToday(m) {
+    var h = (m && m.homework && typeof m.homework === 'object') ? m.homework : null;
+    if (!h || h.date !== todayISO()) return { date: todayISO(), done: {}, weight: {} };
+    if (!h.done || typeof h.done !== 'object') h.done = {};
+    if (!h.weight || typeof h.weight !== 'object') h.weight = {};
+    return h;
+  }
+  function homeworkSummary(m) {
+    var list = normalizePrescribed(m && m.prescribed);
+    var h = homeworkToday(m);
+    var done = 0;
+    list.forEach(function (p) { if (h.done[p.id]) done++; });
+    var total = list.length;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    return { total: total, done: done, pct: pct };
+  }
+  function homeworkWeightOf(m, p) {
+    var h = homeworkToday(m);
+    var v = num(h.weight[p.id]);
+    if (v !== null && v >= 0) return round1(v);
+    return num(p.weight);
+  }
+  function homeworkAdjusted(m, p) {
+    var target = num(p.weight);
+    var now = homeworkWeightOf(m, p);
+    return target !== null && now !== null && round1(now) !== round1(target);
+  }
+  function prescribedTitle(p) {
+    return String((p && (p.exercise || p.text)) || '');
+  }
+  function homeworkTargetText(p) {
+    var bits = [];
+    if (num(p.weight) !== null) bits.push(num(p.weight) + 'kg');
+    if (num(p.reps) !== null) bits.push(num(p.reps) + ' reps');
+    if (num(p.sets) !== null) bits.push(num(p.sets) + ' sets');
+    return bits.length ? ('Target ' + bits.join(' · ')) : '';
+  }
+  function homeworkStateText(m, p) {
+    var target = num(p.weight);
+    var now = homeworkWeightOf(m, p);
+    if (now === null) return '';
+    if (target !== null && round1(now) !== round1(target)) {
+      return target + 'kg → ' + now + 'kg ' + '(adjusted)';
+    }
+    return now + 'kg';
+  }
+
+  function safeLink(u) {
+    var s = String(u || '').trim();
+    if (!s) return '';
+    return /^https?:\/\/\S+$/i.test(s) ? s.slice(0, 300) : '';
+  }
+
+  function normalizePin(v) {
+    var s = String(v === null || v === undefined ? '' : v).replace(/[^0-9]/g, '').slice(0, 4);
+    return OPT_PIN_RE.test(s) ? s : '';
+  }
+
+  // Online PT: live member profile, coaching/prescription card, form-check video, PIN lock
+  var PIN_SESSION_PREFIX = 'mct_checkin_pin_v1_';
+  var profileBusy = false;
+
+  function pinKeyOf(m) { return PIN_SESSION_PREFIX + String((m && m.id) || ''); }
+  function pinStored(m) {
+    try { return normalizePin(sessionStorage.getItem(pinKeyOf(m))); } catch (e) { return ''; }
+  }
+  function setPinStored(m, v) {
+    try {
+      if (normalizePin(v)) sessionStorage.setItem(pinKeyOf(m), normalizePin(v));
+      else sessionStorage.removeItem(pinKeyOf(m));
+    } catch (e) {}
+    return normalizePin(v);
+  }
+  function urlPinHint() {
+    var sp = new URLSearchParams(String(location.search || ''));
+    return sp.get('pin') === '1';
+  }
+  function pinLockedNow() {
+    return !!(document.body && document.body.classList.contains('pin-locked'));
+  }
+  function lockPinGate(locked) {
+    var on = !!locked;
+    if (document.body) document.body.classList.toggle('pin-locked', on);
+    var gate = el('m-pin-gate');
+    if (gate) gate.hidden = !on;
+    return on;
+  }
+  function setPinStatus(text, kind) {
+    var n = el('m-pin-status');
+    if (!n) return;
+    n.hidden = !text;
+    n.textContent = text || '';
+    n.className = 'cloud-status' + (kind ? ' ' + kind : '');
+  }
+  function profileOf(d) {
+    if (!d) return null;
+    if (d.profile && typeof d.profile === 'object') return d.profile;
+    return d.ok ? d : null;
+  }
+  function fetchProfile(m, pin) {
+    if (!cloudOn() || !m) return Promise.resolve({ ok: false, reason: 'not-configured' });
+    var body = {
+      p_cid: m.id,
+      p_token: m.checkinToken || '',
+      p_pin: pin === undefined || pin === null ? '' : String(pin)
+    };
+    return cloudFetch('/rest/v1/rpc/get_member_checkin_profile', {
+      method: 'POST',
+      headers: {},
+      body: JSON.stringify(body)
+    }).then(function (d) {
+      return (d && typeof d === 'object') ? d : { ok: false, error: 'empty' };
+    }).catch(function (err) {
+      return { ok: false, reason: err.message };
+    });
+  }
+  function applyProfile(m, d) {
+    var p = profileOf(d);
+    if (!m || !p) return false;
+    var num2 = function (a, b) {
+      var v = p[a] !== undefined && p[a] !== null ? p[a] : p[b];
+      var n = num(v);
+      return n === null ? null : n;
+    };
+    var total = num2('ptTotal', 'pt_total');
+    if (total !== null && total > 0) m.ptTotal = Math.max(1, Math.round(total));
+    var used = num2('ptUsed', 'pt_used');
+    if (used !== null) m.ptUsed = Math.max(0, Math.min(m.ptTotal, Math.round(used)));
+    ['kcal', 'carb', 'pro', 'fat'].forEach(function (k) {
+      var v = num2(k, k);
+      if (v !== null && v > 0) m[k] = Math.round(v);
+    });
+    var goal = p.goal;
+    if (goal === 'cut' || goal === 'maintain' || goal === 'bulk') m.goal = goal;
+    var split = p.splitMode !== undefined && p.splitMode !== null ? p.splitMode : p.split_mode;
+    if (split === '2' || split === '2x2' || split === '3') m.splitMode = split;
+    var wp = p.weekPlan !== undefined && p.weekPlan !== null ? p.weekPlan : p.week_plan;
+    if (wp) m.weekPlan = woNormalizeWeekPlan(wp);
+    m.prescribed = normalizePrescribed(p.prescribed !== undefined ? p.prescribed : m.prescribed);
+    var note = p.coachNote !== undefined && p.coachNote !== null ? p.coachNote : p.coach_note;
+    if (note !== undefined) m.coachNote = String(note || '');
+    var intent = normalizeIntent(p.renewalIntent !== undefined ? p.renewalIntent : p.renewal_intent);
+    if (intent) m.renewalIntent = intent;
+    if (p.name) m.name = String(p.name);
+    m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
+    saveState();
+    syncDraft();
+    renderAll();
+    return true;
+  }
+  function renderCoachCard() {
+    var card = el('m-coach-card');
+    var m = curMember();
+    if (!card || !m) return;
+    var note = String(m.coachNote || '').trim();
+    var list = normalizePrescribed(m.prescribed);
+    card.hidden = !(note || list.length);
+    var noteView = el('m-coach-note-view');
+    if (noteView) {
+      noteView.textContent = note;
+      noteView.hidden = !note;
+    }
+    var block = el('m-prescribed-block');
+    if (block) block.hidden = !list.length;
+    renderHomeworkProgress(m, list);
+    var host = el('m-prescribed-list');
+    if (!host) return;
+    host.innerHTML = '';
+    var h = homeworkToday(m);
+    list.forEach(function (p) {
+      var done = !!h.done[p.id];
+      var row = document.createElement('div');
+      row.className = 'prescribed-item hw-item' + (done ? ' done' : '');
+      row.setAttribute('data-pid', p.id);
+
+      var check = document.createElement('button');
+      check.type = 'button';
+      check.className = 'hw-check';
+      check.setAttribute('data-hw-done', p.id);
+      check.setAttribute('aria-pressed', done ? 'true' : 'false');
+      check.setAttribute('aria-label', prescribedTitle(p) + ' ' + (done ? 'Done' : 'Not yet'));
+      check.textContent = done ? '✅' : '⬜';
+
+      var body = document.createElement('div');
+      body.className = 'hw-body';
+      var title = document.createElement('div');
+      title.className = 'hw-title';
+      title.textContent = prescribedTitle(p);
+      if (p.cat) {
+        var cat = document.createElement('span');
+        cat.className = 'prescribed-cat';
+        cat.textContent = p.cat;
+        title.appendChild(cat);
+      }
+      body.appendChild(title);
+      var target = homeworkTargetText(p);
+      if (target) {
+        var tl = document.createElement('div');
+        tl.className = 'hw-target';
+        tl.textContent = target;
+        body.appendChild(tl);
+      }
+      if (p.text && p.exercise) {
+        var memo = document.createElement('div');
+        memo.className = 'hw-memo';
+        memo.textContent = p.text;
+        body.appendChild(memo);
+      }
+      var stateText = homeworkStateText(m, p);
+      var st = document.createElement('div');
+      st.className = 'hw-state' + (homeworkAdjusted(m, p) ? ' adjusted' : '');
+      st.setAttribute('data-hw-state', p.id);
+      st.textContent = stateText || 'No target weight · adjust to how you feel';
+      body.appendChild(st);
+
+      var actions = document.createElement('div');
+      actions.className = 'hw-actions';
+      if (num(p.weight) !== null) {
+        [['-5', '−5kg'], ['-2.5', '−2.5kg'], ['2.5', '+2.5kg']].forEach(function (pair) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'hw-adj';
+          b.setAttribute('data-hw-adj', pair[0]);
+          b.setAttribute('data-pid', p.id);
+          b.setAttribute('aria-label', prescribedTitle(p) + ' ' + pair[1]);
+          b.textContent = pair[1];
+          actions.appendChild(b);
+        });
+      }
+      var log = document.createElement('button');
+      log.type = 'button';
+      log.className = 'hw-log';
+      log.setAttribute('data-hw-log', p.id);
+      log.textContent = 'Log to Workout';
+      actions.appendChild(log);
+      body.appendChild(actions);
+
+      row.appendChild(check);
+      row.appendChild(body);
+      host.appendChild(row);
+    });
+  }
+  function renderHomeworkProgress(m, list) {
+    var badge = el('m-hw-progress');
+    if (!badge) return;
+    var items = list || normalizePrescribed(m && m.prescribed);
+    var h = homeworkToday(m);
+    var done = 0;
+    items.forEach(function (p) { if (h.done[p.id]) done++; });
+    var total = items.length;
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    badge.textContent = 'Homework Completion: ' + done + ' / ' + total + ' (' + pct + '%)';
+    return { done: done, total: total, pct: pct };
+  }
+  function prescribedById(m, pid) {
+    var list = normalizePrescribed(m && m.prescribed);
+    for (var i = 0; i < list.length; i++) if (list[i].id === pid) return list[i];
+    return null;
+  }
+  function toggleHomework(pid) {
+    var m = curMember();
+    var p = prescribedById(m, pid);
+    if (!m || !p) return false;
+    var h = homeworkState(m);
+    if (h.done[pid]) delete h.done[pid];
+    else h.done[pid] = true;
+    var on = !!h.done[pid];
+    woPersist();
+    renderCoachCard();
+    showToast(on ? 'Homework marked done.' : 'Homework marked not done.');
+    return on;
+  }
+  function adjustHomeworkWeight(pid, delta) {
+    var m = curMember();
+    var p = prescribedById(m, pid);
+    if (!m || !p) return null;
+    var d = num(delta);
+    if (d === null) return null;
+    var cur = homeworkWeightOf(m, p);
+    if (cur === null) cur = 0;
+    var next = Math.max(0, round1(cur + d));
+    var h = homeworkState(m);
+    h.weight[pid] = next;
+    woPersist();
+    renderCoachCard();
+    showToast('Weight adjusted · ' + next + 'kg');
+    return next;
+  }
+  function logHomework(pid) {
+    var m = curMember();
+    var p = prescribedById(m, pid);
+    if (!m || !p) return false;
+    var weight = homeworkWeightOf(m, p);
+    var name = prescribedTitle(p);
+    var opts = { cat: p.cat || '', weight: weight, reps: num(p.reps), sets: num(p.sets), memo: p.text || '' };
+    if (weight === null) { opts.weight = undefined; opts.reps = undefined; opts.sets = undefined; }
+    var added = woAddWorkout(name, opts);
+    if (added) showToast('Logged in today workout.');
+    renderCoachCard();
+    return !!added;
+  }
+  function initPinGate() {
+    var m = curMember();
+    if (!m) return false;
+    var lock = !!(appState.linked && cloudOn() && urlPinHint() && !pinStored(m));
+    return lockPinGate(lock);
+  }
+  function unlockPin() {
+    var m = curMember();
+    if (!m) return Promise.resolve({ ok: false, reason: 'no-member' });
+    var inp = el('m-pin-input');
+    var v = normalizePin(inp && inp.value);
+    if (!v) { setPinStatus('Enter all 4 digits.', 'warn'); return Promise.resolve({ ok: false, reason: 'input' }); }
+    setPinStatus('Checking…');
+    return fetchProfile(m, v).then(function (d) {
+      if (d && d.ok) {
+        setPinStored(m, v);
+        setPinStatus('');
+        lockPinGate(false);
+        applyProfile(m, d);
+        if (inp) inp.value = '';
+        showToast('PIN confirmed · opening the check-in for today.');
+        return { ok: true };
+      }
+      if (d && d.pin_required) {
+        setPinStored(m, '');
+        setPinStatus('That PIN is not right. Try again.', 'warn');
+        if (inp) inp.value = '';
+        return { ok: false, reason: 'pin' };
+      }
+      if (d && d.error === 'not_found') {
+        lockPinGate(false);
+        setPinStatus('');
+        return { ok: true, reason: 'no-profile' };
+      }
+      setPinStatus('Could not verify the PIN. Please try again shortly.', 'warn');
+      return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
+    });
+  }
+  function refreshProfile() {
+    var m = curMember();
+    if (!cloudOn() || !m || !appState.linked) return Promise.resolve({ ok: false, reason: 'not-linked' });
+    if (profileBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    profileBusy = true;
+    var pin = pinStored(m);
+    return fetchProfile(m, pin).then(function (d) {
+      profileBusy = false;
+      if (d && d.ok) {
+        lockPinGate(false);
+        applyProfile(m, d);
+        setMemberCloudStatus('Loaded the latest goals and prescriptions from your trainer.');
+        return { ok: true, profile: profileOf(d) };
+      }
+      if (d && d.pin_required) {
+        setPinStored(m, '');
+        lockPinGate(true);
+        setMemberCloudStatus('Enter your PIN to load the latest goals and prescriptions.');
+        var hint = el('m-pin-hint');
+        if (hint) hint.hidden = false;
+        return { ok: false, reason: 'pin' };
+      }
+      if (d && d.error === 'not_found') {
+        lockPinGate(false);
+        return { ok: false, reason: 'not_found' };
+      }
+      return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
+    });
+  }
+  function renderOptCheckin() {
+    renderCoachCard();
+  }
+
   function bindEvents() {
     on('m-tab-checkin', 'click', function () { switchMemberTab('checkin'); });
     on('m-tab-workout', 'click', function () { switchMemberTab('workout'); });
@@ -2616,6 +3250,26 @@
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
     on('m-save', 'click', function () { saveCheckin(); });
+    on('m-video-url', 'input', function (e) { draft.videoUrl = e.target.value; });
+    on('m-pin-unlock', 'click', function () { unlockPin(); });
+    on('m-pin-input', 'input', function (e) {
+      e.target.value = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+    });
+    on('m-pin-input', 'keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); unlockPin(); }
+    });
+    var hwList = el('m-prescribed-list');
+    if (hwList) {
+      hwList.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target : null;
+        var doneBtn = t ? t.closest('[data-hw-done]') : null;
+        if (doneBtn) { toggleHomework(doneBtn.getAttribute('data-hw-done')); return; }
+        var adjBtn = t ? t.closest('[data-hw-adj]') : null;
+        if (adjBtn) { adjustHomeworkWeight(adjBtn.getAttribute('data-pid'), adjBtn.getAttribute('data-hw-adj')); return; }
+        var logBtn = t ? t.closest('[data-hw-log]') : null;
+        if (logBtn) { logHomework(logBtn.getAttribute('data-hw-log')); return; }
+      });
+    }
 
     var intentBox = el('m-intent-chips');
     if (intentBox) {
@@ -2657,7 +3311,9 @@
     bindEvents();
     applyRoute();
     renderAll();
+    initPinGate();
     if (cloudOn() && appState.linked) setTimeout(function () { pullCloudNow(true); }, 350);
+    if (cloudOn() && appState.linked) setTimeout(function () { refreshProfile(); }, 260);
     fsInit();
   }
 
@@ -2668,13 +3324,22 @@
     getDraft: function () { return draft; },
     isLinked: function () { return !!appState.linked; },
     saveCheckin: saveCheckin,
+    refreshProfile: refreshProfile,
+    unlockPin: unlockPin,
+    pinLocked: pinLockedNow,
+    pinStored: function () { return pinStored(curMember()); },
+    applyProfile: applyProfile,
+    toggleHomework: toggleHomework,
+    adjustHomeworkWeight: adjustHomeworkWeight,
+    logHomework: logHomework,
+    homeworkSummary: function () { return homeworkSummary(curMember()); },
     switchMemberTab: switchMemberTab,
     addWorkout: woAddWorkout,
     deleteWorkout: woDeleteWorkout,
     addWorkoutSet: woAddSet,
     removeWorkoutSet: woRemoveSet,
     setSplitMode: woSetSplitMode,
-    cycleWeekDay: woCycleDay,
+    cycleWeekDay: woCycleSession,
     workoutSetVolume: woSetVolume,
     parseWorkoutVolume: woParseVolume,
     setIntent: setIntent,
