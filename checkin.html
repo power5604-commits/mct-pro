@@ -334,6 +334,33 @@
   .mct-saved-text b { font-size: 14px; font-weight: 800; color: var(--accent-ink); }
   .mct-saved-text span { font-size: 12px; color: var(--ink); opacity: 0.85; line-height: 1.4; }
 
+  /* Free daily workout log (one page per day) */
+  .daily-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
+  .daily-day {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 10px; padding: 6px 1px; font-family: inherit; font-size: 11px;
+    font-weight: 700; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; gap: 1px; min-width: 0;
+  }
+  .daily-day:disabled { opacity: 0.4; cursor: default; }
+  .daily-day .daily-day-date { font-size: 10.5px; font-weight: 800; }
+  .daily-day .daily-day-wd { font-size: 10px; font-weight: 800; color: var(--muted); }
+  .daily-day .daily-day-tag { font-size: 9px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--accent-ink); }
+  .daily-day.has-log { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .daily-day.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .daily-day.today .daily-day-wd { color: var(--accent-ink); }
+  .daily-day:active { transform: scale(0.97); }
+  .daily-add-row { display: flex; }
+  .daily-add-row .primary-btn { flex: 1; }
+  .daily-editor-head { align-items: center; }
+  .daily-day-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .routine-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .routine-bar .sec-btn { flex: 1; padding: 9px 10px; font-size: 12px; }
+  .routine-picker { margin-bottom: 8px; }
+  .prescribe-sessions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .prescribe-sessions .chip { flex: 1 0 auto; padding: 6px 9px; font-size: 11.5px; font-weight: 800; }
+  .workout-save-wrap { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
+  .workout-save-wrap .primary-btn { width: 100%; }
   .week-head { display: flex; justify-content: flex-end; margin-bottom: 6px; }
   .week-head .badge { font-size: 11px; }
   .week-plan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; align-items: stretch; }
@@ -951,15 +978,16 @@
         <button class="chip" type="button" data-ot="goal" data-value="strength" aria-pressed="false">근력·체력</button>
         <button class="chip" type="button" data-ot="goal" data-value="other" aria-pressed="false">기타</button>
       </div>
-      <div class="sub-title"><span>희망 날짜·요일</span></div>
-      <div class="row">
-        <input class="input-box" id="m-ot-days" type="text" maxlength="40" placeholder="예: 이번 주 토요일 / 12/20(토)" aria-label="희망 날짜·요일">
+      <div class="sub-title"><span>희망 날짜·요일 (여러 개 선택 가능)</span><span class="hint" id="m-ot-dates-picked" style="font-size:11px;color:var(--muted);font-weight:700"></span></div>
+      <div class="chips two" id="m-ot-dates" role="group" aria-label="희망 날짜 빠른 선택"></div>
+      <div class="row" style="margin-top:7px">
+        <input class="input-box" id="m-ot-days" type="text" maxlength="40" placeholder="직접 입력 (예: 이번 주 토 / 12/20(토))" aria-label="희망 날짜·요일 직접 입력">
       </div>
-      <div class="sub-title"><span>희망 시간대</span></div>
-      <div class="chips" id="m-ot-time">
-        <button class="chip" type="button" data-ot="time" data-value="morning" aria-pressed="false">오전</button>
-        <button class="chip" type="button" data-ot="time" data-value="afternoon" aria-pressed="false">오후</button>
-        <button class="chip" type="button" data-ot="time" data-value="evening" aria-pressed="false">저녁</button>
+      <div class="sub-title"><span>희망 시간대 (여러 개 선택 가능)</span></div>
+      <div class="chips two" id="m-ot-time" role="group" aria-label="희망 시간대">
+        <button class="chip" type="button" data-ot="time" data-value="morning" aria-pressed="false">오전(9~12시)</button>
+        <button class="chip" type="button" data-ot="time" data-value="afternoon" aria-pressed="false">오후(12~18시)</button>
+        <button class="chip" type="button" data-ot="time" data-value="evening" aria-pressed="false">저녁(18~21시)</button>
         <button class="chip" type="button" data-ot="time" data-value="weekend" aria-pressed="false">주말</button>
       </div>
       <div class="sub-title"><span>고민 메모 (선택)</span></div>
@@ -987,39 +1015,63 @@
         <span>📋 오늘의 처방 루틴 <span class="badge" id="m-prescribed-session">1</span></span>
         <span class="badge muted" id="m-hw-progress">숙제 완료도: 0 / 0 (0%)</span>
       </div>
+      <div class="cat-tabs prescribe-sessions" id="m-prescribed-sessions" role="group" aria-label="처방 회차 선택" hidden></div>
       <div class="prescribed-list" id="m-prescribed-list"></div>
-      <div class="delta-note" style="text-align:left">체크하면 오늘 숙제 완료로 기록돼요. 아래 일지에 트레이너가 정한 세트 수만큼 빈칸이 채워져 있어요.</div>
+      <div class="delta-note" style="text-align:left">체크하면 오늘 숙제 완료로 기록돼요. 일지에서 ‘선생님 루틴 불러오기’를 누르면 처방 종목이 빈칸으로 들어가요.</div>
     </div>
 
-    <div class="card">
+    <div class="card" id="m-daily-card">
       <div class="card-label">
-        <span>운동일지 (2분할 / 2분할×2 / 3분할)</span>
-        <div class="row tight">
-          <button class="sec-btn" id="m-split-2" type="button">2분할</button>
-          <button class="sec-btn" id="m-split-2x2" type="button">2분할×2</button>
-          <button class="sec-btn" id="m-split-3" type="button">3분할</button>
+        <span>🏋️ 이번 주 운동일지</span>
+        <span class="badge muted" id="m-week-done">이번 주 0일 일지</span>
+      </div>
+      <div class="daily-week" id="m-daily-week" role="group" aria-label="이번 주 운동일지 날짜"></div>
+      <div class="daily-add-row">
+        <button class="primary-btn" id="m-daily-add" type="button">+ 오늘 일지 추가</button>
+      </div>
+      <div class="delta-note" style="text-align:left">운동한 날마다 일지를 추가해 기록해요. 날짜를 누르면 그날 일지로 넘어가요.</div>
+    </div>
+
+    <div class="card" id="m-daily-editor">
+      <div class="card-label daily-editor-head">
+        <span class="daily-day-title" id="m-daily-title">오늘 일지</span>
+        <button class="sec-btn" id="m-daily-delete" type="button" data-armed="0" hidden>일지 삭제</button>
+      </div>
+      <div id="m-daily-tag-wrap" hidden>
+        <div class="sub-title"><span>부위 · 제목 태그</span><span class="hint">원터치 또는 직접 입력</span></div>
+        <div class="cat-tabs" id="m-daily-tags" role="group" aria-label="부위 · 제목 태그"></div>
+        <div class="row">
+          <input class="input-box" id="m-daily-tag-input" type="text" maxlength="16" placeholder="직접 입력 (예: 등·이두)" aria-label="부위 · 제목 직접 입력">
         </div>
       </div>
-      <div class="week-head"><span class="badge" id="m-week-done"></span></div>
-      <div class="week-plan" id="m-week-plan" role="group" aria-label="요일별 루틴"></div>
-      <div class="cat-tabs" id="m-cat-tabs" role="group" aria-label="부위 선택"></div>
+      <div class="routine-bar" id="m-routine-wrap" hidden>
+        <button class="sec-btn" id="m-routine-load" type="button">📋 선생님 루틴 불러오기</button>
+      </div>
+      <div class="cat-tabs routine-picker" id="m-routine-picker" role="group" aria-label="처방 루틴 선택" hidden></div>
       <div class="preset-chips" id="m-preset-chips" role="group" aria-label="종목 프리셋"></div>
       <div id="m-workout-list"></div>
-      <div class="row" style="margin-top:10px">
-        <input class="input-box" id="m-workout-input" type="text" placeholder="예: 힙 쓰러스트 60kg 12x4" maxlength="80">
-        <button class="sec-btn" id="m-workout-add" type="button">+ 추가</button>
+      <div id="m-daily-form" hidden>
+        <div class="row" style="margin-top:10px">
+          <input class="input-box" id="m-workout-input" type="text" placeholder="예: 힙 쓰러스트 60kg 12x4" maxlength="80">
+          <button class="sec-btn" id="m-workout-add" type="button">+ 추가</button>
+        </div>
+        <div class="workout-prev" id="m-workout-prev" hidden></div>
+        <div class="workout-fields">
+          <input class="input-box sm" id="m-workout-weight" type="number" inputmode="decimal" step="any" min="0" placeholder="무게(kg)" aria-label="무게(kg)">
+          <input class="input-box sm" id="m-workout-reps" type="number" inputmode="numeric" min="0" placeholder="반복수" aria-label="반복수">
+          <input class="input-box sm" id="m-workout-sets" type="number" inputmode="numeric" min="1" placeholder="세트 수" aria-label="세트 수">
+        </div>
+        <div class="row" style="margin-top:7px">
+          <select class="input-box sm" id="m-workout-rpe" aria-label="RPE" style="flex:0 0 96px"><option value="">RPE</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option><option value="5.5">5.5</option><option value="6">6</option><option value="6.5">6.5</option><option value="7">7</option><option value="7.5">7.5</option><option value="8">8</option><option value="8.5">8.5</option><option value="9">9</option><option value="9.5">9.5</option><option value="10">10</option></select>
+          <input class="input-box" id="m-workout-memo" type="text" placeholder="메모 (예: 자세, 컨디션)" maxlength="80" aria-label="메모 (예: 자세, 컨디션)">
+        </div>
+        <div class="delta-note" style="text-align:left">종목 칩을 누르면 입력칸에 채워져요. 무게·횟수·세트·RPE를 넣고 추가하면 카드에서 세트별로 수정할 수 있어요.</div>
       </div>
-      <div class="workout-prev" id="m-workout-prev" hidden></div>
-      <div class="workout-fields">
-        <input class="input-box sm" id="m-workout-weight" type="number" inputmode="decimal" step="any" min="0" placeholder="무게(kg)" aria-label="무게(kg)">
-        <input class="input-box sm" id="m-workout-reps" type="number" inputmode="numeric" min="0" placeholder="반복수" aria-label="반복수">
-        <input class="input-box sm" id="m-workout-sets" type="number" inputmode="numeric" min="1" placeholder="세트 수" aria-label="세트 수">
-      </div>
-      <div class="row" style="margin-top:7px">
-        <select class="input-box sm" id="m-workout-rpe" aria-label="RPE" style="flex:0 0 96px"><option value="">RPE</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option><option value="5.5">5.5</option><option value="6">6</option><option value="6.5">6.5</option><option value="7">7</option><option value="7.5">7.5</option><option value="8">8</option><option value="8.5">8.5</option><option value="9">9</option><option value="9.5">9.5</option><option value="10">10</option></select>
-        <input class="input-box" id="m-workout-memo" type="text" placeholder="메모 (예: 자세, 컨디션)" maxlength="80" aria-label="메모 (예: 자세, 컨디션)">
-      </div>
-      <div class="delta-note" style="text-align:left">종목 칩을 누르면 입력칸에 채워져요. 무게·횟수·세트·RPE를 넣고 추가하면 카드에서 세트별로 수정할 수 있어요.</div>
+    </div>
+
+    <div class="workout-save-wrap" id="m-workout-save-wrap">
+      <button class="primary-btn" id="m-workout-save" type="button">운동일지 저장</button>
+      <div class="cloud-status" id="m-workout-status" role="status" aria-live="polite" hidden></div>
     </div>
   </section>
 
@@ -1219,6 +1271,7 @@
       draft.steps = Math.round(n);
       draft.neat = stepsLabel(draft.steps);
     }
+    markDraftDirty();
     toggleStepChips();
   }
 
@@ -1230,6 +1283,7 @@
     draft.neat = stepsLabel(draft.steps);
     var sIn = el('m-steps-input');
     if (sIn) sIn.value = String(draft.steps);
+    markDraftDirty();
     toggleStepChips();
   }
 
@@ -1263,10 +1317,12 @@
     var s = String(raw === null || raw === undefined ? '' : raw).replace(/,/g, '').trim();
     if (s === '') {
       draft.kcal = '';
+      markDraftDirty();
       return;
     }
     var n = Number(s);
     draft.kcal = isNaN(n) ? '' : Math.round(n);
+    markDraftDirty();
   }
 
   function showKcalInputValue() {
@@ -1521,6 +1577,9 @@
   var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '' };
   var draftDate = todayISO();
   var draftExisting = false;
+  var draftDirty = false;
+  var DRAFT_KEY_PREFIX = 'mct_pro_draft_v1:';
+  var pendingSilentRender = false;
   // Backfill date the member picked (defaults to today, up to LOG_DATE_DAYS days back)
   var LOG_DATE_DAYS = 30;
   var checkinDate = todayISO();
@@ -1545,10 +1604,12 @@
       coachNote: '',
       pin: '',
       prescribed: [],
+      hwSession: 1,
       logs: [],
       splitMode: '3',
       weekPlan: woNormalizeWeekPlan(null),
-      workouts: { two: [], twox2: [], three: [] },
+      dailyLogs: [],
+      workouts: { daily: [], two: [], twox2: [], three: [] },
       linked: false,
       demo: false,
       createdAt: Date.now()
@@ -1565,6 +1626,18 @@
       { date: addDaysISO(todayISO(), -5), weight: 64.4, sleep: '6h', cond: '보통', neat: '6천보', memo: '', renewalIntent: '', savedAt: Date.now() - 500000 },
       { date: addDaysISO(todayISO(), -4), weight: 64.3, sleep: '7h', cond: '좋음', neat: '8천보', memo: '', renewalIntent: '', savedAt: Date.now() - 400000 },
       { date: addDaysISO(todayISO(), -2), weight: 64.1, sleep: '7h', cond: '보통', neat: '8천보', memo: '회식 있었음', renewalIntent: '', savedAt: Date.now() - 300000 }
+    ];
+    m.prescribed = normalizePrescribed([
+      { id: 'demo-p1', session: 1, cat: '하체', exercise: '백스쿼트', weight: 40, reps: 10, sets: 3, text: '무릎이 안쪽으로 모이지 않게' },
+      { id: 'demo-p2', session: 1, cat: '하체', exercise: '레그컬', weight: 25, reps: 12, sets: 3, text: '' },
+      { id: 'demo-p3', session: 2, cat: '상체', exercise: '벤치프레스', weight: 30, reps: 10, sets: 3, text: '어깨 내려서 가슴으로 밀기' },
+      { id: 'demo-p4', session: 2, cat: '상체', exercise: '시티드로우', weight: 30, reps: 12, sets: 3, text: '' }
+    ]);
+    var demoDay = addDaysISO(todayISO(), -1);
+    m.dailyLogs = [{ id: 'demo-dl1', date: demoDay, tag: '하체', createdAt: Date.now() - 900000, updatedAt: Date.now() - 800000 }];
+    m.workouts.daily = [
+      { id: 'demo-w1', date: demoDay, cat: '하체', exercise: '백스쿼트', memo: '', sets: [{ weight: 40, reps: 10, rpe: 7 }, { weight: 40, reps: 10, rpe: 8 }, { weight: 40, reps: 10, rpe: 8 }], updatedAt: Date.now() - 800000 },
+      { id: 'demo-w2', date: demoDay, cat: '하체', exercise: '레그컬', memo: '', sets: [{ weight: 25, reps: 12, rpe: 7 }, { weight: 25, reps: 12, rpe: 8 }, { weight: 25, reps: 12, rpe: 8 }], updatedAt: Date.now() - 700000 }
     ];
     return { version: 1, activeId: m.id, members: [m], linked: false };
   }
@@ -1595,10 +1668,14 @@
     }
     m.splitMode = (m.splitMode === '2' || m.splitMode === '2x2') ? m.splitMode : '3';
     m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
-    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    // Legacy two/twox2/three records stay readable; new daily pages use workouts.daily + m.dailyLogs
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
     if (!Array.isArray(m.workouts.two)) m.workouts.two = [];
     if (!Array.isArray(m.workouts.twox2)) m.workouts.twox2 = [];
     if (!Array.isArray(m.workouts.three)) m.workouts.three = [];
+    m.dailyLogs = woNormalizeDailyLogs(m.dailyLogs);
+    m.hwSession = (num(m.hwSession) !== null && num(m.hwSession) >= 1 && num(m.hwSession) <= 4) ? Math.round(num(m.hwSession)) : 1;
     m.linked = m.linked === true;
     m.demo = m.demo === true;
     return m;
@@ -1865,8 +1942,14 @@
     return cloudPullCheckins().then(function (rows) {
       var res = mergeCloudRows(rows);
       saveState();
-      syncDraft();
-      renderAll();
+      if (memberInputBusy()) {
+        // Keep the unsaved draft, workout inputs and the open tab: defer syncDraft/renderAll until idle
+        pendingSilentRender = true;
+      } else {
+        pendingSilentRender = false;
+        syncDraft();
+        renderAll();
+      }
       var cnt = res.added + res.updated;
       setMemberCloudStatus(cnt === 1 ? ('트레이너 기록 1건을 이 기기로 불러왔어요.') : ('트레이너 기록 ' + cnt + '건을 이 기기로 불러왔어요.'));
       if (!silent) showToast('불러오기 완료 · 신규 ' + res.added + '건 / 갱신 ' + res.updated + '건');
@@ -1982,18 +2065,121 @@
     var changed = next !== checkinDate;
     checkinDate = next;
     if (changed) fsPending = null;
-    syncDraft();
+    syncDraft(true);
     renderAll();
     return checkinDate;
   }
 
-  function syncDraft() {
+  // ---------------------------------------------------- draft auto-save (before hitting save)
+  function draftStorageKey(m, date) {
+    if (!m) return '';
+    return DRAFT_KEY_PREFIX + String(m.id || '') + ':' + String(date || selDate()).slice(0, 10);
+  }
+  function draftHasInput(d) {
+    if (!d || typeof d !== 'object') return false;
+    return ['weight', 'sleep', 'cond', 'neat', 'steps', 'kcal', 'memo', 'intent', 'videoUrl'].some(function (k) {
+      return d[k] !== '' && d[k] !== null && d[k] !== undefined;
+    });
+  }
+  function draftNormForCompare(d) {
+    function numText(v) {
+      if (v === '' || v === null || v === undefined) return '';
+      var n = num(v);
+      return n === null ? String(v) : String(Math.round(n * 100) / 100);
+    }
+    return {
+      weight: numText(d && d.weight),
+      sleep: String((d && d.sleep) || ''),
+      cond: normalizeCond(d && d.cond) || '',
+      steps: numText(d && d.steps),
+      kcal: numText(d && d.kcal),
+      memo: String((d && d.memo) || '').trim(),
+      intent: normalizeIntent(d && d.intent) || '',
+      videoUrl: safeLink(d && d.videoUrl) || ''
+    };
+  }
+  function draftSameAsRecord(d, rec) {
+    if (!rec) return false;
+    var saved = {
+      weight: rec.weight, sleep: rec.sleep, cond: rec.cond,
+      steps: logSteps(rec), kcal: logKcal(rec),
+      memo: rec.memo || '', intent: rec.renewalIntent || '', videoUrl: rec.videoUrl || ''
+    };
+    return JSON.stringify(draftNormForCompare(d)) === JSON.stringify(draftNormForCompare(saved));
+  }
+  function saveDraftLocal() {
+    // In ?demo=1 practice mode never touch the real member temp draft
+    if (demoForced) return false;
+    var m = curMember();
+    if (!m || !draftDirty) return false;
+    try {
+      var key = draftStorageKey(m, selDate());
+      if (!key) return false;
+      localStorage.setItem(key, JSON.stringify({ date: selDate(), draft: draft, ts: Date.now() }));
+      return true;
+    } catch (e) { return false; }
+  }
+  function loadDraftLocal(m, date) {
+    if (!m || demoForced) return null;
+    try {
+      var raw = localStorage.getItem(draftStorageKey(m, date));
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.draft || typeof parsed.draft !== 'object') return null;
+      var d = parsed.draft;
+      return {
+        weight: d.weight === null || d.weight === undefined ? '' : d.weight,
+        sleep: d.sleep || '', cond: d.cond || '', neat: d.neat || '',
+        steps: d.steps === null || d.steps === undefined ? '' : d.steps,
+        kcal: d.kcal === null || d.kcal === undefined ? '' : d.kcal,
+        memo: d.memo || '', intent: d.intent || '', videoUrl: d.videoUrl || ''
+      };
+    } catch (e) { return null; }
+  }
+  function clearDraftLocal(m, date) {
+    if (!m) return false;
+    try { localStorage.removeItem(draftStorageKey(m, date)); return true; } catch (e) { return false; }
+  }
+  function markDraftDirty() {
+    draftDirty = true;
+    saveDraftLocal();
+    return true;
+  }
+  // Is a form field focused? (the date picker input is excluded: changing it reloads the date)
+  function editingElement() {
+    try {
+      var a = document.activeElement;
+      if (!a) return null;
+      var tag = String(a.tagName || '').toUpperCase();
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return null;
+      if (a.id === 'm-log-date') return null;
+      return a;
+    } catch (e) { return null; }
+  }
+  function memberInputBusy() { return draftDirty || !!editingElement(); }
+  // If a cloud pull finished while typing, redraw once the focus leaves / the draft is saved
+  function flushDeferredRender() {
+    if (!pendingSilentRender) return false;
+    if (memberInputBusy()) return false;
+    pendingSilentRender = false;
+    syncDraft();
+    renderAll();
+    return true;
+  }
+
+  function syncDraft(force) {
     var m = curMember();
     if (!m) {
       draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '' };
-      return;
+      draftDirty = false;
+      return false;
     }
     var date = selDate();
+    // Never let a cloud pull / profile refresh overwrite an unsaved draft
+    if (!force && date === draftDate && memberInputBusy()) {
+      draftExisting = !!logOf(m, date);
+      return false;
+    }
     draftDate = date;
     var t = logOf(m, date);
     // Today with no record yet carries over the latest record; a past date shows only its own record
@@ -2004,7 +2190,7 @@
     }
     draftExisting = !!t;
     var baseSteps = base ? logSteps(base) : null;
-    draft = {
+    var saved = {
       weight: base && num(base.weight) !== null ? round1(base.weight) : '',
       sleep: (base && base.sleep) || '',
       cond: (base && base.cond) || '',
@@ -2016,59 +2202,51 @@
       intent: (t && t.renewalIntent) || m.renewalIntent || '',
       videoUrl: (t && t.videoUrl) || ''
     };
+    // A temp draft on this device that differs from the saved record resumes where the member left off
+    var temp = loadDraftLocal(m, date);
+    if (temp && draftHasInput(temp) && !draftSameAsRecord(temp, t)) {
+      draft = temp;
+      draftDirty = true;
+      return true;
+    }
+    draft = saved;
+    draftDirty = false;
+    if (temp) clearDraftLocal(m, date);
+    return true;
   }
 
   // ---------------------------------------------------------------------
-  // Workout log module: 2 / 2x2 / 3 split, weekly plan, category presets,
-  // per-set weight/reps/RPE, volume and previous-record comparison.
-  // Containers use the m- id prefix.
+  // Workout log module: free daily log pages (one page per workout day).
+  //  · This week's pages are listed Mon–Sun and created with "+ Add today's log".
+  //  · Each page has a date + body-part/title tag (one-tap chip or custom text).
+  //  · Records live in m.workouts.daily; legacy two/twox2/three stay readable.
+  //  · Trainer-prescribed routines load into the page as blank set cards.
+  //  · Per-set weight/reps/RPE, volume and previous-record comparison.
   // ---------------------------------------------------------------------
   var WO_PREFIX = 'm';
   var WO_REFRESH = null;
   var WO_PERSIST = null;
   var WO_VOLUME_HOOK = null;
+  var WO_KEYS = ['daily', 'two', 'twox2', 'three'];
+  var DAILY_TAGS = ['전신', '상체', '하체', '밀기', '당기기', '유산소'];
+  var DAILY_TAG_PRESET = { '상체': 'upper', '하체': 'lower', '하체2': 'lower', '상체2': 'upper', '밀기': 'push', '당기기': 'pull', '유산소': 'cardio' };
+  var PRESET_GROUPS = {"lower": ["백익스텐션", "이너타이", "백스쿼트", "로우바스쿼트", "프론트스쿼트", "져처스쿼트", "워킹런지", "데드리프트", "스모데드리프트", "밴드어브덕션", "힙어브덕션", "힙쓰러스트", "레그컬", "레그익스텐션", "스미스머신스쿼트", "카프레이즈"], "upper": ["어시스트풀업", "딥스", "체스트프레스머신", "숄더프레스머신", "시티드로우", "랫풀다운", "벤치프레스", "바벨로우", "스미스머신바벨로우", "덤벨프레스", "원암덤벨로우", "케이블로테이션", "덤벨숄더프레스", "오버헤드프레스", "슈러그", "어시스트딥스", "풀업", "케이블체스트프레스", "원암시티드로우", "덤벨로우"], "push": ["딥스", "체스트프레스머신", "숄더프레스머신", "벤치프레스", "덤벨프레스", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "케이블체스트프레스"], "pull": ["어시스트풀업", "시티드로우", "랫풀다운", "바벨로우", "스미스머신바벨로우", "원암덤벨로우", "케이블로테이션", "풀업", "원암시티드로우", "덤벨로우", "슈러그"], "cardio": ["트레드밀 걷기", "트레드밀 러닝", "사이클", "일립티컬", "로잉머신", "스텝밀", "인터벌 러닝", "줄넘기"]};
+  var routinePickerOpen = false;
+  var deleteArmedDate = '';
+  var woLastRenderKey = '';
+
+  // Legacy split labels stay only for reading old data / the trainer's prescriptions.
   var SPLIT_CATS = {"2": ["상체", "하체"], "2x2": ["하체", "상체", "하체2", "상체2"], "3": ["하체", "밀기", "당기기"]};
   var SPLIT_LABELS = {"2": "2분할", "2x2": "2분할×2", "3": "3분할"};
   var SPLIT_KEYS = { '2': 'two', '2x2': 'twox2', '3': 'three' };
-  var WEEK_DAYS = ["월", "화", "수", "목", "금", "토", "일"];
-  var REST_LABEL = "휴식";
   var DEFAULT_WEEK_PLAN = {"2": ["상체", "하체"], "2x2": ["하체", "상체", "하체2", "상체2"], "3": ["하체", "밀기", "당기기"]};
-  var PRESET_GROUPS = {"lower": ["백익스텐션", "이너타이", "백스쿼트", "로우바스쿼트", "프론트스쿼트", "져처스쿼트", "워킹런지", "데드리프트", "스모데드리프트", "밴드어브덕션", "힙어브덕션", "힙쓰러스트", "레그컬", "레그익스텐션", "스미스머신스쿼트", "카프레이즈"], "upper": ["어시스트풀업", "딥스", "체스트프레스머신", "숄더프레스머신", "시티드로우", "랫풀다운", "벤치프레스", "바벨로우", "스미스머신바벨로우", "덤벨프레스", "원암덤벨로우", "케이블로테이션", "덤벨숄더프레스", "오버헤드프레스", "슈러그", "어시스트딥스", "풀업", "케이블체스트프레스", "원암시티드로우", "덤벨로우"], "push": ["딥스", "체스트프레스머신", "숄더프레스머신", "벤치프레스", "덤벨프레스", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "케이블체스트프레스"], "pull": ["어시스트풀업", "시티드로우", "랫풀다운", "바벨로우", "스미스머신바벨로우", "원암덤벨로우", "케이블로테이션", "풀업", "원암시티드로우", "덤벨로우", "슈러그"]};
-  var CAT_PRESET_KEY = {"하체": "lower", "하체2": "lower", "상체": "upper", "상체2": "upper", "밀기": "push", "당기기": "pull"};
-  var activeWorkoutCat = '';
-  var activeCatMemberId = '';
-  // 회차 분리: 운동 기록은 추가할 때의 회차 번호(slot)를 함께 저장한다
-  var activeWorkoutSlot = 0;
-
-  // C_WO_SPLIT
-  function woEl(name) { return el(WO_PREFIX + '-' + name); }
-  function woPersist() { if (typeof WO_PERSIST === 'function') WO_PERSIST(); }
-  function woRefresh() { if (typeof WO_REFRESH === 'function') WO_REFRESH(); }
-  function woVolumeChanged(m) { if (typeof WO_VOLUME_HOOK === 'function') WO_VOLUME_HOOK(m); }
-  function splitModeOf(m) {
-    var s = m && m.splitMode;
-    return (s === '2' || s === '2x2') ? s : '3';
-  }
-  function splitCats(mode) { return SPLIT_CATS[mode] || SPLIT_CATS['3']; }
-  function splitKey(mode) { return SPLIT_KEYS[mode] || 'three'; }
-  function splitLabel(mode) { return SPLIT_LABELS[mode] || SPLIT_LABELS['3']; }
-
-  // C_WO_WEEK
-  // Weekly routine is an ordered list of sessions (1, 2, 3, 4) instead of weekdays.
-  //  · 2-split = 2 sessions, 2-split x2 = 4, 3-split = 3
-  //  · No dates or weekday names are shown: only how many sessions are done this week.
-    function sessionLabel(i) { return (i + 1) + '회차'; }
-  function woSessionCount(mode) { return defaultWeekPlan(mode).length; }
-  function defaultWeekPlan(mode) {
-    var src = DEFAULT_WEEK_PLAN[mode] || DEFAULT_WEEK_PLAN['3'];
-    return src.slice();
-  }
+  // Legacy weekPlan data (trainer.html still reads it); the member app no longer shows split slots.
   function woNormalizeWeekPlan(raw) {
     var src = raw && typeof raw === 'object' ? raw : {};
     var out = {};
     ['2', '2x2', '3'].forEach(function (mode) {
-      var cats = splitCats(mode);
-      var def = defaultWeekPlan(mode);
+      var cats = SPLIT_CATS[mode] || SPLIT_CATS['3'];
+      var def = DEFAULT_WEEK_PLAN[mode] || DEFAULT_WEEK_PLAN['3'];
       var arr = Array.isArray(src[mode]) ? src[mode] : [];
       var picked = [];
       arr.forEach(function (v) {
@@ -2081,134 +2259,270 @@
     });
     return out;
   }
-  function weekPlanFor(m) {
-    var mode = splitModeOf(m);
-    var need = defaultWeekPlan(mode).length;
-    if (!m.weekPlan || typeof m.weekPlan !== 'object') m.weekPlan = woNormalizeWeekPlan(null);
-    if (!Array.isArray(m.weekPlan[mode]) || m.weekPlan[mode].length !== need) m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
-    return m.weekPlan[mode];
+
+  function woEl(name) { return el(WO_PREFIX + '-' + name); }
+  function woPersist() { if (typeof WO_PERSIST === 'function') WO_PERSIST(); }
+  function woRefresh() { if (typeof WO_REFRESH === 'function') WO_REFRESH(); }
+  function woVolumeChanged(m) { if (typeof WO_VOLUME_HOOK === 'function') WO_VOLUME_HOOK(m); }
+  function splitModeOf(m) {
+    var s = m && m.splitMode;
+    return (s === '2' || s === '2x2') ? s : '3';
   }
-  function weekStartISO() {
-    var d = new Date();
-    var day = (d.getDay() + 6) % 7;
-    d.setDate(d.getDate() - day);
-    return todayISO(d);
+  function splitKey(mode) { return SPLIT_KEYS[mode] || 'three'; }
+  function splitLabel(mode) { return SPLIT_LABELS[mode] || SPLIT_LABELS['3']; }
+  function sessionLabel(i) { return (i + 1) + '회차'; }
+
+  // C_WO_DAILY
+  // "12/18(Fri)" — a short date with the weekday for the log page title.
+  function woDateShort(iso) {
+    var d = parseISO(iso);
+    if (!d) return String(iso || '');
+    return (d.getMonth() + 1) + '/' + d.getDate();
   }
-  // m.weekDone = { week: 'YYYY-MM-DD' (Monday of this week), done: { '2': [bool], '2x2': [bool], '3': [bool] } }
-  function weekDoneFor(m) {
-    var mode = splitModeOf(m);
-    var n = woSessionCount(mode);
-    var w = weekStartISO();
-    if (!m.weekDone || typeof m.weekDone !== 'object' || m.weekDone.week !== w) {
-      m.weekDone = { week: w, done: {} };
+  function woDateFull(iso) {
+    var d = parseISO(iso);
+    if (!d) return String(iso || '');
+    return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')';
+  }
+  // One page per date: keep the newest entry (alive wins over deleted, then updatedAt).
+  function woDedupeDailyLogs(list) {
+    var byDate = {}, out = [];
+    (Array.isArray(list) ? list : []).forEach(function (p) {
+      if (!p || typeof p !== 'object') return;
+      var date = String(p.date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !parseISO(date)) return;
+      if (!p.id) p.id = 'dl_' + newToken().slice(0, 8);
+      p.date = date;
+      p.tag = String(p.tag || '').trim().slice(0, 16);
+      p.createdAt = num(p.createdAt) || num(p.updatedAt) || Date.now();
+      p.updatedAt = num(p.updatedAt) || p.createdAt;
+      var prev = byDate[date];
+      if (!prev) { byDate[date] = p; return; }
+      var pa = prev.deleted !== true, ra = p.deleted !== true;
+      var keepNew = (ra && !pa) || (ra === pa && (p.updatedAt || 0) >= (prev.updatedAt || 0));
+      if (keepNew) byDate[date] = p;
+    });
+    Object.keys(byDate).forEach(function (d) { out.push(byDate[d]); });
+    out.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    return out;
+  }
+  function woNormalizeDailyLogs(raw) { return woDedupeDailyLogs(raw); }
+
+  function woDailyPageFor(m, date, create) {
+    if (!m) return null;
+    var d = String(date || selDate()).slice(0, 10);
+    if (!Array.isArray(m.dailyLogs)) m.dailyLogs = [];
+    var found = null;
+    for (var i = 0; i < m.dailyLogs.length; i++) {
+      var p = m.dailyLogs[i];
+      if (!p || p.date !== d) continue;
+      if (!found || (num(p.updatedAt) || 0) >= (num(found.updatedAt) || 0)) found = p;
     }
-    if (!m.weekDone.done || typeof m.weekDone.done !== 'object') m.weekDone.done = {};
-    var src = Array.isArray(m.weekDone.done[mode]) ? m.weekDone.done[mode] : [];
-    var rows = [];
-    for (var i = 0; i < n; i++) rows.push(src[i] === true);
-    m.weekDone.done[mode] = rows;
-    return rows;
+    if (found) {
+      if (found.deleted === true) {
+        if (create === false) return null;
+        delete found.deleted;
+        found.updatedAt = Date.now();
+        if (!found.createdAt) found.createdAt = Date.now();
+      }
+      return found;
+    }
+    if (create === false) return null;
+    var page = { id: 'dl_' + newToken().slice(0, 8), date: d, tag: '', createdAt: Date.now(), updatedAt: Date.now() };
+    m.dailyLogs.push(page);
+    return page;
   }
-  function weekDoneCount(m) {
-    var rows = weekDoneFor(m);
-    var c = 0;
-    rows.forEach(function (v) { if (v) c++; });
-    return c;
+  function woDateMatches(w, date) {
+    if (!w || w.deleted === true) return false;
+    var wd = String(w.date || '').slice(0, 10);
+    if (!wd) return date === todayISO();
+    return wd === date;
   }
-  function woToggleSessionDone(m, idx) {
-    var n = woSessionCount(splitModeOf(m));
-    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
-    var rows = weekDoneFor(m);
-    rows[idx] = !rows[idx];
-    woPersist();
-    woRefresh();
-    showToast(rows[idx] ? '이번 주 회차를 완료로 체크했어요.' : '완료 체크를 해제했어요.');
-    return rows[idx];
+  function woRecordsOn(m, date) {
+    var out = [];
+    if (!m || !m.workouts || typeof m.workouts !== 'object') return out;
+    WO_KEYS.forEach(function (k) {
+      var arr = m.workouts[k];
+      if (!Array.isArray(arr)) return;
+      arr.forEach(function (w) { if (woDateMatches(w, date)) out.push(w); });
+    });
+    return out;
   }
-  function woSelectSession(m, idx) {
-    var plan = weekPlanFor(m);
-    if (idx === null || idx === undefined || idx < 0 || idx >= plan.length) return null;
-    var cats = splitCats(splitModeOf(m));
-    if (cats.indexOf(plan[idx]) < 0) return null;
-    activeWorkoutSlot = Math.round(idx);
-    activeWorkoutCat = plan[idx];
-    activeCatMemberId = m.id;
-    woRefresh();
-    return activeWorkoutCat;
+  function woDailyExists(m, date) {
+    if (!m) return false;
+    if (woDailyPageFor(m, date, false)) return true;
+    return woRecordsOn(m, date).length > 0;
   }
-  function woCycleSession(m, idx) {
-    var n = woSessionCount(splitModeOf(m));
-    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
-    var cats = splitCats(splitModeOf(m));
-    var plan = weekPlanFor(m);
-    var pos = cats.indexOf(plan[idx]);
-    var next = cats[(pos + 1) % cats.length];
-    plan[idx] = next;
-    activeWorkoutSlot = Math.round(idx);
-    activeWorkoutCat = next;
-    activeCatMemberId = m.id;
-    woPersist();
-    woRefresh();
-    return next;
+  function woDailyTagOf(m, date) {
+    var p = woDailyPageFor(m, date, false);
+    if (p && p.tag) return p.tag;
+    var recs = woRecordsOn(m, date);
+    for (var i = 0; i < recs.length; i++) if (recs[i].cat) return String(recs[i].cat);
+    return '';
+  }
+  function woPresetsForTag(tag) {
+    var t = String(tag || '');
+    if (!t) return [];
+    if (t === '전신') {
+      var both = PRESET_GROUPS.upper.concat(PRESET_GROUPS.lower), seen = {}, out = [];
+      both.forEach(function (x) { if (!seen[x]) { seen[x] = true; out.push(x); } });
+      return out;
+    }
+    var key = DAILY_TAG_PRESET[t];
+    return (key && PRESET_GROUPS[key]) ? PRESET_GROUPS[key].slice() : [];
   }
 
-  // 지금 선택한 회차를 돌려주고, 회차 수를 벗어나면 1회차로 되돌린다
-  function ensureActiveSlot(m) {
-    var n = m ? woSessionCount(splitModeOf(m)) : 0;
-    var s = num(activeWorkoutSlot);
-    if (s === null || s < 0 || s >= n) activeWorkoutSlot = 0;
-    return activeWorkoutSlot;
+  // Trainer prescriptions: sessions with at least one item (session 1, session 2 ...)
+  function prescribedSessionsOf(m) {
+    var map = {}, out = [];
+    (Array.isArray(m && m.prescribed) ? m.prescribed : []).forEach(function (p) {
+      if (!p) return;
+      var s = prescribedSessionOf(m, p);
+      if (!map[s]) { map[s] = true; out.push(s); }
+    });
+    out.sort(function (a, b) { return a - b; });
+    return out;
+  }
+  // The session the member is looking at in the prescribed routine card / routine picker
+  function hwSessionOf(m) {
+    var list = prescribedSessionsOf(m);
+    var s = m ? num(m.hwSession) : null;
+    if (s !== null && s >= 1 && s <= 4 && list.indexOf(Math.round(s)) >= 0) return Math.round(s);
+    s = list.length ? list[0] : 1;
+    if (m) m.hwSession = s;
+    return s;
   }
 
-  // 기록의 회차: slot 이 없는 옛 기록은 카테고리가 맞는 회차, 없으면 1회차로 본다
-  function woSlotOf(m, w) {
-    if (!w || !m) return 0;
-    var n = woSessionCount(splitModeOf(m));
-    var s = num(w.slot);
-    if (s !== null) {
-      s = Math.round(s);
-      return (s >= 0 && s < n) ? s : 0;
+  // C_WO_RENDER
+  function woRenderWeekStrip(m) {
+    var host = woEl('daily-week');
+    if (!host || !m) return;
+    var cur = selDate();
+    var today = todayISO();
+    var dates = weekDates(cur);
+    host.innerHTML = '';
+    dates.forEach(function (date) {
+      var d = parseISO(date);
+      var has = woDailyExists(m, date);
+      var tag = has ? woDailyTagOf(m, date) : '';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'daily-day' + (date === cur ? ' selected' : '') + (has ? ' has-log' : '') + (date === today ? ' today' : '');
+      b.setAttribute('data-daily-date', date);
+      if (date > today) b.disabled = true;
+      b.setAttribute('aria-label', woDateFull(date) + (has ? ' · ' + (tag || '일지 있음') : ' · 일지 없음'));
+      b.setAttribute('aria-pressed', date === cur ? 'true' : 'false');
+      var dt = document.createElement('span');
+      dt.className = 'daily-day-date';
+      dt.textContent = woDateShort(date);
+      var wd = document.createElement('span');
+      wd.className = 'daily-day-wd';
+      wd.textContent = d ? WEEKDAY[d.getDay()] : '';
+      b.appendChild(dt);
+      b.appendChild(wd);
+      if (tag) {
+        var tg = document.createElement('span');
+        tg.className = 'daily-day-tag';
+        tg.textContent = tag;
+        b.appendChild(tg);
+      }
+      host.appendChild(b);
+    });
+    var badge = woEl('week-done');
+    if (badge) {
+      var wk = weekDates(today);
+      var n = 0;
+      wk.forEach(function (dt) { if (woDailyExists(m, dt)) n++; });
+      badge.textContent = '이번 주 ' + n + '일 일지';
+      badge.setAttribute('data-days', String(n));
     }
-    var at = weekPlanFor(m).indexOf(w.cat);
-    return at >= 0 && at < n ? at : 0;
+    var addBtn = woEl('daily-add');
+    if (addBtn) {
+      var selHas = woDailyExists(m, cur);
+      addBtn.hidden = selHas;
+      addBtn.disabled = cur > today;
+      addBtn.textContent = cur === today ? '+ 오늘 일지 추가' : '+ ' + woDateFull(cur) + ' 일지 추가';
+    }
   }
 
-  // C_WO_CAT
-  function catPresets(cat) {
-    var key = CAT_PRESET_KEY[cat];
-    return (key && PRESET_GROUPS[key]) ? PRESET_GROUPS[key] : [];
-  }
-  function ensureActiveCat(m) {
-    var cats = splitCats(splitModeOf(m));
-    if (activeCatMemberId !== m.id || cats.indexOf(activeWorkoutCat) < 0) {
-      activeCatMemberId = m.id;
-      activeWorkoutSlot = 0;
-      var plan = weekPlanFor(m);
-      var first = plan[0];
-      activeWorkoutCat = cats.indexOf(first) >= 0 ? first : cats[0];
+  function woRenderDailyEditor(m) {
+    var cur = selDate();
+    var has = woDailyExists(m, cur);
+    var tag = has ? woDailyTagOf(m, cur) : '';
+    var title = woEl('daily-title');
+    if (title) title.textContent = woDateFull(cur) + ' 일지';
+    var del = woEl('daily-delete');
+    if (del) {
+      del.hidden = !has;
+      var armed = deleteArmedDate === cur;
+      del.setAttribute('data-armed', armed ? '1' : '0');
+      del.textContent = armed ? '한 번 더 누르면 삭제돼요' : '일지 삭제';
     }
-    ensureActiveSlot(m);
-    return activeWorkoutCat;
+    var tagWrap = woEl('daily-tag-wrap');
+    if (tagWrap) tagWrap.hidden = !has;
+    var form = woEl('daily-form');
+    if (form) form.hidden = !has;
+    var chipsHost = woEl('daily-tags');
+    if (chipsHost) {
+      chipsHost.innerHTML = '';
+      DAILY_TAGS.forEach(function (t) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip daily-tag' + (tag === t ? ' selected' : '');
+        b.setAttribute('data-daily-tag', t);
+        b.setAttribute('aria-pressed', tag === t ? 'true' : 'false');
+        b.textContent = t;
+        chipsHost.appendChild(b);
+      });
+    }
+    var tin = woEl('daily-tag-input');
+    if (tin && document.activeElement !== tin) {
+      tin.value = (tag && DAILY_TAGS.indexOf(tag) < 0) ? tag : '';
+    }
   }
-  function woSetSplitMode(mode) {
-    var m = curMember(); if (!m) return;
-    if (mode !== '2' && mode !== '2x2' && mode !== '3') mode = '3';
-    m.splitMode = mode;
-    activeCatMemberId = '';
-    activeWorkoutSlot = 0;
-    woPersist();
-    woRefresh();
+
+  function woRenderRoutineBar(m) {
+    var wrap = woEl('routine-wrap');
+    var picker = woEl('routine-picker');
+    if (!wrap || !picker) return;
+    var has = woDailyExists(m, selDate());
+    var sessions = prescribedSessionsOf(m);
+    wrap.hidden = !has || !sessions.length;
+    picker.innerHTML = '';
+    if (!has || !sessions.length) { picker.hidden = true; return; }
+    var cur = hwSessionOf(m);
+    sessions.forEach(function (s) {
+      var items = prescribedForSession(m, s);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip routine-session' + (cur === s ? ' selected' : '');
+      b.setAttribute('data-routine-session', String(s));
+      b.setAttribute('aria-pressed', cur === s ? 'true' : 'false');
+      b.textContent = sessionLabel(s - 1) + ' · ' + items.length + '종목';
+      picker.appendChild(b);
+    });
+    var loadBtn = woEl('routine-load');
+    if (loadBtn) loadBtn.textContent = '📋 선생님 루틴 불러오기';
+    picker.hidden = !routinePickerOpen;
   }
-  function woSelectCat(m, cat) {
-    if (splitCats(splitModeOf(m)).indexOf(cat) < 0) return;
-    activeWorkoutCat = cat;
-    activeCatMemberId = m.id;
-    // 부위 칩을 고르면 그 부위의 회차를 연다 (같은 부위가 여러 회차에 있으면 첫 회차)
-    var at = weekPlanFor(m).indexOf(cat);
-    if (at >= 0) activeWorkoutSlot = at;
-    ensureActiveSlot(m);
-    woRefresh();
+
+  function woRenderPresetChips(m) {
+    var host = woEl('preset-chips');
+    if (!host || !m) return;
+    host.innerHTML = '';
+    var has = woDailyExists(m, selDate());
+    var list = has ? woPresetsForTag(woDailyTagOf(m, selDate())) : [];
+    host.hidden = !list.length;
+    list.forEach(function (name) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip preset-chip';
+      b.setAttribute('data-preset', name);
+      b.textContent = name;
+      host.appendChild(b);
+    });
   }
+
   function woPickPreset(name) {
     var inp = woEl('workout-input');
     if (inp) inp.value = name;
@@ -2223,93 +2537,102 @@
     }
   }
 
-  // C_WO_RENDER
-  function woRenderSplitButtons(m) {
-    var mode = splitModeOf(m);
-    ['2', '2x2', '3'].forEach(function (k) {
-      var b = woEl('split-' + k);
-      if (b) b.classList.toggle('selected', mode === k);
-    });
+  // C_WO_DAILY_ACTIONS
+  function woAddDailyForSelected() {
+    var m = curMember();
+    if (!m) return null;
+    var d = selDate();
+    if (d > todayISO()) d = todayISO();
+    var existed = woDailyExists(m, d);
+    var legacyTag = existed ? woDailyTagOf(m, d) : '';
+    var page = woDailyPageFor(m, d, true);
+    if (!page.tag && legacyTag) page.tag = legacyTag;
+    page.updatedAt = Date.now();
+    woPersist();
+    woRefresh();
+    if (!existed) showToast(woDateFull(d) + ' 일지를 만들었어요. 오늘 한 운동을 기록해 보세요.');
+    return page;
   }
-  function woRenderWeekPlan(m) {
-    var host = woEl('week-plan');
-    if (!host || !m) return;
-    var plan = weekPlanFor(m);
-    var cur = ensureActiveCat(m);
-    var slot = ensureActiveSlot(m);
-    var done = weekDoneFor(m);
-    host.innerHTML = '';
-    host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
-    plan.forEach(function (cat, i) {
-      var item = document.createElement('div');
-      item.className = 'session-item';
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'week-day session-chip' + (i === slot ? ' selected' : '') + (done[i] ? ' done' : '');
-      b.setAttribute('data-session', String(i));
-      b.setAttribute('data-assign', cat);
-      b.setAttribute('data-slot', String(i));
-      b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
-      var d = document.createElement('span');
-      d.className = 'wd-day';
-      d.textContent = sessionLabel(i);
-      var c = document.createElement('span');
-      c.className = 'wd-cat';
-      c.textContent = cat;
-      b.appendChild(d);
-      b.appendChild(c);
-      item.appendChild(b);
-      var chk = document.createElement(WO_PREFIX === 'm' ? 'button' : 'span');
-      chk.className = 'session-check' + (done[i] ? ' on' : '');
-      chk.setAttribute('data-session-done', String(i));
-      chk.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
-      chk.textContent = done[i] ? '✓' : '○';
-      if (WO_PREFIX === 'm') {
-        chk.type = 'button';
-        chk.setAttribute('aria-label', sessionLabel(i) + ' ' + '완료 체크');
-      }
-      item.appendChild(chk);
-      host.appendChild(item);
+  function woDeleteDailyLog(date) {
+    var m = curMember();
+    if (!m) return false;
+    var d = String(date || selDate()).slice(0, 10);
+    if (!woDailyExists(m, d)) return false;
+    var now = Date.now();
+    var page = woDailyPageFor(m, d, false);
+    if (page) { page.deleted = true; page.updatedAt = now; }
+    else {
+      if (!Array.isArray(m.dailyLogs)) m.dailyLogs = [];
+      m.dailyLogs.push({ id: 'dl_' + newToken().slice(0, 8), date: d, tag: '', createdAt: now, updatedAt: now, deleted: true });
+    }
+    WO_KEYS.forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (!w || w.deleted === true) return;
+        var wd = String(w.date || '').slice(0, 10);
+        if (wd === d) { w.deleted = true; w.updatedAt = now; }
+      });
     });
-    renderWeekDone(m);
+    deleteArmedDate = '';
+    woPersist();
+    woRefresh();
+    return true;
   }
-  function renderWeekDone(m) {
-    var badge = woEl('week-done');
-    if (!badge) return;
-    var plan = weekPlanFor(m);
-    var done = weekDoneCount(m);
-    badge.textContent = '이번 주 완료: ' + done + ' / ' + plan.length + '회';
-    badge.setAttribute('data-done', String(done));
-    badge.setAttribute('data-total', String(plan.length));
-  }
-  function woRenderCatTabs(m) {
-    var host = woEl('cat-tabs');
-    if (!host || !m) return;
-    var cats = splitCats(splitModeOf(m));
-    var cur = ensureActiveCat(m);
-    host.innerHTML = '';
-    cats.forEach(function (cat) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip cat-tab' + (cat === cur ? ' selected' : '');
-      b.setAttribute('data-cat', cat);
-      b.textContent = cat;
-      host.appendChild(b);
+  function woApplyTagToDailyRecords(m, date, tag) {
+    var t = String(tag || '').trim().slice(0, 16);
+    ((m.workouts && m.workouts.daily) || []).forEach(function (w) {
+      if (!w || w.deleted === true) return;
+      if (String(w.date || '').slice(0, 10) !== date) return;
+      if (t) w.cat = t; else delete w.cat;
+      w.updatedAt = Date.now();
     });
+    return t;
   }
-  function woRenderPresetChips(m) {
-    var host = woEl('preset-chips');
-    if (!host || !m) return;
-    var cur = ensureActiveCat(m);
-    host.innerHTML = '';
-    catPresets(cur).forEach(function (name) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip preset-chip';
-      b.setAttribute('data-preset', name);
-      b.textContent = name;
-      host.appendChild(b);
+  function woSetDailyTag(tag) {
+    var m = curMember();
+    if (!m) return false;
+    var d = selDate();
+    if (!woDailyExists(m, d)) return false;
+    var page = woDailyPageFor(m, d, true);
+    page.tag = woApplyTagToDailyRecords(m, d, tag);
+    page.updatedAt = Date.now();
+    woPersist();
+    woRefresh();
+    return true;
+  }
+  // "Load coach's routine": load the prescribed session's items as blank set cards
+  function woLoadRoutine(session, opts) {
+    var m = curMember();
+    if (!m) return 0;
+    var sessions = prescribedSessionsOf(m);
+    var s = num(session);
+    if (s === null || sessions.indexOf(Math.round(s)) < 0) s = sessions.length ? sessions[0] : 1;
+    s = Math.round(s);
+    var items = prescribedForSession(m, s);
+    if (!items.length) return 0;
+    var date = selDate();
+    var page = woDailyPageFor(m, date, true);
+    page.updatedAt = Date.now();
+    var tag = page.tag || '';
+    if (!tag && items[0] && items[0].cat && DAILY_TAGS.indexOf(String(items[0].cat)) >= 0) {
+      tag = String(items[0].cat);
+      page.tag = tag;
+    }
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
+    var existing = {};
+    woRecordsOn(m, date).forEach(function (w) { if (w.pid) existing[String(w.pid)] = w; });
+    var added = 0;
+    items.forEach(function (p) {
+      if (existing[String(p.id)]) return;
+      m.workouts.daily.push(hwBlankRecord(p, s, date, tag || p.cat || ''));
+      added++;
     });
+    m.hwSession = s;
+    if (opts && opts.quiet) { saveState(); return added; }
+    woPersist();
+    woRefresh();
+    showToast(added ? '선생님 ' + sessionLabel(s - 1) + ' 루틴을 불러왔어요 · ' + added + '종목' : '이미 일지에 들어 있는 루틴이에요.');
+    return added;
   }
 
   // C_WO_SETS
@@ -2374,9 +2697,8 @@
     w.text = txt;
   }
   function woFind(m, id) {
-    var keys = ['two', 'twox2', 'three'];
-    for (var i = 0; i < keys.length; i++) {
-      var arr = (m.workouts && m.workouts[keys[i]]) || [];
+    for (var i = 0; i < WO_KEYS.length; i++) {
+      var arr = (m.workouts && m.workouts[WO_KEYS[i]]) || [];
       for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j].id === id && arr[j].deleted !== true) return arr[j];
     }
     return null;
@@ -2517,7 +2839,7 @@
   }
   function woAllFlat(m) {
     var out = [];
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) { if (w && w.deleted !== true) out.push(w); });
     });
     return out;
@@ -2567,7 +2889,7 @@
     if (s.reps !== null) bits.push(s.reps + '회');
     if (s.sets) bits.push(s.sets + '세트');
     var line = '📌 직전 기록' + (date ? ' (' + date + ')' : '') + ': ' + bits.join(' × ');
-    line += ' · 총 ' + fmtInt(s.volume) + 'kg';
+    line += ' · 총 볼륨 ' + fmtInt(s.volume) + 'kg';
     if (s.rpe !== null) line += ' · RPE ' + s.rpe;
     return line;
   }
@@ -2594,22 +2916,22 @@
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
-    var panel = el('m-panel-workout');
-    if (panel && panel.hidden === false) ensureHwBlanks(m);
-    var mode = splitModeOf(m);
-    var key = splitKey(mode);
-    var all = (m.workouts && m.workouts[key]) || [];
-    var slot = ensureActiveSlot(m);
-    // 목록에는 지금 선택한 회차의 기록만 보여준다 (회차끼리 섞이지 않게)
-    var list = all.filter(function (w) {
-      if (!w || w.deleted === true) return false;
-      if (woSlotOf(m, w) !== slot) return false;
-      var wd = String(w.date || '').slice(0, 10);
-      if (!wd) return selDate() === todayISO();   // legacy records without a date only show on today
-      return wd === selDate();
-    });
-    // 처방 루틴은 트레이너가 정한 순서대로 위에, 직접 추가한 기록은 그 아래에
-    var presIds = prescribedForSession(m, slot + 1).map(function (p) { return p.id; });
+    var cur = selDate();
+    var has = woDailyExists(m, cur);
+    var seasonKey = (m.id || '') + '|' + cur;
+    if (seasonKey !== woLastRenderKey) {
+      woLastRenderKey = seasonKey;
+      routinePickerOpen = false;
+      deleteArmedDate = '';
+    }
+    woRenderWeekStrip(m);
+    woRenderDailyEditor(m);
+    woRenderRoutineBar(m);
+    woRenderPresetChips(m);
+
+    var list = woRecordsOn(m, cur);
+    var session = hwSessionOf(m);
+    var presIds = prescribedForSession(m, session).map(function (p) { return String(p.id); });
     list.sort(function (a, b) {
       var ia = (a && a.pid) ? presIds.indexOf(String(a.pid)) : -1;
       var ib = (b && b.pid) ? presIds.indexOf(String(b.pid)) : -1;
@@ -2618,22 +2940,24 @@
       if (ib < 0) return -1;
       return ia - ib;
     });
-    woRenderSplitButtons(m);
-    woRenderWeekPlan(m);
-    woRenderCatTabs(m);
-    woRenderPresetChips(m);
     box.innerHTML = '';
     if (!list.length) {
       var e = document.createElement('div');
       e.className = 'workout-empty';
-      e.setAttribute('data-slot', String(slot));
+      e.setAttribute('data-daily-date', cur);
       var woIco = document.createElement('span');
       woIco.className = 'workout-empty-char';
       woIco.innerHTML = MCT_CHAR_WAVE;
       e.appendChild(woIco);
       var woTxt = document.createElement('span');
       woTxt.className = 'workout-empty-text';
-      woTxt.textContent = (selDate() === todayISO() ? '' : dateLabel() + ' ') + sessionLabel(slot) + ' · ' + splitLabel(mode) + '  일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
+      if (!has) {
+        woTxt.textContent = woDateFull(cur) + ' 일지가 아직 없어요. 위의 일지 추가 버튼을 눌러 시작해요.';
+      } else if (prescribedSessionsOf(m).length) {
+        woTxt.textContent = woDateFull(cur) + ' 일지가 아직 비어 있어요. 선생님 루틴을 불러오거나 아래에 한 줄 추가해 주세요.';
+      } else {
+        woTxt.textContent = woDateFull(cur) + ' 일지가 아직 비어 있어요. 아래에 한 줄 추가해 주세요.';
+      }
       e.appendChild(woTxt);
       box.appendChild(e);
       woUpdatePrev();
@@ -2644,7 +2968,8 @@
       var card = document.createElement('div');
       card.className = 'workout-item workout-card';
       card.setAttribute('data-workout-id', w.id);
-      card.setAttribute('data-slot', String(woSlotOf(m, w)));
+      card.setAttribute('data-date', cur);
+      if (w.slot !== undefined && w.slot !== null) card.setAttribute('data-slot', String(w.slot));
       if (w.cat) card.setAttribute('data-cat', w.cat);
       var head = document.createElement('div');
       head.className = 'workout-head';
@@ -2669,7 +2994,7 @@
       head.appendChild(del);
       card.appendChild(head);
 
-      // 처방 카드: 목표와 트레이너 메모를 함께 보여준다
+      // Prescribed card: show the target and the trainer memo together
       var rx = w.pid ? prescribedById(m, w.pid) : null;
       var tgtW = null, tgtR = null;
       if (rx) {
@@ -2759,27 +3084,11 @@
     var fromHomework = o.fromHomework === true;
     var raw = String(text || '').trim();
     if (!raw) return false;
-    var mode = splitModeOf(m);
-    var cats = splitCats(mode);
-    var cat = (o.cat && cats.indexOf(o.cat) >= 0) ? o.cat : ensureActiveCat(m);
-    // 추가할 때 지금 선택한 회차를 slot 으로 저장 (부위를 지정한 처방 기록은 그 부위 회차로)
-    var slot = ensureActiveSlot(m);
-    if (o.cat && cats.indexOf(o.cat) >= 0) {
-      var plan = weekPlanFor(m);
-      // 2x2 split where the same category repeats across sessions: if the open session's
-      // category matches the prescribed category, keep the selected session (activeWorkoutSlot) instead of the first indexOf.
-      if (plan[slot] !== o.cat) {
-        var at = plan.indexOf(o.cat);
-        if (at >= 0) slot = at;
-      }
-    }
-    if (o.slot !== undefined && o.slot !== null) {
-      var wantSlot = num(o.slot);
-      if (wantSlot !== null && wantSlot >= 0 && wantSlot < woSessionCount(mode)) slot = Math.round(wantSlot);
-    }
-    activeWorkoutSlot = slot;
-    activeWorkoutCat = cat;
-    activeCatMemberId = m.id;
+    var date = clampLogDate(o.date || selDate());
+    var page = woDailyPageFor(m, date, true);
+    page.updatedAt = Date.now();
+    var tag = page.tag || woDailyTagOf(m, date) || '';
+    var cat = o.cat || tag || '';
     // fromHomework: never read leftover values from the input form (#m-workout-weight/reps/sets/rpe/memo)
     var weight = o.weight !== undefined ? num(o.weight) : (fromHomework ? null : num((woEl('workout-weight') || {}).value));
     var reps = o.reps !== undefined ? num(o.reps) : (fromHomework ? null : num((woEl('workout-reps') || {}).value));
@@ -2808,24 +3117,79 @@
       var parsed = woParseSetList(raw);
       sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
     }
-    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: selDate(), cat: cat, slot: slot,
+    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: date, cat: cat,
                 exercise: raw, memo: memo, sets: sets, updatedAt: Date.now() };
     if (o.pid) rec.pid = String(o.pid);
-    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
     woSyncSummary(m, rec);
-    var key = splitKey(mode);
-    if (!Array.isArray(m.workouts[key])) m.workouts[key] = [];
-    m.workouts[key].push(rec);
-    woPersist();
-    woRefresh();
+    m.workouts.daily.push(rec);
+    if (o.silent !== true) {
+      woPersist();
+      woRefresh();
+    }
     return true;
+  }
+  // Explicit "Save Workout Log" button: commit the focused field, save locally, sync to the trainer now.
+  function woFlushFocusedInput(m) {
+    var a = null;
+    try { a = document.activeElement; } catch (e) { a = null; }
+    if (!a || !a.getAttribute || !m) return;
+    var panel = el('m-panel-workout');
+    if (!panel || !panel.contains(a)) return;
+    if (a.getAttribute('data-field')) { woEditField(a); return; }
+    var memoId = a.getAttribute('data-memo-input');
+    if (memoId) { woSetMemo(memoId, a.value); return; }
+    if (a.id === 'm-daily-tag-input' && woDailyExists(m, selDate())) {
+      var page = woDailyPageFor(m, selDate(), true);
+      page.tag = woApplyTagToDailyRecords(m, selDate(), a.value);
+      page.updatedAt = Date.now();
+    }
+  }
+  function woSetWorkoutStatus(text, kind) {
+    var s = woEl('workout-status');
+    if (!s) return;
+    s.hidden = !text;
+    s.textContent = text || '';
+    s.className = 'cloud-status' + (kind ? ' ' + kind : '');
+  }
+  function woSaveLogNow() {
+    var m = curMember();
+    if (!m) return { ok: false, reason: 'no-member' };
+    woFlushFocusedInput(m);
+    saveState();
+    if (!cloudLinked()) {
+      woSetWorkoutStatus('운동일지를 저장했어요', 'ok');
+      showToast('운동일지를 저장했어요');
+      return { ok: true, synced: false };
+    }
+    woSetWorkoutStatus('운동일지를 트레이너에게 보내는 중…', '');
+    var day = selDate();
+    var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
+    return cloudUpsertCheckin(m, rec).then(function (res) {
+      if (res && res.ok) {
+        var target = logOf(m, day);
+        if (target) { if (!syncLocalSavedAt(target, res)) target.syncedAt = Date.now(); saveState(); }
+        woSetWorkoutStatus('운동일지 저장 및 트레이너 동기화 완료', 'ok');
+        showToast('운동일지 저장 및 트레이너 동기화 완료');
+        setMemberCloudStatus('운동일지 저장 및 트레이너 동기화 완료');
+        return { ok: true, synced: true };
+      }
+      woSetWorkoutStatus('운동일지를 저장했어요 · 클라우드 전송은 나중에 다시 시도돼요', 'warn');
+      showToast('운동일지를 저장했어요');
+      return { ok: true, synced: false, skipped: !!(res && res.skipped) };
+    }).catch(function () {
+      woSetWorkoutStatus('운동일지를 저장했어요 · 클라우드 전송은 나중에 다시 시도돼요', 'warn');
+      showToast('운동일지를 저장했어요');
+      return { ok: true, synced: false };
+    });
   }
   function woDeleteWorkout(id) {
     var m = curMember();
     if (!m) return false;
     // Keep a tombstone (deleted:true + updatedAt) so the deletion propagates to other devices and the cloud
     var w = null;
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (x) {
         if (x && x.id === id && x.deleted !== true) w = x;
       });
@@ -2847,8 +3211,8 @@
     while ((m = re.exec(s))) total += Number(m[1]) * Number(m[2]) * Number(m[3]);
     if (!total) {
       var norm = s.replace(/[·]/g, ' ');
-    norm = norm.replace(/회/g, ' ').replace(/reps?/gi, ' ');
-    norm = norm.replace(/세트/g, ' ').replace(/sets?/gi, ' ');
+      norm = norm.replace(/회/g, ' ').replace(/reps?/gi, ' ');
+      norm = norm.replace(/세트/g, ' ').replace(/sets?/gi, ' ');
       var re2 = /(\d+(?:\.\d+)?)\s*kg\s*[x×*]?\s*(\d+)\s*[x×*]?\s*(\d+)/gi;
       while ((m = re2.exec(norm))) total += Number(m[1]) * Number(m[2]) * Number(m[3]);
     }
@@ -2902,13 +3266,15 @@
   function woExportWorkouts(m) {
     var w = (m && m.workouts && typeof m.workouts === 'object') ? m.workouts : {};
     // Drop expired tombstones before export so the cloud copy stops carrying them
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       if (Array.isArray(w[k])) w[k] = woDropExpiredTombstones(w[k]);
     });
     return {
+      daily: Array.isArray(w.daily) ? w.daily : [],
       two: Array.isArray(w.two) ? w.two : [],
       twox2: Array.isArray(w.twox2) ? w.twox2 : [],
       three: Array.isArray(w.three) ? w.three : [],
+      dailyLogs: Array.isArray(m && m.dailyLogs) ? woDropExpiredTombstones(m.dailyLogs) : [],
       homework: homeworkFor(m, todayISO(), false),
       homeworkByDate: homeworkExport(m),
       weekDone: (m && m.weekDone && m.weekDone.week) ? m.weekDone : null,
@@ -2992,43 +3358,48 @@
     });
     return local;
   }
+  // Merge one synced array by id: the later updatedAt wins; a remote snapshot that dropped a record
+  // it had seen before counts as a deletion only when the snapshot is newer.
+  function woMergeById(local, remoteArr, snapAt) {
+    var remoteById = {};
+    remoteArr.forEach(function (rw) { if (rw && rw.id) remoteById[rw.id] = rw; });
+    var seen = {};
+    var out = [];
+    (local || []).forEach(function (lw) {
+      if (!lw || !lw.id) { if (lw) out.push(lw); return; }
+      seen[lw.id] = true;
+      var rw = remoteById[lw.id];
+      var lt = woTimeOf(lw);
+      if (!rw) {
+        if (snapAt > 0 && lt > 0 && snapAt > lt) return;
+        out.push(lw);
+        return;
+      }
+      var rt = woTimeOf(rw);
+      if (rt > lt || (rt === lt && rw.deleted === true && lw.deleted !== true)) out.push(rw);
+      else out.push(lw);
+    });
+    remoteArr.forEach(function (rw) {
+      if (!rw || !rw.id || seen[rw.id]) return;
+      if (rw.deleted === true) return;
+      out.push(rw);
+    });
+    return woDropExpiredTombstones(out);
+  }
   function woMergeWorkouts(m, remote) {
     if (!m || !remote || typeof remote !== 'object') return;
-    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
     // Remote snapshot time: an array replaced wholesale treats missing records as deleted
     var snapAt = tsOf(remote.updatedAt || 0);
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       if (!Array.isArray(m.workouts[k])) m.workouts[k] = [];
       if (!Array.isArray(remote[k])) return;
-      var local = m.workouts[k];
-      var remoteArr = remote[k];
-      var remoteById = {};
-      remoteArr.forEach(function (rw) { if (rw && rw.id) remoteById[rw.id] = rw; });
-      var seen = {};
-      var out = [];
-      local.forEach(function (lw) {
-        if (!lw || !lw.id) { if (lw) out.push(lw); return; }
-        seen[lw.id] = true;
-        var rw = remoteById[lw.id];
-        var lt = woTimeOf(lw);
-        if (!rw) {
-          // Record missing after a remote array replacement: count as deleted only when the remote snapshot is newer
-          if (snapAt > 0 && lt > 0 && snapAt > lt) return;
-          out.push(lw);
-          return;
-        }
-        var rt = woTimeOf(rw);
-        // The later updatedAt wins (set/weight/reps/RPE/memo edits and deleted tombstones alike)
-        if (rt > lt || (rt === lt && rw.deleted === true && lw.deleted !== true)) out.push(rw);
-        else out.push(lw);
-      });
-      remoteArr.forEach(function (rw) {
-        if (!rw || !rw.id || seen[rw.id]) return;
-        if (rw.deleted === true) return;  // do not store a tombstone for a record this device never had
-        out.push(rw);
-      });
-      m.workouts[k] = woDropExpiredTombstones(out);
+      m.workouts[k] = woMergeById(m.workouts[k], remote[k], snapAt);
     });
+    if (Array.isArray(remote.dailyLogs)) {
+      var localDays = Array.isArray(m.dailyLogs) ? m.dailyLogs : [];
+      m.dailyLogs = woDedupeDailyLogs(woMergeById(localDays, remote.dailyLogs, snapAt));
+    }
     if (remote.homeworkByDate && typeof remote.homeworkByDate === 'object') {
       Object.keys(remote.homeworkByDate).forEach(function (d) {
         var rh = remote.homeworkByDate[d];
@@ -3061,9 +3432,91 @@
 
   // C_WO_BIND
   function woBindEvents() {
-    on(WO_PREFIX + '-split-2', 'click', function () { woSetSplitMode('2'); });
-    on(WO_PREFIX + '-split-2x2', 'click', function () { woSetSplitMode('2x2'); });
-    on(WO_PREFIX + '-split-3', 'click', function () { woSetSplitMode('3'); });
+    var week = woEl('daily-week');
+    if (week) {
+      week.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-daily-date]') : null;
+        if (!b || b.disabled) return;
+        var d = b.getAttribute('data-daily-date');
+        if (d) setCheckinDate(d);
+      });
+    }
+    on(WO_PREFIX + '-daily-add', 'click', function () { woAddDailyForSelected(); });
+    on(WO_PREFIX + '-daily-delete', 'click', function () {
+      var m = curMember();
+      if (!m) return;
+      var d = selDate();
+      if (!woDailyExists(m, d)) return;
+      if (deleteArmedDate !== d) {
+        deleteArmedDate = d;
+        var btn = woEl('daily-delete');
+        if (btn) { btn.setAttribute('data-armed', '1'); btn.textContent = '한 번 더 누르면 삭제돼요'; }
+        setTimeout(function () {
+          if (deleteArmedDate === d) {
+            deleteArmedDate = '';
+            var b = woEl('daily-delete');
+            if (b) { b.setAttribute('data-armed', '0'); b.textContent = '일지 삭제'; }
+          }
+        }, 3500);
+        return;
+      }
+      deleteArmedDate = '';
+      if (woDeleteDailyLog(d)) showToast(woDateFull(d) + ' 일지를 삭제했어요.');
+    });
+    var tags = woEl('daily-tags');
+    if (tags) {
+      tags.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-daily-tag]') : null;
+        if (!b) return;
+        var m = curMember();
+        if (!m) return;
+        var t = b.getAttribute('data-daily-tag');
+        woSetDailyTag(woDailyTagOf(m, selDate()) === t ? '' : t);
+      });
+    }
+    on(WO_PREFIX + '-daily-tag-input', 'input', function (e) {
+      var m = curMember();
+      if (!m || !woDailyExists(m, selDate())) return;
+      var page = woDailyPageFor(m, selDate(), true);
+      var t = woApplyTagToDailyRecords(m, selDate(), e.target && e.target.value);
+      page.tag = t;
+      page.updatedAt = Date.now();
+      var host = woEl('daily-tags');
+      if (host) {
+        Array.prototype.forEach.call(host.querySelectorAll('[data-daily-tag]'), function (c) {
+          var on = c.getAttribute('data-daily-tag') === t;
+          c.classList.toggle('selected', on);
+          c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
+      saveState();
+    });
+    on(WO_PREFIX + '-daily-tag-input', 'change', function () { woPersist(); woRefresh(); });
+    on(WO_PREFIX + '-daily-tag-input', 'keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); if (e.target && e.target.blur) e.target.blur(); woPersist(); woRefresh(); }
+    });
+    on(WO_PREFIX + '-routine-load', 'click', function () {
+      var m = curMember();
+      if (!m) return;
+      var sessions = prescribedSessionsOf(m);
+      if (!sessions.length) return;
+      if (sessions.length === 1) {
+        routinePickerOpen = false;
+        woLoadRoutine(sessions[0]);
+        return;
+      }
+      routinePickerOpen = !routinePickerOpen;
+      woRenderRoutineBar(m);
+    });
+    var picker = woEl('routine-picker');
+    if (picker) {
+      picker.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-routine-session]') : null;
+        if (!b) return;
+        routinePickerOpen = false;
+        woLoadRoutine(num(b.getAttribute('data-routine-session')));
+      });
+    }
     on(WO_PREFIX + '-workout-input', 'input', woUpdatePrev);
     on(WO_PREFIX + '-workout-input', 'keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); var b = woEl('workout-add'); if (b) b.click(); }
@@ -3072,34 +3525,7 @@
       var inp = woEl('workout-input');
       if (woAddWorkout(inp ? inp.value : '', woReadFields())) woClearFields();
     });
-    var wp = woEl('week-plan');
-    if (wp) {
-      wp.addEventListener('click', function (e) {
-        var m = curMember(); if (!m) return;
-        var chk = e.target.closest ? e.target.closest('[data-session-done]') : null;
-        if (chk && WO_PREFIX === 'm') {
-          woToggleSessionDone(m, num(chk.getAttribute('data-session-done')));
-          return;
-        }
-        var btn = e.target.closest ? e.target.closest('[data-session]') : null;
-        if (!btn) return;
-        var idx = num(btn.getAttribute('data-session'));
-        if (WO_PREFIX === 't') {
-          // 트레이너: 다른 회차를 누르면 그 회차로 이동, 이미 고른 회차를 다시 누르면 부위를 돌린다
-          if (idx !== null && idx === ensureActiveSlot(m)) woCycleSession(m, idx);
-          else woSelectSession(m, idx);
-        } else woSelectSession(m, idx);
-      });
-    }
-    var ct = woEl('cat-tabs');
-    if (ct) {
-      ct.addEventListener('click', function (e) {
-        var btn = e.target.closest ? e.target.closest('[data-cat]') : null;
-        if (!btn) return;
-        var m = curMember(); if (!m) return;
-        woSelectCat(m, btn.getAttribute('data-cat'));
-      });
-    }
+    on(WO_PREFIX + '-workout-save', 'click', function () { woSaveLogNow(); });
     var pc = woEl('preset-chips');
     if (pc) {
       pc.addEventListener('click', function (e) {
@@ -3135,6 +3561,7 @@
     }
   }
 
+
   var memberTab = 'checkin';
   function applyMemberTabs() {
     var checkin = memberTab !== 'workout';
@@ -3148,9 +3575,8 @@
   function switchMemberTab(tab) {
     memberTab = tab === 'workout' ? 'workout' : 'checkin';
     applyMemberTabs();
+    if (pendingSilentRender && !memberInputBusy()) flushDeferredRender();
     if (memberTab === 'workout') {
-      var m = curMember();
-      if (m) ensureHwBlanks(m);
       woRenderList();
     } else {
       renderHomeworkBanner(curMember());
@@ -3612,6 +4038,8 @@
     m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     if (rec.renewalIntent) m.renewalIntent = rec.renewalIntent;
     draftExisting = true;
+    draftDirty = false;
+    clearDraftLocal(m, date);
     saveState();
     renderMember();
     var t = el('m-save');
@@ -3644,6 +4072,7 @@
     m.renewalIntent = key;
     var t = logOf(m, selDate());
     if (t) t.renewalIntent = key;
+    if (draftDirty) saveDraftLocal();
     saveState();
     renderMember();
     showToast('재등록 의사 · ' + intentLabel(key));
@@ -3712,7 +4141,7 @@
   }
   function renewRecords(m) {
     var out = [];
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       (((m || {}).workouts || {})[k] || []).forEach(function (w) {
         if (w && w.deleted !== true) out.push(w);
       });
@@ -3872,7 +4301,7 @@
     },
     doneNote: '트레이너가 확인한 뒤 문자로 연락드려요. 시간은 서로 맞춰서 정하면 돼요.',
     again: '새로 신청하기',
-    timeLabels: { morning: '오전', afternoon: '오후', evening: '저녁', weekend: '주말' },
+    timeLabels: { morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말' },
     needName: '이름을 입력해 주세요.',
     needPhone: '전화번호를 숫자로 정확히 입력해 주세요.',
     needConsent: '개인정보 수집·이용에 동의해 주세요. (필수)',
@@ -3880,7 +4309,7 @@
     sending: '신청서를 보내는 중…',
     fail: '신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'
   };
-  var otPick = { sex: '', experience: '', goal: '', time: '' };
+  var otPick = { sex: '', experience: '', goal: '', time: [], dates: [] };
   var otForced = false;   // ?ot=1 처럼 명시적으로 연 무료 OT 설문인지 (연동된 기기에서도 유지)
 
   function otCfg() {
@@ -3896,6 +4325,13 @@
   }
   function otTimeLabel(v) {
     var k = String(v || '');
+    if (!k) return '';
+    if (k.indexOf(',') >= 0) {
+      return k.split(',').map(function (x) {
+        x = String(x).trim();
+        return (OT_L.timeLabels && OT_L.timeLabels[x]) ? OT_L.timeLabels[x] : x;
+      }).filter(Boolean).join(', ');
+    }
     return (OT_L.timeLabels && OT_L.timeLabels[k]) ? OT_L.timeLabels[k] : k;
   }
   function otStored() {
@@ -3905,7 +4341,7 @@
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
   function otPaintPicks() {
-    var groups = { sex: '#m-ot-sex', experience: '#m-ot-experience', goal: '#m-ot-goal', time: '#m-ot-time' };
+    var groups = { sex: '#m-ot-sex', experience: '#m-ot-experience', goal: '#m-ot-goal' };
     Object.keys(groups).forEach(function (k) {
       var host = document.querySelector(groups[k]);
       if (!host) return;
@@ -3915,6 +4351,57 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     });
+    // Multiple choices: preferred days + time slots toggle on/off
+    ['time', 'dates'].forEach(function (k) {
+      var host = document.querySelector(k === 'time' ? '#m-ot-time' : '#m-ot-dates');
+      if (!host) return;
+      var arr = Array.isArray(otPick[k]) ? otPick[k] : (otPick[k] ? [otPick[k]] : []);
+      Array.prototype.forEach.call(host.querySelectorAll('[data-ot]'), function (b) {
+        var on = arr.indexOf(b.getAttribute('data-value')) >= 0;
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+    var hint = el('m-ot-dates-picked');
+    if (hint) {
+      var picked = (Array.isArray(otPick.dates) ? otPick.dates : []).map(otDayChipLabel);
+      hint.textContent = picked.length ? picked.join(' · ') : '';
+    }
+  }
+  // Quick day chips: the next 7 days (today .. +6), labelled like "이번 주 토 12/19(토)"
+  function otDayChipLabel(iso) {
+    var d = parseISO(iso);
+    if (!d) return String(iso || '');
+    var wd = WEEKDAY[d.getDay()];
+    var base = (d.getMonth() + 1) + '/' + d.getDate() + '(' + wd + ')';
+    if (iso === todayISO()) return '오늘' + ' ' + base;
+    if (iso === addDaysISO(todayISO(), 1)) return '내일' + ' ' + base;
+    var thisWeek = weekDates(todayISO());
+    return (thisWeek.indexOf(iso) >= 0 ? '이번 주' : '다음 주') + ' ' + wd + ' ' + base;
+  }
+  function otDayChips() {
+    var today = todayISO(), out = [];
+    for (var i = 0; i < 7; i++) {
+      var iso = addDaysISO(today, i);
+      out.push({ iso: iso, label: otDayChipLabel(iso) });
+    }
+    return out;
+  }
+  function otRenderDayChips() {
+    var host = el('m-ot-dates');
+    if (!host) return;
+    host.innerHTML = '';
+    otDayChips().forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.setAttribute('data-ot', 'dates');
+      b.setAttribute('data-value', c.iso);
+      b.setAttribute('aria-pressed', 'false');
+      b.textContent = c.label;
+      host.appendChild(b);
+    });
+    otPaintPicks();
   }
   function otShowForm() {
     var card = el('m-ot-form-card'), done = el('m-ot-done');
@@ -3937,6 +4424,7 @@
     if (document.body) document.body.classList.add('ot-open');
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = false;
+    otRenderDayChips();
     otPaintPicks();
     otConsentError(false);
     if (otStored()) otShowDone(); else otShowForm();
@@ -3951,6 +4439,21 @@
     return true;
   }
   function otPickValue(group, value) {
+    if (group === 'time' || group === 'dates') {
+      var arr = Array.isArray(otPick[group]) ? otPick[group] : (otPick[group] ? [otPick[group]] : []);
+      var at = arr.indexOf(value);
+      if (at >= 0) arr.splice(at, 1);
+      else arr.push(value);
+      if (group === 'time') {
+        var order = ['morning', 'afternoon', 'evening', 'weekend'];
+        arr.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+      } else {
+        arr.sort();
+      }
+      otPick[group] = arr;
+      otPaintPicks();
+      return arr;
+    }
     otPick[group] = otPick[group] === value ? '' : value;
     otPaintPicks();
     return otPick[group];
@@ -3958,6 +4461,10 @@
   function otPayload() {
     function val(id) { var n = el(id); return n ? String(n.value || '').trim() : ''; }
     var h = num(val('m-ot-height')), w = num(val('m-ot-weight'));
+    var times = Array.isArray(otPick.time) ? otPick.time : (otPick.time ? [otPick.time] : []);
+    var dayParts = (Array.isArray(otPick.dates) ? otPick.dates : []).map(otDayChipLabel);
+    var customDays = val('m-ot-days');
+    if (customDays) dayParts.push(customDays);
     return {
       name: val('m-ot-name').slice(0, 20),
       phone: val('m-ot-phone').slice(0, 20),
@@ -3966,8 +4473,8 @@
       weight: w === null ? null : Math.round(w * 10) / 10,
       experience: otPick.experience || null,
       goal: otPick.goal || null,
-      preferred_days: val('m-ot-days').slice(0, 40) || null,
-      preferred_time: otPick.time || null,
+      preferred_days: dayParts.join(' · ').slice(0, 80) || null,
+      preferred_time: times.join(',') || null,
       memo: val('m-ot-memo').slice(0, 300) || null
     };
   }
@@ -4036,13 +4543,14 @@
   }
   function otReset() {
     try { localStorage.removeItem(OT_DONE_KEY); } catch (e) {}
-    otPick = { sex: '', experience: '', goal: '', time: '' };
+    otPick = { sex: '', experience: '', goal: '', time: [], dates: [] };
     ['m-ot-name', 'm-ot-phone', 'm-ot-height', 'm-ot-weight', 'm-ot-days', 'm-ot-memo'].forEach(function (id) {
       var n = el(id);
       if (n) n.value = '';
     });
     if (el('m-ot-consent')) el('m-ot-consent').checked = false;
     otConsentError(false);
+    otRenderDayChips();
     otPaintPicks();
     otShowForm();
     otStatusLine('', '');
@@ -4090,11 +4598,15 @@
     });
     if (el('m-ot-submit')) el('m-ot-submit').addEventListener('click', function () { otSubmit(); });
     if (el('m-ot-again')) el('m-ot-again').addEventListener('click', function () { otReset(); });
-    Array.prototype.forEach.call(document.querySelectorAll('#m-ot-panel [data-ot]'), function (b) {
-      b.addEventListener('click', function () {
+    var otPanel = el('m-ot-panel');
+    if (otPanel) {
+      // Delegated: quick day chips are created when the survey opens
+      otPanel.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('[data-ot]') : null;
+        if (!b) return;
         otPickValue(b.getAttribute('data-ot'), b.getAttribute('data-value'));
       });
-    });
+    }
   }
   bindOtEvents();
   // 8. 7일 걸음 수 막대 그래프 (내장 SVG, 외부 라이브러리 없음)
@@ -4277,7 +4789,7 @@
   function homeworkState(m) { return homeworkFor(m, selDate(), true); }
   function homeworkToday(m) { return homeworkFor(m, selDate(), true); }
   function homeworkSummary(m) {
-    var list = prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
+    var list = prescribedForSession(m, m ? hwSessionOf(m) : 1);
     var h = homeworkToday(m);
     var done = 0;
     list.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -4428,6 +4940,7 @@
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
     saveState();
+    if (memberInputBusy()) { pendingSilentRender = true; return true; }
     syncDraft();
     renderAll();
     return true;
@@ -4457,7 +4970,7 @@
   function prescribedTodayRecord(m, p) {
     var out = null;
     if (!m || !p) return null;
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
         if (!w || w.deleted === true) return;
         if (String(w.pid || '') !== String(p.id)) return;
@@ -4482,93 +4995,24 @@
     return '실제 ' + bits.join(' × ') + ' · 볼륨 ' + fmtInt(woSetVolume(w)) + 'kg';
   }
   // 처방한 세트 수만큼 빈칸을 만들어 회원이 숫자만 채우면 되게 한다
-  function hwBlankRecord(p, slot) {
+  function hwBlankRecord(p, session, date, tag) {
     var n = (num(p.sets) !== null && num(p.sets) >= 1) ? Math.min(20, Math.round(num(p.sets))) : 1;
     var sets = [];
     for (var i = 0; i < n; i++) sets.push({ weight: null, reps: null, rpe: null });
-    return {
+    var rec = {
       id: 'w_' + newToken().slice(0, 8),
-      text: '', date: selDate(), cat: p.cat || '', slot: slot,
+      text: '', date: String(date || selDate()).slice(0, 10), cat: tag || p.cat || '',
       exercise: prescribedTitle(p), memo: '', sets: sets,
       pid: p.id, hwBlank: true, updatedAt: Date.now()
     };
+    if (session) rec.session = Math.round(session);
+    return rec;
   }
   function hwSetCount(w) {
     if (!w || !Array.isArray(w.sets)) return 0;
     return w.sets.filter(function (s) { return s && (num(s.weight) !== null || num(s.reps) !== null); }).length;
   }
-  function pruneHwBlanks(m) {
-    if (!m) return 0;
-    var ids = {};
-    (Array.isArray(m.prescribed) ? m.prescribed : []).forEach(function (p) { if (p) ids[p.id] = true; });
-    var today = todayISO();
-    var keepDate = selDate();
-    var n = 0;
-    var groups = {};
-    ['two', 'twox2', 'three'].forEach(function (k) {
-      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
-        if (!w || w.deleted === true || !w.pid) return;
-        var pid = String(w.pid);
-        if (!groups[pid]) groups[pid] = [];
-        groups[pid].push(w);
-      });
-    });
-    Object.keys(groups).forEach(function (pid) {
-      var arr = groups[pid];
-      var todays = arr.filter(function (w) { return String(w.date || '') === keepDate; });
-      // 두 기기에서 같은 처방 카드를 각자 만들었으면 가장 많이 채운 하나만 남긴다
-      var keep = null;
-      todays.forEach(function (w) {
-        if (!keep) { keep = w; return; }
-        var cw = hwSetCount(w), ck = hwSetCount(keep);
-        if (cw > ck || (cw === ck && (w.updatedAt || 0) > (keep.updatedAt || 0))) keep = w;
-      });
-      todays.forEach(function (w) {
-        if (w === keep) return;
-        w.deleted = true;
-        w.updatedAt = Date.now();
-        n++;
-      });
-      arr.forEach(function (w) {
-        if (w.deleted === true || w.hwBlank !== true) return;
-        if (hwSetCount(w) > 0) { delete w.hwBlank; w.updatedAt = Date.now(); return; }
-        var wd = String(w.date || '');
-        if ((wd < today && wd !== keepDate) || !ids[pid]) {
-          w.deleted = true;
-          w.updatedAt = Date.now();
-          n++;
-        }
-      });
-    });
-    return n;
-  }
-  function ensureHwBlanks(m) {
-    if (!m) return 0;
-    pruneHwBlanks(m);
-    var slot = ensureActiveSlot(m);
-    var list = prescribedForSession(m, slot + 1);
-    if (!list.length) return 0;
-    var key = splitKey(splitModeOf(m));
-    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
-    if (!Array.isArray(m.workouts[key])) m.workouts[key] = [];
-    var made = 0;
-    list.forEach(function (p) {
-      var rec = prescribedTodayRecord(m, p);
-      if (rec) {
-        // 아직 아무것도 안 적은 빈칸은 지금 연 회차로 따라온다
-        if (rec.hwBlank === true && num(rec.slot) !== slot) {
-          rec.slot = slot;
-          rec.updatedAt = Date.now();
-          made++;
-        }
-        return;
-      }
-      m.workouts[key].push(hwBlankRecord(p, slot));
-      made++;
-    });
-    if (made) saveState();
-    return made;
-  }
+  // 일일 일지 개편: 처방 빈칸은 회원이 ‘선생님 루틴 불러오기’를 누를 때만 만든다.
   // ✅ 체크 · 중량 조절 때 연결된 운동일지 카드의 빈칸을 처방값으로 채운다
   function fillHwRecord(m, p, weight, withReps) {
     var rec = prescribedTodayRecord(m, p);
@@ -4590,7 +5034,7 @@
   function renderHomeworkBanner(m) {
     var btn = el('m-hw-summary');
     if (!btn) return;
-    var list = prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
+    var list = prescribedForSession(m, m ? hwSessionOf(m) : 1);
     var h = homeworkToday(m);
     var done = 0;
     list.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -4606,13 +5050,28 @@
     var card = el('m-prescribed-card');
     var host = el('m-prescribed-list');
     if (!card || !host || !m) return;
-    var slot = ensureActiveSlot(m);
-    var list = prescribedForSession(m, slot + 1);
+    var session = hwSessionOf(m);
+    var list = prescribedForSession(m, session);
     renderHomeworkProgress(m, list);
     card.hidden = !list.length;
+    var sessHost = el('m-prescribed-sessions');
+    if (sessHost) {
+      var sessions = prescribedSessionsOf(m);
+      sessHost.innerHTML = '';
+      sessHost.hidden = sessions.length <= 1;
+      sessions.forEach(function (s) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (s === session ? ' selected' : '');
+        b.setAttribute('data-prescribed-session', String(s));
+        b.setAttribute('aria-pressed', s === session ? 'true' : 'false');
+        b.textContent = sessionLabel(s - 1);
+        sessHost.appendChild(b);
+      });
+    }
     host.innerHTML = '';
     if (!list.length) return;
-    setText('m-prescribed-session', sessionLabel(slot));
+    setText('m-prescribed-session', sessionLabel(session - 1));
     var h = homeworkToday(m);
     list.forEach(function (p) {
       var done = !!h.done[p.id];
@@ -4711,7 +5170,7 @@
   function renderHomeworkProgress(m, list) {
     var badge = el('m-hw-progress');
     if (!badge) return;
-    var items = list || prescribedForSession(m, (m ? ensureActiveSlot(m) : 0) + 1);
+    var items = list || prescribedForSession(m, m ? hwSessionOf(m) : 1);
     var h = homeworkToday(m);
     var done = 0;
     items.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -4769,9 +5228,9 @@
     if (!m || !p) return false;
     var weight = homeworkWeightOf(m, p);
     var name = prescribedTitle(p);
-    // 회차가 명시된 처방은 그 회차로, 옛 처방(회차 없음)은 지금 연 회차로 기록한다
-    var ps = num(p.session);
-    var slot = (ps !== null && ps >= 1 && ps <= 4) ? Math.round(ps) - 1 : ensureActiveSlot(m);
+    var date = selDate();
+    var page = woDailyPageFor(m, date, true);
+    page.updatedAt = Date.now();
     var rec = prescribedTodayRecord(m, p);
     if (rec) {
       // 이미 일지 빈칸이 있으면 처방값으로 채운다 (카드를 두 번 만들지 않는다)
@@ -4781,8 +5240,7 @@
       for (var i = 0; i < n; i++) sets.push({ weight: wv, reps: num(p.reps), rpe: null });
       rec.sets = sets;
       rec.exercise = name;
-      if (p.cat) rec.cat = p.cat;
-      if (slot !== null) rec.slot = slot;
+      if (p.cat || page.tag) rec.cat = page.tag || p.cat;
       if (rec.hwBlank === true) delete rec.hwBlank;
       woSyncSummary(m, rec);
       rec.updatedAt = Date.now();
@@ -4795,8 +5253,8 @@
     }
     // fromHomework: woAddWorkout never reads leftover form values and uses only the prescribed values.
     var opts = {
-      cat: p.cat || '', weight: weight, reps: num(p.reps), sets: num(p.sets),
-      memo: p.text || '', fromHomework: true, slot: slot, pid: p.id
+      cat: page.tag || p.cat || '', weight: weight, reps: num(p.reps), sets: num(p.sets),
+      memo: p.text || '', fromHomework: true, pid: p.id, date: date
     };
     var added = woAddWorkout(name, opts);
     if (added) showToast(dateLabel() + ' 운동일지에 기록했어요.');
@@ -4898,16 +5356,18 @@
     on('m-w-minus', 'click', function () {
       var w = num(draft.weight);
       draft.weight = round1((w === null ? 60 : w) - 0.1);
+      markDraftDirty();
       renderMember();
     });
     on('m-w-plus', 'click', function () {
       var w = num(draft.weight);
       draft.weight = round1((w === null ? 60 : w) + 0.1);
+      markDraftDirty();
       renderMember();
     });
     on('m-weight', 'input', function (e) {
       var v = num(e.target.value);
-      if (v !== null && v > 0) draft.weight = v;
+      if (v !== null && v > 0) { draft.weight = v; markDraftDirty(); }
       renderWeightDelta();
     });
     on('m-steps-input', 'input', function (e) { setStepsFromInput(e.target.value); });
@@ -4915,7 +5375,7 @@
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
     on('m-save', 'click', function () { saveCheckin({ date: selDate() }); });
-    on('m-video-url', 'input', function (e) { draft.videoUrl = e.target.value; });
+    on('m-video-url', 'input', function (e) { draft.videoUrl = e.target.value; markDraftDirty(); });
     on('m-pin-unlock', 'click', function () { unlockPin(); });
     on('m-pin-input', 'input', function (e) {
       e.target.value = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 4);
@@ -4923,6 +5383,20 @@
     on('m-pin-input', 'keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); unlockPin(); }
     });
+    var pSess = el('m-prescribed-sessions');
+    if (pSess) {
+      pSess.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-prescribed-session]') : null;
+        if (!b) return;
+        var mm = curMember();
+        if (!mm) return;
+        var s = num(b.getAttribute('data-prescribed-session'));
+        if (s === null) return;
+        mm.hwSession = Math.round(s);
+        woPersist();
+        woRefresh();
+      });
+    }
     var hwList = el('m-prescribed-list');
     if (hwList) {
       hwList.addEventListener('click', function (e) {
@@ -4954,12 +5428,17 @@
         if (btn.hasAttribute('data-cond')) draft.cond = btn.getAttribute('data-cond');
         if (btn.hasAttribute('data-steps')) setStepsFromChip(btn.getAttribute('data-steps'));
         else if (btn.hasAttribute('data-neat')) draft.neat = btn.getAttribute('data-neat');
+        markDraftDirty();
         renderMember();
       });
     });
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && cloudLinked()) pullCloudNow(true);
+    });
+    document.addEventListener('focusout', function () {
+      if (!pendingSilentRender) return;
+      setTimeout(function () { flushDeferredRender(); }, 0);
     });
   }
 
@@ -5068,17 +5547,23 @@
     prescribedSessionOf: prescribedSessionOf,
     prescribedForSession: prescribedForSession,
     prescribedTodayRecord: prescribedTodayRecord,
-    ensureHwBlanks: ensureHwBlanks,
+    prescribedSessions: function () { return prescribedSessionsOf(curMember()); },
+    hwSession: function () { return hwSessionOf(curMember()); },
     switchMemberTab: switchMemberTab,
     addWorkout: woAddWorkout,
     deleteWorkout: woDeleteWorkout,
     addWorkoutSet: woAddSet,
     removeWorkoutSet: woRemoveSet,
-    setSplitMode: woSetSplitMode,
-    cycleWeekDay: woCycleSession,
-    selectSession: woSelectSession,
-    activeSlot: function () { var m = curMember(); return m ? ensureActiveSlot(m) : 0; },
-    slotOf: woSlotOf,
+    addDailyLog: woAddDailyForSelected,
+    deleteDailyLog: woDeleteDailyLog,
+    setDailyTag: woSetDailyTag,
+    loadRoutine: woLoadRoutine,
+    saveWorkoutLog: woSaveLogNow,
+    dailyLogs: function () { var m = curMember(); return (m && Array.isArray(m.dailyLogs)) ? m.dailyLogs : []; },
+    dailyExists: function (date) { var m = curMember(); return m ? woDailyExists(m, date || selDate()) : false; },
+    dailyTagOf: function (date) { var m = curMember(); return m ? woDailyTagOf(m, date || selDate()) : ''; },
+    draftKey: function () { var m = curMember(); return m ? draftStorageKey(m, selDate()) : ''; },
+    isDraftDirty: function () { return !!draftDirty; },
     workoutSetVolume: woSetVolume,
     parseWorkoutVolume: woParseVolume,
     setIntent: setIntent,

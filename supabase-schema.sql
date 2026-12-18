@@ -76,7 +76,7 @@ alter table public.pt_checkins add column if not exists workouts jsonb;
 comment on table public.pt_checkins is 'MCT PRO 트레이너 웹앱 · 회원 일일 체크인 (회원 1명 × 날짜 1행, UPSERT)';
 comment on column public.pt_checkins.client_token is '회원별 체크인 비밀 토큰 · 요청 헤더 x-checkin-token 값과 일치해야 RLS 통과';
 comment on column public.pt_checkins.renewal_intent is '회원이 고른 재등록 의사 · will_renew(재등록 예정) | considering(고민 중) | until_this(이번 회차까지)';
-comment on column public.pt_checkins.workouts is '회원 운동일지 JSONB (two/twox2/three 분할별 종목·세트별 무게/횟수/RPE/메모 + homework: 오늘 숙제 완료·조절 중량 + weekDone: 이번 주 회차 완료)';
+comment on column public.pt_checkins.workouts is '회원 운동일지 JSONB (daily/dailyLogs: 하루 단위 자유 일일 일지·태그·종목·세트별 무게/횟수/RPE/메모 + 레거시 two/twox2/three 분할별 기록 + homework: 오늘 숙제 완료·조절 중량 + weekDone: 이번 주 회차 완료)';
 -- 2) 인덱스 -----------------------------------------------------------------
 create index if not exists pt_checkins_client_date_idx
   on public.pt_checkins (client_id, log_date desc);
@@ -379,8 +379,8 @@ create table if not exists public.pt_ot_inquiries (
   weight              numeric(5,1),                           -- 체중 kg
   experience          text,                                   -- beginner | novice | intermediate | advanced
   goal                text,                                   -- diet | posture | strength | other
-  preferred_days      text,                                   -- 희망 날짜/요일 (자유 문장)
-  preferred_time      text,                                   -- morning | afternoon | evening | weekend
+  preferred_days      text,                                   -- 희망 날짜/요일 (복수 선택 시 ' · ' 로 이어 붙인 텍스트)
+  preferred_time      text,                                   -- morning | afternoon | evening | weekend (복수 선택 시 콤마 연결: morning,evening)
   memo                text,                                   -- 고민 메모
   privacy_consent     boolean      not null default false,    -- 개인정보 수집·이용 동의 (true 만 허용 · CHECK 제약)
   privacy_consented_at timestamptz,                          -- 개인정보 수집·이용 동의 시각

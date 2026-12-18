@@ -125,6 +125,54 @@
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
   }
   .cloud-dot.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  /* Sticky current member banner (always visible while scrolling) */
+  .current-bar {
+    position: sticky; top: 0; z-index: 45;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--accent); color: #ffffff;
+    border: 1px solid var(--accent); border-radius: 14px;
+    padding: 10px 12px; margin: 0 0 10px;
+    box-shadow: 0 4px 14px rgba(16, 163, 74, 0.24);
+  }
+  .current-bar .current-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+  .current-bar .current-label { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; opacity: 0.92; }
+  .current-bar .current-name { font-size: 17px; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .current-bar .current-summary { font-size: 11.5px; font-weight: 700; opacity: 0.95; line-height: 1.35; word-break: break-word; }
+  .current-bar .current-avatar { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .current-bar.ot-view { background: var(--surface); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow); }
+  .current-bar.ot-view .current-label { color: var(--accent-ink); opacity: 1; }
+  .current-bar.empty-view { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); box-shadow: none; }
+  .current-bar.empty-view .current-label { color: var(--warn-ink); }
+  /* Member registration + PIN management zone, separate from the coaching tabs */
+  .manage-zone {
+    background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
+    padding: 13px 14px; margin: 0 0 12px; box-shadow: var(--shadow);
+  }
+  .manage-zone .card-label { margin-bottom: 8px; }
+  .manage-zone .manage-title { font-size: 14px; font-weight: 800; color: var(--accent-ink); }
+  .manage-zone .manage-block { padding-top: 9px; margin-top: 9px; border-top: 1px dashed var(--line); }
+  .manage-zone .manage-block:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .manage-zone .manage-block-title { font-size: 12px; font-weight: 800; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  body.ot-mode #t-manage-card { display: none !important; }
+  /* Trainer daily log card */
+  .daily-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+  .daily-day {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 10px; padding: 5px 1px; font-size: 10.5px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0;
+  }
+  .daily-day .daily-day-date { font-weight: 800; }
+  .daily-day .daily-day-wd { font-size: 9.5px; font-weight: 800; color: var(--muted); }
+  .daily-day .daily-day-tag { font-size: 9px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--accent-ink); }
+  .daily-day.has-log { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .daily-day.today .daily-day-wd { color: var(--accent-ink); }
+  .t-daily-page { border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; background: var(--surface-2); margin-top: 8px; }
+  .t-daily-page-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; font-weight: 800; }
+  .t-daily-page-head .badge { font-size: 10.5px; }
+  .t-daily-page-total { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--accent-ink); }
+  .t-daily-row { display: flex; gap: 6px; font-size: 12px; line-height: 1.45; padding: 4px 0 0; }
+  .t-daily-row b { flex: 0 0 auto; font-weight: 800; }
+  .t-daily-row span { flex: 1; min-width: 0; color: var(--muted); font-weight: 600; word-break: break-word; }
   .tabs {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
     background: var(--surface-2); padding: 4px; border-radius: 14px;
@@ -642,10 +690,43 @@
 </div>
 
 
+  <!-- Current member being managed (sticky at the top while scrolling) -->
+  <div class="current-bar trainer-only" id="t-current-bar" role="status" aria-live="polite">
+    <span class="current-avatar" id="t-current-avatar" aria-hidden="true">👤</span>
+    <span class="current-who">
+      <span class="current-label" id="t-current-label">Now managing</span>
+      <span class="current-name" id="t-current-name">—</span>
+      <span class="current-summary" id="t-current-summary"></span>
+    </span>
+  </div>
+
   <nav class="tabs tabs-two main-switch trainer-only" id="t-main-switch" role="tablist" aria-label="Screen switch">
     <button id="t-switch-members" class="active" type="button" role="tab" aria-selected="true">Members</button>
     <button id="t-switch-ot" type="button" role="tab" aria-selected="false">🆕 OT Bookings <span class="badge muted" id="t-ot-new-count">0</span></button>
   </nav>
+  <!-- Member registration + PIN setup: a dedicated management zone separate from the coaching tabs -->
+  <div class="manage-zone trainer-only" id="t-manage-card" aria-label="Add Member · PIN Setup">
+    <div class="card-label">
+      <span class="manage-title">👤 Add Member · PIN Setup</span>
+      <span class="badge muted">Manage</span>
+    </div>
+    <div class="manage-block">
+      <div class="manage-block-title"><span>① New member</span><span class="hint" id="t-member-count" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="row">
+        <input class="input-box" id="t-new-name" type="text" placeholder="e.g. Alex Kim" maxlength="30">
+        <button class="primary-btn sm" id="t-add-member" type="button">Add Member</button>
+      </div>
+    </div>
+    <div class="manage-block" id="t-pin-card">
+      <div class="manage-block-title"><span>② Member check-in PIN (4 digits, optional)</span><span class="hint" id="t-pin-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="row">
+        <input class="input-box" id="t-pin-input" type="tel" inputmode="numeric" maxlength="4" placeholder="e.g. 1234 (empty = no lock)" aria-label="Member check-in PIN (4 digits, optional)">
+        <button class="sec-btn" id="t-pin-save" type="button">Save PIN</button>
+      </div>
+      <div class="delta-note" style="text-align:left">Register the member above, then set and save a 4-digit PIN to lock the check-in link. The same phone remembers it for the session once unlocked.</div>
+    </div>
+  </div>
+
   <nav class="tabs tabs-four" id="main-tabs" role="tablist">
     <button id="tab-trainer" class="active" type="button" role="tab">PT · Macros</button>
     <button id="tab-workout" type="button" role="tab">Workouts</button>
@@ -678,12 +759,8 @@
   <!-- ================= Trainer ================= -->
   <section id="v-trainer">
     <div class="card">
-      <div class="card-label"><span>Members</span><span class="hint" id="t-member-count" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
-      <div class="row">
-        <input class="input-box" id="t-new-name" type="text" placeholder="e.g. Alex Kim" maxlength="30">
-        <button class="sec-btn" id="t-add-member" type="button">Add Member</button>
-      </div>
-      <div class="row wrap" style="margin-top:8px">
+      <div class="card-label"><span>Member links · backup · delete</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">Register / PIN in “Add Member · PIN Setup” above</span></div>
+      <div class="row wrap">
         <button class="sec-btn" id="t-copy-link" type="button">Copy Check-in Link</button>
         <button class="sec-btn" id="t-cloud" type="button">Cloud Sync</button>
         <button class="sec-btn" id="t-backup" type="button">JSON Backup</button>
@@ -751,16 +828,6 @@
       <a class="video-link" id="t-latest-video" hidden target="_blank" rel="noopener">🎥 Watch form-check video</a>
     </div>
 
-    <!-- Member check-in PIN -->
-    <div class="card" id="t-pin-card">
-      <div class="card-label"><span>🔒 Member check-in PIN (4 digits, optional)</span><span class="hint" id="t-pin-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
-      <div class="row">
-        <input class="input-box" id="t-pin-input" type="tel" inputmode="numeric" maxlength="4" placeholder="e.g. 1234 (empty = no lock)" aria-label="🔒 Member check-in PIN (4 digits, optional)">
-        <button class="sec-btn" id="t-pin-save" type="button">Save PIN</button>
-      </div>
-      <div class="delta-note" style="text-align:left">With a PIN, the member enters 4 digits before the check-in opens. The same phone remembers it for that session.</div>
-    </div>
-
     <div class="card">
       <div class="card-label"><span>KakaoTalk Feedback Report</span><button class="sec-btn" id="t-report-copy" type="button">Copy</button></div>
       <div class="report-box" id="t-report"></div>
@@ -798,6 +865,17 @@
       </div>
       <div class="prescribed-list" id="t-prescribed-list"></div>
       <div class="delta-note" style="text-align:left">Prescriptions stack on the session you picked and fill the member’s workout log in the same order.</div>
+    </div>
+
+    <!-- Free daily logs the member wrote, one page per workout day -->
+    <div class="card" id="t-daily-card">
+      <div class="card-label">
+        <span>📅 Member daily logs</span>
+        <span class="badge muted" id="t-daily-count">Last 14 days: 0</span>
+      </div>
+      <div class="daily-week" id="t-daily-week" role="group" aria-label="This week's log dates"></div>
+      <div class="prescribed-list" id="t-daily-list"></div>
+      <div class="delta-note" style="text-align:left" id="t-daily-note">Daily logs the member created in the Workouts tab. Prescriptions live in the “Prescribed routine” card above; the member fills them with “Load coach’s routine”.</div>
     </div>
 
     <div class="card">
@@ -1372,7 +1450,8 @@
       pin: '',
       prescribed: [],
       logs: [],
-      workouts: { two: [], twox2: [], three: [] },
+      dailyLogs: [],
+      workouts: { daily: [], two: [], twox2: [], three: [] },
       posture: emptyPosture(),
       createdAt: Date.now()
     };
@@ -1421,10 +1500,12 @@
       l.renewalIntent = normalizeIntent(l.renewalIntent);
     });
     m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
-    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], three: [] };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
     if (!Array.isArray(m.workouts.two)) m.workouts.two = [];
     if (!Array.isArray(m.workouts.twox2)) m.workouts.twox2 = [];
     if (!Array.isArray(m.workouts.three)) m.workouts.three = [];
+    if (!Array.isArray(m.dailyLogs)) m.dailyLogs = [];
     var post = Object.assign(emptyPosture(), m.posture || {});
     m.posture = post;
     return m;
@@ -1997,6 +2078,7 @@
   }
 
   function renderAll() {
+    renderCurrentMemberBar();
     renderMemberSelect();
     renderTrainer();
     renderPosture();
@@ -2043,7 +2125,7 @@
 
   function workoutVolumeByDate(m) {
     var out = {};
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
         if (!w || w.deleted === true) return;
         var v = woSetVolume(w);
@@ -2056,8 +2138,8 @@
 
   function splitVolumeToday(m) {
     var today = todayISO();
-    var out = { two: 0, twox2: 0, three: 0 };
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    var out = { two: 0, twox2: 0, three: 0, daily: 0 };
+    WO_KEYS.forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
         if (!w || w.deleted === true) return;
         if ((w.date || today) === today) out[k] += woSetVolume(w);
@@ -2231,7 +2313,7 @@
     var stats = el('t-volume-stats');
     var note = el('t-volume-note');
     if (stats) stats.textContent = 'Today ' + fmtInt(data.todayVolume) + 'kg · 5-session avg ' + (data.avg === null ? '—' : fmtInt(data.avg) + 'kg');
-    if (note) note.textContent = 'Today by split · 2-Split ' + fmtInt(sp.two) + 'kg · 2-Split ×2 ' + fmtInt(sp.twox2) + 'kg · 3-Split ' + fmtInt(sp.three) + 'kg · per-set weight(kg) × reps';
+    if (note) note.textContent = 'Today by split · 2-Split ' + fmtInt(sp.two) + 'kg · 2-Split ×2 ' + fmtInt(sp.twox2) + 'kg · 3-Split ' + fmtInt(sp.three) + 'kg · Daily logs ' + fmtInt(sp.daily) + 'kg · per-set weight(kg) × reps';
     var n = pts.length;
     var slot = 300 / Math.max(n, 1);
     var barW = Math.min(26, slot * 0.56);
@@ -2282,6 +2364,7 @@
   // Containers use the t- id prefix.
   // ---------------------------------------------------------------------
   var WO_PREFIX = 't';
+  var WO_KEYS = ['daily', 'two', 'twox2', 'three'];
   var WO_REFRESH = null;
   var WO_PERSIST = null;
   var WO_VOLUME_HOOK = null;
@@ -2632,7 +2715,7 @@
     w.text = txt;
   }
   function woFind(m, id) {
-    var keys = ['two', 'twox2', 'three'];
+    var keys = WO_KEYS;
     for (var i = 0; i < keys.length; i++) {
       var arr = (m.workouts && m.workouts[keys[i]]) || [];
       for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j].id === id && arr[j].deleted !== true) return arr[j];
@@ -2773,7 +2856,7 @@
   }
   function woAllFlat(m) {
     var out = [];
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) { if (w && w.deleted !== true) out.push(w); });
     });
     return out;
@@ -3030,7 +3113,7 @@
     if (!m) return false;
     // Keep a tombstone (deleted:true + updatedAt) so the deletion propagates to other devices and the cloud
     var w = null;
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (x) {
         if (x && x.id === id && x.deleted !== true) w = x;
       });
@@ -3107,13 +3190,15 @@
   function woExportWorkouts(m) {
     var w = (m && m.workouts && typeof m.workouts === 'object') ? m.workouts : {};
     // Drop expired tombstones before export so the cloud copy stops carrying them
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       if (Array.isArray(w[k])) w[k] = woDropExpiredTombstones(w[k]);
     });
     return {
+      daily: Array.isArray(w.daily) ? w.daily : [],
       two: Array.isArray(w.two) ? w.two : [],
       twox2: Array.isArray(w.twox2) ? w.twox2 : [],
       three: Array.isArray(w.three) ? w.three : [],
+      dailyLogs: Array.isArray(m && m.dailyLogs) ? woDropExpiredTombstones(m.dailyLogs) : [],
       homework: (m && m.homework && m.homework.date) ? m.homework : null,
       // Per-date homework logged by the member app is passed through untouched
       homeworkByDate: (m && m.homeworkByDate && typeof m.homeworkByDate === 'object') ? m.homeworkByDate : null,
@@ -3179,10 +3264,11 @@
   }
   function woMergeWorkouts(m, remote) {
     if (!m || !remote || typeof remote !== 'object') return;
-    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.dailyLogs)) m.dailyLogs = [];
     // Remote snapshot time: an array replaced wholesale treats missing records as deleted
     var snapAt = tsOf(remote.updatedAt || 0);
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       if (!Array.isArray(m.workouts[k])) m.workouts[k] = [];
       if (!Array.isArray(remote[k])) return;
       var local = m.workouts[k];
@@ -3214,6 +3300,33 @@
       });
       m.workouts[k] = woDropExpiredTombstones(out);
     });
+    if (Array.isArray(remote.dailyLogs)) {
+      var remoteDays = remote.dailyLogs;
+      var dayById = {};
+      remoteDays.forEach(function (rw) { if (rw && rw.id) dayById[rw.id] = rw; });
+      var seenDay = {};
+      var mergedDays = [];
+      (m.dailyLogs || []).forEach(function (lw) {
+        if (!lw || !lw.id) { if (lw) mergedDays.push(lw); return; }
+        seenDay[lw.id] = true;
+        var rw = dayById[lw.id];
+        var lt = woTimeOf(lw);
+        if (!rw) {
+          if (snapAt > 0 && lt > 0 && snapAt > lt) return;
+          mergedDays.push(lw);
+          return;
+        }
+        var rt = woTimeOf(rw);
+        if (rt > lt || (rt === lt && rw.deleted === true && lw.deleted !== true)) mergedDays.push(rw);
+        else mergedDays.push(lw);
+      });
+      remoteDays.forEach(function (rw) {
+        if (!rw || !rw.id || seenDay[rw.id]) return;
+        if (rw.deleted === true) return;
+        mergedDays.push(rw);
+      });
+      m.dailyLogs = woDropExpiredTombstones(mergedDays);
+    }
     if (remote.homework) m.homework = woMergeHomework(m.homework, remote.homework);
     if (remote.homeworkByDate && typeof remote.homeworkByDate === 'object') {
       var hbd = {};
@@ -3310,6 +3423,7 @@
   WO_VOLUME_HOOK = function (m) { renderTrends(m); };
 
   function renderTrainer() {
+    renderCurrentMemberBar();
     var m = curMember();
     if (!m) return;
     setText('t-member-count', appState.members.length + (appState.members.length === 1 ? ' member' : ' members'));
@@ -3370,7 +3484,185 @@
     n.value = v === null || v === undefined ? '' : String(v);
   }
 
-  function renderWorkouts() { return woRenderList(); }
+  function renderWorkouts() { woRenderList(); renderTrainerDaily(curMember()); return true; }
+
+  // ------------------------------------------------------ current member banner
+  function renderCurrentMemberBar() {
+    var bar = el('t-current-bar');
+    if (!bar) return;
+    var otMode = !!(document.body && document.body.classList.contains('ot-mode'));
+    bar.classList.toggle('ot-view', otMode);
+    bar.classList.toggle('empty-view', false);
+    if (otMode) {
+      setText('t-current-avatar', '🆕');
+      setText('t-current-label', 'OT bookings');
+      setText('t-current-name', 'New OT · consultation requests');
+      setText('t-current-summary', 'Tap “Members” above to go back to managing members.');
+      bar.setAttribute('data-state', 'ot');
+      bar.removeAttribute('data-member-id');
+      return;
+    }
+    var m = curMember();
+    if (!m) {
+      bar.classList.add('empty-view');
+      setText('t-current-avatar', '👤');
+      setText('t-current-label', 'Now managing');
+      setText('t-current-name', 'No member selected');
+      setText('t-current-summary', 'Pick a member under Members.');
+      bar.setAttribute('data-state', 'empty');
+      bar.removeAttribute('data-member-id');
+      return;
+    }
+    var pct = ptPct(m);
+    var remains = Math.max(0, m.ptTotal - m.ptUsed);
+    setText('t-current-avatar', '🏋️');
+    setText('t-current-label', 'Now managing');
+    setText('t-current-name', m.name);
+    setText('t-current-summary', 'PT ' + m.ptUsed + '/' + m.ptTotal + ' (' + pct + '%) · ' + remains + ' left · Goal ' + fmtInt(m.kcal) + 'kcal');
+    bar.setAttribute('data-state', 'member');
+    bar.setAttribute('data-member-id', m.id);
+  }
+
+  // ------------------------------------------------------ trainer daily logs card
+  function trainerWeekDates(iso) {
+    var d = parseISO(iso) || new Date();
+    var diff = (d.getDay() + 6) % 7;
+    var mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff);
+    var out = [];
+    for (var i = 0; i < 7; i++) out.push(todayISO(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+    return out;
+  }
+  function trainerDailyRecordsOn(m, date) {
+    var out = [];
+    ['daily', 'two', 'twox2', 'three'].forEach(function (k) {
+      ((m && m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (!w || w.deleted === true) return;
+        if (String(w.date || '').slice(0, 10) === date) out.push(w);
+      });
+    });
+    return out;
+  }
+  function trainerDailyPageExists(m, date) {
+    if (!m) return false;
+    if (Array.isArray(m.dailyLogs) && m.dailyLogs.some(function (p) { return p && p.date === date && p.deleted !== true; })) return true;
+    return trainerDailyRecordsOn(m, date).length > 0;
+  }
+  function trainerDailyTagOf(m, date) {
+    var page = null;
+    (Array.isArray(m && m.dailyLogs) ? m.dailyLogs : []).forEach(function (p) {
+      if (p && p.date === date && p.deleted !== true) page = p;
+    });
+    if (page && page.tag) return String(page.tag);
+    var recs = trainerDailyRecordsOn(m, date);
+    for (var i = 0; i < recs.length; i++) if (recs[i].cat) return String(recs[i].cat);
+    return '';
+  }
+  function renderTrainerDaily(m) {
+    var weekHost = el('t-daily-week');
+    var listHost = el('t-daily-list');
+    var badge = el('t-daily-count');
+    if (!weekHost || !listHost || !m) return;
+    var today = todayISO();
+    var dates = trainerWeekDates(today);
+    weekHost.innerHTML = '';
+    dates.forEach(function (date) {
+      var d = parseISO(date);
+      var has = trainerDailyPageExists(m, date);
+      var tag = has ? trainerDailyTagOf(m, date) : '';
+      var cell = document.createElement('div');
+      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '');
+      cell.setAttribute('data-daily-date', date);
+      var full = (d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')';
+      cell.setAttribute('aria-label', full + (has ? ' · ' + (tag || 'has log') : ' · ' + 'no log'));
+      var dt = document.createElement('span');
+      dt.className = 'daily-day-date';
+      dt.textContent = (d.getMonth() + 1) + '/' + d.getDate();
+      var wd = document.createElement('span');
+      wd.className = 'daily-day-wd';
+      wd.textContent = WEEKDAY[d.getDay()];
+      cell.appendChild(dt);
+      cell.appendChild(wd);
+      if (tag) {
+        var tg = document.createElement('span');
+        tg.className = 'daily-day-tag';
+        tg.textContent = tag;
+        cell.appendChild(tg);
+      }
+      weekHost.appendChild(cell);
+    });
+    var recent = [];
+    for (var i = 0; i < 14; i++) {
+      var dd = addDaysISO(today, -i);
+      if (trainerDailyPageExists(m, dd)) recent.push(dd);
+    }
+    if (badge) badge.textContent = 'Last 14 days: ' + recent.length;
+    listHost.innerHTML = '';
+    if (!recent.length) {
+      var em = document.createElement('div');
+      em.className = 'prescribed-empty';
+      em.textContent = 'No daily logs written in the last 14 days.';
+      listHost.appendChild(em);
+      return;
+    }
+    recent.forEach(function (date) {
+      var recs = trainerDailyRecordsOn(m, date);
+      var tag = trainerDailyTagOf(m, date);
+      var total = 0;
+      recs.forEach(function (w) { total += woSetVolume(w); });
+      var d = parseISO(date);
+      var full = (d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')';
+      var page = document.createElement('div');
+      page.className = 't-daily-page';
+      page.setAttribute('data-daily-date', date);
+      page.setAttribute('data-daily-tag', tag);
+      var head = document.createElement('div');
+      head.className = 't-daily-page-head';
+      var b = document.createElement('b');
+      b.textContent = full;
+      head.appendChild(b);
+      if (tag) {
+        var tb = document.createElement('span');
+        tb.className = 'badge';
+        tb.textContent = tag;
+        head.appendChild(tb);
+      }
+      var cnt = document.createElement('span');
+      cnt.className = 'badge muted';
+      cnt.textContent = recs.length + '';
+      head.appendChild(cnt);
+      var tot = document.createElement('span');
+      tot.className = 't-daily-page-total';
+      tot.textContent = 'Volume ' + fmtInt(total) + 'kg';
+      head.appendChild(tot);
+      page.appendChild(head);
+      recs.forEach(function (w) {
+        var row = document.createElement('div');
+        row.className = 't-daily-row';
+        var nm = document.createElement('b');
+        nm.textContent = String(w.exercise || w.text || '').trim() || 'Exercise';
+        row.appendChild(nm);
+        var info = document.createElement('span');
+        var sets = Array.isArray(w.sets) && w.sets.length ? w.sets : [];
+        var filled = sets.filter(function (s) { return s && (num(s.weight) !== null || num(s.reps) !== null); });
+        var bits = [];
+        if (filled.length) {
+          var f = filled[0];
+          if (num(f.weight) !== null) bits.push(num(f.weight) + 'kg');
+          if (num(f.reps) !== null) bits.push(num(f.reps) + ' reps');
+          bits.push(filled.length + ' sets');
+        } else {
+          bits.push('blank');
+        }
+        bits.push('Volume ' + fmtInt(woSetVolume(w)) + 'kg');
+        if (w.memo) bits.push(String(w.memo));
+        info.textContent = bits.join(' · ');
+        row.appendChild(info);
+        page.appendChild(row);
+      });
+      listHost.appendChild(page);
+    });
+  }
+
 
   function addWorkout(text, opts) { return woAddWorkout(text, opts); }
 
@@ -4755,7 +5047,7 @@
   function prescribedTodayRecord(m, p) {
     var out = null;
     if (!m || !p) return null;
-    ['two', 'twox2', 'three'].forEach(function (k) {
+    WO_KEYS.forEach(function (k) {
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
         if (!w || w.deleted === true) return;
         if (String(w.pid || '') !== String(p.id)) return;
@@ -5647,13 +5939,20 @@
     sexLabels: { m: 'Male', f: 'Female' },
     expLabels: { beginner: 'Beginner', novice: 'Novice', intermediate: 'Intermediate', advanced: 'Advanced' },
     goalLabels: { diet: 'Diet', posture: 'Posture', strength: 'Strength', other: 'Other' },
-    timeLabels: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', weekend: 'Weekend' }
+    timeLabels: { morning: 'Morning (9–12)', afternoon: 'Afternoon (12–18)', evening: 'Evening (18–21)', weekend: 'Weekend' }
   };
   var otState = { list: [], activeId: '', loaded: false, busy: false, converting: '', error: '' };
 
   function otLabel(map, v) {
     var k = String(v === null || v === undefined ? '' : v);
     if (!k) return '';
+    // Multiple time slots are stored comma-separated ("morning,evening")
+    if (k.indexOf(',') >= 0) {
+      return k.split(',').map(function (x) {
+        x = String(x).trim();
+        return (map && map[x]) ? map[x] : x;
+      }).filter(Boolean).join(', ');
+    }
     return (map && map[k]) ? map[k] : k;
   }
   function otQuery(path, opts) {
@@ -5684,6 +5983,7 @@
   function setMainView(view) {
     var ot = view === 'ot';
     if (document.body) document.body.classList.toggle('ot-mode', ot);
+    renderCurrentMemberBar();
     var a = el('t-switch-members'), b = el('t-switch-ot');
     if (a) { a.classList.toggle('active', !ot); a.setAttribute('aria-selected', !ot ? 'true' : 'false'); }
     if (b) { b.classList.toggle('active', ot); b.setAttribute('aria-selected', ot ? 'true' : 'false'); }
@@ -5837,20 +6137,26 @@
     var ty = Number(t.slice(0, 4)), tm = Number(t.slice(5, 7)), td = Number(t.slice(8, 10));
     var day = String((row && row.preferred_days) || '');
     var y = 0, mo = 0, dd = 0, parsed = false, rolled = false;
-    var full = day.match(/(\d{4})-(\d{2})-(\d{2})/);
-    var short = full ? null : day.match(/(\d{1,2})\s*[\/.\-\uc6d4]\s*(\d{1,2})/);
-    if (full) {
-      y = Number(full[1]); mo = Number(full[2]); dd = Number(full[3]);
-      if (!otDateExists(y, mo, dd)) { y = 0; mo = 0; dd = 0; }
-    } else if (short) {
-      var mm = Number(short[1]), ddd = Number(short[2]);
-      if (mm >= 1 && mm <= 12 && ddd >= 1 && ddd <= 31) { y = ty; mo = mm; dd = ddd; }
-      // '1/5' written in December has already passed -> roll to next year
-      if (y && (y * 10000 + mo * 100 + dd) < (ty * 10000 + tm * 100 + td)) {
-        if (otDateExists(y + 1, mo, dd)) { y = y + 1; rolled = true; }
-        else { y = 0; mo = 0; dd = 0; }
+    // Multiple chosen dates are stored as one text ("12/19(Sat) · 12/21(Mon)"); take the first valid date.
+    var fullRe = /(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/g;
+    var shortRe = /(\d{1,2})\s*[\/.\-\uc6d4]\s*(\d{1,2})/g;
+    var fm;
+    while ((fm = fullRe.exec(day))) {
+      var fy = Number(fm[1]), fmo = Number(fm[2]), fdd = Number(fm[3]);
+      if (otDateExists(fy, fmo, fdd)) { y = fy; mo = fmo; dd = fdd; break; }
+    }
+    if (!y) {
+      var sm;
+      while ((sm = shortRe.exec(day))) {
+        var mm = Number(sm[1]), ddd = Number(sm[2]);
+        if (!(mm >= 1 && mm <= 12 && ddd >= 1 && ddd <= 31)) continue;
+        var cy = ty, cRolled = false;
+        if ((cy * 10000 + mm * 100 + ddd) < (ty * 10000 + tm * 100 + td)) {
+          if (otDateExists(cy + 1, mm, ddd)) { cy = cy + 1; cRolled = true; }
+          else continue;
+        }
+        if (otDateExists(cy, mm, ddd)) { y = cy; mo = mm; dd = ddd; rolled = cRolled; break; }
       }
-      if (y && !otDateExists(y, mo, dd)) { y = 0; mo = 0; dd = 0; }
     }
     if (y && mo && dd) parsed = true;
     if (!parsed) {
@@ -5861,7 +6167,12 @@
     }
     var pt = String((row && row.preferred_time) || '');
     var h = 19;
-    if (/morning|^am$/i.test(pt)) h = 10;
+    // Multiple time slots ("morning,evening") -> earliest hour wins
+    var ptParts = pt.split(',').map(function (x) { return String(x).trim().toLowerCase(); }).filter(Boolean);
+    var ptHours = { morning: 10, afternoon: 14, evening: 19, weekend: 10 };
+    var ptPicked = ptParts.map(function (x) { return ptHours[x]; }).filter(function (x) { return typeof x === 'number'; });
+    if (ptPicked.length) h = Math.min.apply(null, ptPicked);
+    else if (/morning|^am$/i.test(pt)) h = 10;
     else if (/afternoon|^pm$/i.test(pt)) h = 14;
     else if (/evening|night/i.test(pt)) h = 19;
     else if (/weekend/i.test(pt)) h = 10;
