@@ -3872,7 +3872,6 @@
   var entryMode = false;      // whether this is the entry screen (no check-in link)
   var demoOpen = false;       // whether the demo dashboard was opened from 'Take a quick tour'
   var demoForced = false;     // ?demo=1 (without cid) — practice mode dashboard opened without the PIN gate, even when linked
-  var demoPrevState = null;   // the state stored on this device before ?demo=1 (kept in memory only; localStorage is never overwritten)
   var entryBackBase = null;   // the default label of the back button ('← Back to entry')
   var entrySlide = 0;         // index of the feature slide on screen
   var entryAutoTimer = null;  // auto-advance timer
@@ -3984,7 +3983,6 @@
       if (demoHashInfo && demoHashInfo.cid) return false;
     }
     if (demoForced) return true;
-    demoPrevState = appState;
     appState = seedState();
     demoForced = true;
     demoOpen = true;
@@ -3993,23 +3991,9 @@
   }
   function exitDemoMode() {
     if (!demoForced) return false;
-    demoForced = false;
-    demoOpen = false;
-    if (demoPrevState) { appState = demoPrevState; demoPrevState = null; }
-    if (document.body && document.body.classList.contains('ot-open')) otClose();
-    syncDraft();
-    renderAll();
-    initPinGate();
-    if (cloudOn() && appState && appState.linked) {
-      setTimeout(function () { pullCloudNow(true); }, 350);
-      setTimeout(function () { refreshProfile(); }, 260);
-    }
-    // Drop only demo=1 from the URL so a reload returns to the normal screen
-    try {
-      var u = new URL(location.href);
-      u.searchParams.delete('demo');
-      history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
-    } catch (e) {}
+    // In ?demo=1 practice mode, the back button goes straight to the promo homepage (./pt.html)
+    // instead of restoring the linked device state and showing the PIN window (localStorage is left as it was)
+    try { location.href = './pt.html'; } catch (e) {}
     return true;
   }
   function renderAll() {

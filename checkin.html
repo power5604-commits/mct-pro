@@ -3838,7 +3838,6 @@
   var entryMode = false;      // 지금이 입구 화면인지 (체크인 링크 없음)
   var demoOpen = false;       // '미리 체험해 보기'로 데모 대시보드를 펼쳤는지
   var demoForced = false;     // ?demo=1(cid 없음) — 기기에 회원 연동이 저장돼 있어도 PIN 없이 여는 연습(체험) 모드
-  var demoPrevState = null;   // ?demo=1 진입 전 기기에 있던 상태(메모리 보관용 · localStorage 는 건드리지 않음)
   var entryBackBase = null;   // '← 입구로' 기본 라벨
   var entrySlide = 0;         // 지금 보이는 기능 슬라이드 번호
   var entryAutoTimer = null;  // 자동 넘김 타이머
@@ -3950,7 +3949,6 @@
       if (demoHashInfo && demoHashInfo.cid) return false;
     }
     if (demoForced) return true;
-    demoPrevState = appState;
     appState = seedState();
     demoForced = true;
     demoOpen = true;
@@ -3959,23 +3957,9 @@
   }
   function exitDemoMode() {
     if (!demoForced) return false;
-    demoForced = false;
-    demoOpen = false;
-    if (demoPrevState) { appState = demoPrevState; demoPrevState = null; }
-    if (document.body && document.body.classList.contains('ot-open')) otClose();
-    syncDraft();
-    renderAll();
-    initPinGate();
-    if (cloudOn() && appState && appState.linked) {
-      setTimeout(function () { pullCloudNow(true); }, 350);
-      setTimeout(function () { refreshProfile(); }, 260);
-    }
-    // 주소에서 demo=1 만 지워 새로고침해도 정상 화면으로 돌아가게 한다
-    try {
-      var u = new URL(location.href);
-      u.searchParams.delete('demo');
-      history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
-    } catch (e) {}
+    // ?demo=1 체험 모드에서 '처음으로 가기' → 기기에 저장된 연동 상태를 복원하거나 PIN 창을 띄우지 않고
+    // 바로 홍보 홈페이지로 이동한다 (localStorage 는 체험 중에도 건드리지 않았으므로 그대로 남는다)
+    try { location.href = './pt.html'; } catch (e) {}
     return true;
   }
   function renderAll() {
