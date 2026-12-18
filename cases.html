@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>실제 회원 변화 사례 · 체형평가 · 인바디 데이터 | 송보민(종건) 트레이너 · MCT GYM 신촌점</title>
-  <meta name="description" content="회원 동의하에 촬영·측정한 비식별 자료. 실제 회원 변화 사례 10건, 회원 A~D 체형평가·OHSA 교정 리포트, 비식별 인바디 결과지 2장과 83회 누적 추적 데이터를 한 페이지에서 확인하세요." />
+  <meta name="description" content="회원 동의하에 촬영·측정한 비식별 자료. 실제 회원 변화 사례 10건, 회원 A~D 체형평가·OHSA 교정 리포트, 비식별 인바디 결과지 2장과 4개월 대사회복·체형 비포·애프터 3종을 한 페이지에서 확인하세요." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="실제 회원 변화 사례 · 체형평가 · 인바디 데이터 | 송보민(종건) 트레이너 · MCT GYM 신촌점" />
-  <meta property="og:description" content="실제 회원 변화 사례 10건 · 체형평가·OHSA 4명 · 누적 인바디 83회 — 얼굴과 이름을 가린 비식별 자료만 모았습니다." />
+  <meta property="og:description" content="실제 회원 변화 사례 10건 · 체형평가·OHSA 4명 · 비식별 인바디 결과지 2장 — 얼굴과 이름을 가린 비식별 자료만 모았습니다." />
   <meta property="og:url" content="https://power5604-commits.github.io/mct-pro/cases.html" />
   <meta property="og:image" content="https://power5604-commits.github.io/mct-pro/og-pt.png" />
   <meta property="og:image:width" content="1200" />
@@ -15,7 +15,7 @@
   <meta property="og:image:alt" content="실제 회원 변화 사례 · 체형평가 · 인바디 데이터 | 송보민(종건) 트레이너 · MCT GYM 신촌점" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="실제 회원 변화 사례 · 체형평가 · 인바디 데이터 | 송보민(종건) 트레이너 · MCT GYM 신촌점" />
-  <meta name="twitter:description" content="실제 회원 변화 사례 10건 · 체형평가·OHSA 4명 · 누적 인바디 83회 — 얼굴과 이름을 가린 비식별 자료만 모았습니다." />
+  <meta name="twitter:description" content="실제 회원 변화 사례 10건 · 체형평가·OHSA 4명 · 비식별 인바디 결과지 2장 — 얼굴과 이름을 가린 비식별 자료만 모았습니다." />
   <meta name="theme-color" content="#101310" />
 
   <script>
@@ -232,7 +232,8 @@ main { display: block; }
 .hero h1 .hl { display: inline; }
 .hero .lead { font-size: clamp(15px, 1.5vw, 18px); line-height: 1.72; color: var(--text-2); max-width: 560px; }
 .hero .lead strong { color: var(--text); font-weight: 800; }
-.hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.hero-cta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 2px; width: 100%; max-width: 500px; }
+.hero-cta .btn { width: 100%; min-width: 0; padding: 0 14px; }
 .hero .fineprint { font-size: 12px; color: var(--text-3); }
 
 .hero-visual {
@@ -328,7 +329,7 @@ main { display: block; }
 .j-step span { font-size: 12px; color: var(--text-2); line-height: 1.5; }
 
 /* ------------------------------------------------------------------ STEP BY STEP */
-.flow-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.flow-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .flow-step { position: relative; padding: 22px 18px 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
 .flow-step::after { content: attr(data-step); position: absolute; right: 12px; top: 6px; font: 800 34px/1 var(--font-mono); letter-spacing: -.04em; color: var(--text); opacity: .07; }
 .flow-step.is-core { border-color: var(--accent-line); background: linear-gradient(180deg, var(--accent-soft), var(--card) 70%); }
@@ -535,15 +536,6 @@ main { display: block; }
 .track-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 34px 0 14px; }
 .track-head h3 { font-size: clamp(20px, 2.4vw, 27px); font-weight: 800; letter-spacing: -.03em; }
 .track-head p { font-size: 13.5px; color: var(--text-3); max-width: 560px; }
-.track-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.track-card { padding: 20px; border-radius: 24px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.track-card.is-wide { grid-column: 1 / -1; }
-.track-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.track-id { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; color: var(--accent-text); }
-.track-id b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--accent-soft); border: 1px solid var(--accent-line); font: 800 11px/1 var(--font-mono); }
-.track-period { font: 700 11px/1 var(--font-mono); color: var(--text-3); letter-spacing: .03em; }
-.track-card h4 { font-size: clamp(18px, 2vw, 22px); font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
-.track-card .track-desc { font-size: 13.4px; color: var(--text-2); line-height: 1.62; }
 .track-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
 .tm { padding: 10px 11px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); min-width: 0; }
 .tm span { display: block; font-size: 10.5px; color: var(--text-3); font-weight: 700; margin-bottom: 3px; }
@@ -717,8 +709,7 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
   .menu-toggle { display: flex; }
   .header-actions { margin-left: auto; }
   .journey-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .flow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .flow-step:nth-child(4), .flow-step:nth-child(5) { grid-column: span 1; }
+  .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .review-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .blog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .contact-channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -748,11 +739,10 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
   .hero h1 { font-size: clamp(29px, 8.4vw, 44px); letter-spacing: -.04em; text-shadow: 0 2px 20px rgba(0, 0, 0, .45); }
   .hero .lead { font-size: 14px; line-height: 1.62; }
   .hero .lead strong { color: #fff; }
-  .hero-cta { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px; }
-  .hero-cta .btn { width: 100%; min-width: 0; height: 48px; padding: 0 10px; font-size: 13.5px; border-radius: 13px; }
+  .hero-cta { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: none; gap: 8px; }
+  .hero-cta .btn { width: 100%; min-width: 0; height: 48px; padding: 0 6px; font-size: 12.5px; gap: 4px; border-radius: 13px; }
   .hero-cta .btn-ghost { background: rgba(10, 13, 11, .42); color: #fff; border-color: rgba(255, 255, 255, .32); }
   .hero-cta .btn-soft { background: rgba(10, 13, 11, .55); color: #86efac; border-color: rgba(134, 239, 172, .6); }
-  .hero-cta .btn-cases { grid-column: 1 / -1; }
   .hero .chip-row { gap: 5px; }
   .hero .chip { font-size: 10.5px; padding: 5px 9px; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .16); color: #dfe5dd; }
   .hero .fineprint { font-size: 10.5px; color: #a2aca2; }
@@ -764,7 +754,7 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
   .stat span { font-size: 10.5px; }
   .stat-band .container { padding: 0 10px; }
 
-  .pair-grid, .inbody-grid, .track-grid, .price-grid, .event-list { grid-template-columns: 1fr; }
+  .pair-grid, .inbody-grid, .price-grid, .event-list { grid-template-columns: 1fr; }
   .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .checkin-demo { grid-template-columns: 1fr; }
   .check-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -789,7 +779,6 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
   .section { padding: 58px 0; }
   .journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .flow-step:nth-child(5) { grid-column: span 2; }
   .feature-grid { grid-template-columns: 1fr; }
   .review-grid { grid-template-columns: 1fr; }
   .blog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -819,7 +808,7 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
 
 @media (max-width: 420px) {
   .hero-cta { grid-template-columns: 1fr 1fr; }
-  .hero-cta .btn { width: 100%; padding: 0 8px; font-size: 13px; }
+  .hero-cta .btn { width: 100%; padding: 0 5px; font-size: 12px; gap: 3px; }
   .hero .lead { font-size: 13.5px; }
 }
 
@@ -857,11 +846,11 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
     </div>
     <span class="eyebrow"><i class="dot"></i> Before &amp; After · OHSA · InBody</span>
     <h1>실제 회원 변화 사례 · 체형평가 · 인바디 데이터</h1>
-    <p class="lead">회원 동의하에 촬영·측정한 비식별 자료만 모았습니다. 얼굴(눈)과 이름·연락처를 가린 실제 비포·애프터 10건, 회원 A~D의 체형평가·OHSA 교정 리포트, 그리고 83회 누적 인바디 기록을 확인하실 수 있습니다.</p>
+    <p class="lead">회원 동의하에 촬영·측정한 비식별 자료만 모았습니다. 얼굴(눈)과 이름·연락처를 가린 실제 비포·애프터 10건, 회원 A~D의 체형평가·OHSA 교정 리포트, 그리고 비식별 인바디 결과지 2장과 4개월 대사회복·체형 비포·애프터 3종을 확인하실 수 있습니다.</p>
     <div class="page-jump" aria-label="페이지 내 바로가기">
       <a href="#cases">비포·애프터 10건</a>
       <a href="#ohsa">체형평가 · OHSA 4명</a>
-      <a href="#inbody">인바디 83회</a>
+      <a href="#inbody">인바디 결과지 2장</a>
     </div>
   </div>
 </section>
@@ -980,14 +969,14 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
     <header class="sec-head">
       <span class="eyebrow">Real InBody Data · 비식별</span>
       <h2>실제 인바디 데이터</h2>
-      <p class="section-lead">이름·연락처를 제거한 실제 결과지 원본과, 수개월간 반복 측정한 누적 추적 데이터입니다. 단발성 인바디가 아니라 흐름을 보고 다음 주 처방을 바꿉니다.</p>
+      <p class="section-lead">이름·연락처를 제거한 실제 결과지 원본 2장과 4개월 대사회복 체성분 기록, 체형 비포·애프터 3종입니다. 단발성 인바디가 아니라 흐름을 보고 다음 주 처방을 바꿉니다.</p>
       <p class="note">※ 아래 수치는 실제 인바디 측정 기록에서 회원 식별 정보를 제거한 요약이며, 측정 환경·수분·식사 상태에 따라 같은 사람도 수치가 달라질 수 있습니다.</p>
     </header>
 
     <div class="inbody-summary">
       <div class="isum"><strong>2<small>장</small></strong><span>비식별 인바디 결과지 원본</span></div>
-      <div class="isum"><strong>5<small>건</small></strong><span>누적 추적 리포트 (회원 A~E)</span></div>
-      <div class="isum"><strong>83<small>회</small></strong><span>총 측정 횟수 · 사례별 6~26회</span></div>
+      <div class="isum"><strong>4<small>개월</small></strong><span>대사회복 체성분 리포트</span></div>
+      <div class="isum"><strong>3<small>종</small></strong><span>체형 비포 · 애프터</span></div>
     </div>
 
     <div class="track-head" style="margin-top:8px">
@@ -1042,18 +1031,6 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
       </article>
     </div>
 
-
-    <div class="track-head">
-      <div><h3>누적 추적 데이터 5건 · 회원 A~E (총 83회)</h3><p>수개월간 6~26회, 같은 기준으로 누적 추적한 인바디입니다. 아래 5건은 회원 실명을 제거한 실제 추적 기록입니다. (체형·OHSA 리포트의 사례 A~D와는 별개의 익명 표기입니다.)</p></div>
-      <span class="badge badge-accent">83회 · 비식별</span>
-    </div>
-    <div class="track-grid">
-      <article class="track-card is-wide" data-track="A"><div class="track-top"><span class="track-id"><b>A</b>회원 A · 체지방 감량 · 8회 추적</span><span class="track-period">6/17 ~ 11/10 · 약 5개월</span></div><h4>5개월 정석 체지방 감량 · 근손실 0</h4><p class="track-desc">체중을 내리면서 골격근량은 오히려 소폭 늘어난 5개월 기록입니다. 8회 측정 동안 체중 -9.4kg, 체지방 -10.3kg.</p><div class="track-metrics"><div class="tm"><span>체중</span><b>82.9 → 73.5 kg</b><i>-9.4kg</i></div><div class="tm"><span>골격근량</span><b>30.6 → 31.0 kg</b><i>+0.4kg</i></div><div class="tm"><span>체지방</span><b>29.0 → 18.7 kg</b><i>-10.3kg</i></div><div class="tm"><span>체지방률</span><b>35.0 → 25.4 %</b><i>-9.6%p</i></div></div><div class="chart" data-chart="A" aria-label="A 체중 추이 그래프"></div><details class="tbl-toggle"><summary>전체 측정 기록 보기 (8회)</summary><div class="tbl-scroll"><table class="tbl"><thead><tr><th>회차</th><th>측정일</th><th>체중 (kg)</th><th>골격근 (kg)</th><th>체지방 (kg)</th><th>체지방률</th></tr></thead><tbody><tr><td>1</td><td>6/17</td><td>82.9</td><td>30.6</td><td>29.0</td><td>35.0%</td></tr><tr><td>2</td><td>7/14</td><td>79.9</td><td>30.0</td><td>26.0</td><td>32.5%</td></tr><tr><td>3</td><td>8/3</td><td>78.0</td><td>30.4</td><td>25.0</td><td>32.1%</td></tr><tr><td>4</td><td>8/23</td><td>76.0</td><td>30.1</td><td>23.1</td><td>30.4%</td></tr><tr><td>5</td><td>10/13</td><td>74.3</td><td>30.2</td><td>21.5</td><td>28.9%</td></tr><tr><td>6</td><td>10/15</td><td>73.4</td><td>30.6</td><td>20.0</td><td>27.2%</td></tr><tr><td>7</td><td>10/28</td><td>74.0</td><td>30.8</td><td>19.8</td><td>26.8%</td></tr><tr><td>8</td><td>11/10</td><td>73.5</td><td>31.0</td><td>18.7</td><td>25.4%</td></tr></tbody></table></div></details></article>
-<article class="track-card" data-track="B"><div class="track-top"><span class="track-id"><b>B</b>회원 B · 바디 리컴포지션 · 6회 추적</span><span class="track-period">9/8 ~ 11/3 · 약 2개월</span></div><h4>2개월 바디 리컴포지션 · 골격근 +2.5kg</h4><p class="track-desc">체중은 2.2kg 늘었지만 골격근량이 2.5kg 늘고 체지방은 1.9kg 줄어든 재구성 기록입니다. 체중 6회·체성분 4회 측정.</p><div class="track-metrics"><div class="tm"><span>체중</span><b>52.8 → 55.0 kg</b><i>+2.2kg</i></div><div class="tm"><span>골격근량</span><b>21.4 → 23.9 kg</b><i>+2.5kg</i></div><div class="tm"><span>체지방</span><b>13.1 → 11.2 kg</b><i>-1.9kg</i></div><div class="tm"><span>체지방률</span><b>24.8 → 20.4 %</b><i>-4.4%p</i></div></div><div class="chart" data-chart="B" aria-label="B 체중 추이 그래프"></div><details class="tbl-toggle"><summary>전체 측정 기록 보기 (6회)</summary><div class="tbl-scroll"><table class="tbl"><thead><tr><th>회차</th><th>측정일</th><th>체중 (kg)</th><th>골격근 (kg)</th><th>체지방 (kg)</th><th>체지방률</th></tr></thead><tbody><tr><td>1</td><td>9/8</td><td>52.8</td><td>21.4</td><td>13.1</td><td>24.8%</td></tr><tr><td>2</td><td>9/15</td><td>53.7</td><td>—</td><td>—</td><td>—</td></tr><tr><td>3</td><td>9/22</td><td>53.1</td><td>—</td><td>—</td><td>—</td></tr><tr><td>4</td><td>9/29</td><td>53.9</td><td>23.0</td><td>11.6</td><td>21.5%</td></tr><tr><td>5</td><td>10/14</td><td>54.0</td><td>22.7</td><td>12.1</td><td>22.4%</td></tr><tr><td>6</td><td>11/3</td><td>55.0</td><td>23.9</td><td>11.2</td><td>20.4%</td></tr></tbody></table></div></details></article>
-<article class="track-card" data-track="C"><div class="track-top"><span class="track-id"><b>C</b>회원 C · 장기 추적 · 26회 추적</span><span class="track-period">1/19 ~ 6/15 · 약 5개월</span></div><h4>고도비만 장기 26회 추적 감량</h4><p class="track-desc">110.0kg에서 시작해 26회 측정 동안 103.0kg까지. 16회차(4/6) 체성분에서 체지방 42.6 → 39.9kg.</p><div class="track-metrics"><div class="tm"><span>체중 (26회차)</span><b>110.0 → 103.0 kg</b><i>-7.0kg</i></div><div class="tm"><span>체지방 (16회차)</span><b>42.6 → 39.9 kg</b><i>-2.7kg</i></div><div class="tm"><span>체지방률 (16회차)</span><b>38.7 → 37.8 %</b><i>-0.9%p</i></div><div class="tm"><span>골격근 (16회차)</span><b>38.4 → 38.0 kg</b><i>-0.4kg</i></div></div><div class="chart" data-chart="C" aria-label="C 체중 추이 그래프"></div><details class="tbl-toggle"><summary>전체 측정 기록 보기 (26회)</summary><div class="tbl-scroll"><table class="tbl"><thead><tr><th>회차</th><th>측정일</th><th>체중 (kg)</th><th>골격근 (kg)</th><th>체지방 (kg)</th><th>체지방률</th></tr></thead><tbody><tr><td>1</td><td>1/19</td><td>110.0</td><td>38.4</td><td>42.6</td><td>38.7%</td></tr><tr><td>2</td><td>1/26</td><td>109.9</td><td>—</td><td>—</td><td>—</td></tr><tr><td>3</td><td>2/2</td><td>109.1</td><td>—</td><td>—</td><td>—</td></tr><tr><td>4</td><td>2/5</td><td>110.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>5</td><td>2/11</td><td>108.7</td><td>—</td><td>—</td><td>—</td></tr><tr><td>6</td><td>2/23</td><td>107.1</td><td>37.2</td><td>41.7</td><td>38.9%</td></tr><tr><td>7</td><td>2/23</td><td>107.3</td><td>—</td><td>—</td><td>—</td></tr><tr><td>8</td><td>3/2</td><td>106.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>9</td><td>3/5</td><td>107.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>10</td><td>3/10</td><td>106.0</td><td>36.8</td><td>41.0</td><td>38.7%</td></tr><tr><td>11</td><td>3/16</td><td>107.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>12</td><td>3/19</td><td>106.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>13</td><td>3/23</td><td>106.7</td><td>—</td><td>—</td><td>—</td></tr><tr><td>14</td><td>3/30</td><td>106.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>15</td><td>4/2</td><td>106.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>16</td><td>4/6</td><td>105.6</td><td>38.0</td><td>39.9</td><td>37.8%</td></tr><tr><td>17</td><td>4/13</td><td>106.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>18</td><td>4/20</td><td>106.1</td><td>—</td><td>—</td><td>—</td></tr><tr><td>19</td><td>4/27</td><td>105.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>20</td><td>5/4</td><td>105.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>21</td><td>5/11</td><td>104.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>22</td><td>5/18</td><td>104.1</td><td>—</td><td>—</td><td>—</td></tr><tr><td>23</td><td>5/26</td><td>104.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>24</td><td>6/1</td><td>103.4</td><td>—</td><td>—</td><td>—</td></tr><tr><td>25</td><td>6/8</td><td>103.2</td><td>—</td><td>—</td><td>—</td></tr><tr><td>26</td><td>6/15</td><td>103.0</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></details></article>
-<article class="track-card" data-track="D"><div class="track-top"><span class="track-id"><b>D</b>회원 D · 장기 추적 · 26회 추적</span><span class="track-period">5/7 ~ 12/17 · 약 7개월</span></div><h4>장기 26회 체지방 감량 추적</h4><p class="track-desc">5/7 시작 후 10/14(19회차)에 체중 74.2kg로 최저점을 찍고, 연말 12/17까지 26회 연속 기록했습니다.</p><div class="track-metrics"><div class="tm"><span>최저 체중 (10/14)</span><b>81.9 → 74.2 kg</b><i>-7.7kg</i></div><div class="tm"><span>체지방 (19회차)</span><b>33.1 → 28.3 kg</b><i>-4.8kg</i></div><div class="tm"><span>체지방률 (19회차)</span><b>40.4 → 38.1 %</b><i>-2.3%p</i></div><div class="tm"><span>최종 체중 (12/17)</span><b>78.4 kg</b><i>26회차 기록</i></div></div><div class="chart" data-chart="D" aria-label="D 체중 추이 그래프"></div><details class="tbl-toggle"><summary>전체 측정 기록 보기 (26회)</summary><div class="tbl-scroll"><table class="tbl"><thead><tr><th>회차</th><th>측정일</th><th>체중 (kg)</th><th>골격근 (kg)</th><th>체지방 (kg)</th><th>체지방률</th></tr></thead><tbody><tr><td>1</td><td>5/7</td><td>81.9</td><td>26.9</td><td>33.1</td><td>40.4%</td></tr><tr><td>2</td><td>5/19</td><td>83.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>3</td><td>5/29</td><td>82.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>4</td><td>6/11</td><td>81.7</td><td>—</td><td>—</td><td>—</td></tr><tr><td>5</td><td>6/30</td><td>82.7</td><td>26.7</td><td>34.1</td><td>41.2%</td></tr><tr><td>6</td><td>7/9</td><td>82.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>7</td><td>7/30</td><td>80.9</td><td>26.4</td><td>33.0</td><td>40.8%</td></tr><tr><td>8</td><td>8/6</td><td>80.9</td><td>—</td><td>—</td><td>—</td></tr><tr><td>9</td><td>8/13</td><td>81.2</td><td>—</td><td>—</td><td>—</td></tr><tr><td>10</td><td>8/18</td><td>81.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>11</td><td>8/25</td><td>79.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>12</td><td>8/27</td><td>79.4</td><td>—</td><td>—</td><td>—</td></tr><tr><td>13</td><td>9/2</td><td>79.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>14</td><td>9/10</td><td>78.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>15</td><td>9/16</td><td>79.4</td><td>—</td><td>—</td><td>—</td></tr><tr><td>16</td><td>9/22</td><td>79.2</td><td>—</td><td>—</td><td>—</td></tr><tr><td>17</td><td>9/29</td><td>78.1</td><td>—</td><td>—</td><td>—</td></tr><tr><td>18</td><td>10/8</td><td>76.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>19</td><td>10/14</td><td>74.2</td><td>25.3</td><td>28.3</td><td>38.1%</td></tr><tr><td>20</td><td>10/20</td><td>75.2</td><td>—</td><td>—</td><td>—</td></tr><tr><td>21</td><td>11/5</td><td>77.1</td><td>—</td><td>—</td><td>—</td></tr><tr><td>22</td><td>11/10</td><td>75.3</td><td>25.0</td><td>29.5</td><td>39.2%</td></tr><tr><td>23</td><td>11/18</td><td>78.1</td><td>—</td><td>—</td><td>—</td></tr><tr><td>24</td><td>11/26</td><td>76.2</td><td>—</td><td>—</td><td>—</td></tr><tr><td>25</td><td>12/10</td><td>77.1</td><td>—</td><td>—</td><td>—</td></tr><tr><td>26</td><td>12/17</td><td>78.4</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></details></article>
-<article class="track-card" data-track="E"><div class="track-top"><span class="track-id"><b>E</b>회원 E · 장기 추적 · 17회 추적</span><span class="track-period">11/18 ~ 4/28 · 약 5개월</span></div><h4>17회 장기 감량 추적</h4><p class="track-desc">11/18 83.5kg에서 16회차(4/22) 77.1kg까지. 17회 측정 동안 체중 변화를 꾸준히 기록했습니다.</p><div class="track-metrics"><div class="tm"><span>체중 (16회차)</span><b>83.5 → 77.1 kg</b><i>-6.4kg</i></div><div class="tm"><span>체지방 (16회차)</span><b>36.8 → 33.3 kg</b><i>-3.5kg</i></div><div class="tm"><span>체지방률 (16회차)</span><b>44.1 → 43.2 %</b><i>-0.9%p</i></div><div class="tm"><span>골격근 (16회차)</span><b>25.7 → 24.1 kg</b><i>-1.6kg</i></div></div><div class="chart" data-chart="E" aria-label="E 체중 추이 그래프"></div><details class="tbl-toggle"><summary>전체 측정 기록 보기 (17회)</summary><div class="tbl-scroll"><table class="tbl"><thead><tr><th>회차</th><th>측정일</th><th>체중 (kg)</th><th>골격근 (kg)</th><th>체지방 (kg)</th><th>체지방률</th></tr></thead><tbody><tr><td>1</td><td>11/18</td><td>83.5</td><td>25.7</td><td>36.8</td><td>44.1%</td></tr><tr><td>2</td><td>11/25</td><td>84.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>3</td><td>12/1</td><td>84.7</td><td>—</td><td>—</td><td>—</td></tr><tr><td>4</td><td>12/8</td><td>83.7</td><td>—</td><td>—</td><td>—</td></tr><tr><td>5</td><td>12/16</td><td>85.6</td><td>—</td><td>—</td><td>—</td></tr><tr><td>6</td><td>12/24</td><td>84.7</td><td>—</td><td>—</td><td>—</td></tr><tr><td>7</td><td>1/6</td><td>84.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>8</td><td>2/10</td><td>82.7</td><td>—</td><td>—</td><td>—</td></tr><tr><td>9</td><td>2/18</td><td>82.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>10</td><td>3/2</td><td>82.2</td><td>—</td><td>—</td><td>—</td></tr><tr><td>11</td><td>3/13</td><td>81.0</td><td>—</td><td>—</td><td>—</td></tr><tr><td>12</td><td>3/19</td><td>81.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>13</td><td>3/24</td><td>79.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>14</td><td>4/9</td><td>79.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>15</td><td>4/16</td><td>78.5</td><td>—</td><td>—</td><td>—</td></tr><tr><td>16</td><td>4/22</td><td>77.1</td><td>24.1</td><td>33.3</td><td>43.2%</td></tr><tr><td>17</td><td>4/28</td><td>77.9</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></details></article>
-    </div>
 
     
     <div class="meta-card">
@@ -1159,7 +1136,7 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
   "use strict";
 
   var root = document.documentElement;
-  var CHART_DATA = {"A": {"aria": "회원 A 체중 추이 그래프 (6/17 → 11/10)", "labels": ["6/17", "7/14", "8/3", "8/23", "10/13", "10/15", "10/28", "11/10"], "tips": ["6/17", "7/14", "8/3", "8/23", "10/13", "10/15", "10/28", "11/10"], "weight": [82.9, 79.9, 78.0, 76.0, 74.3, 73.4, 74.0, 73.5], "muscle": [30.6, 30.0, 30.4, 30.1, 30.2, 30.6, 30.8, 31.0], "fat": [29.0, 26.0, 25.0, 23.1, 21.5, 20.0, 19.8, 18.7], "fatPct": [35.0, 32.5, 32.1, 30.4, 28.9, 27.2, 26.8, 25.4]}, "B": {"aria": "회원 B 체중 추이 그래프 (9/8 → 11/3)", "labels": ["9/8", "9/15", "9/22", "9/29", "10/14", "11/3"], "tips": ["9/8", "9/15", "9/22", "9/29", "10/14", "11/3"], "weight": [52.8, 53.7, 53.1, 53.9, 54.0, 55.0], "muscle": [21.4, null, null, 23.0, 22.7, 23.9], "fat": [13.1, null, null, 11.6, 12.1, 11.2], "fatPct": [24.8, null, null, 21.5, 22.4, 20.4]}, "C": {"aria": "회원 C 체중 추이 그래프 (1/19 → 6/15)", "labels": ["1/19", "1/26", "2/2", "2/5", "2/11", "2/23", "2/23", "3/2", "3/5", "3/10", "3/16", "3/19", "3/23", "3/30", "4/2", "4/6", "4/13", "4/20", "4/27", "5/4", "5/11", "5/18", "5/26", "6/1", "6/8", "6/15"], "tips": ["1/19", "1/26", "2/2", "2/5", "2/11", "2/23", "2/23", "3/2", "3/5", "3/10", "3/16", "3/19", "3/23", "3/30", "4/2", "4/6", "4/13", "4/20", "4/27", "5/4", "5/11", "5/18", "5/26", "6/1", "6/8", "6/15"], "weight": [110.0, 109.9, 109.1, 110.0, 108.7, 107.1, 107.3, 106.0, 107.6, 106.0, 107.0, 106.6, 106.7, 106.5, 106.5, 105.6, 106.0, 106.1, 105.6, 105.6, 104.6, 104.1, 104.0, 103.4, 103.2, 103.0], "muscle": [38.4, null, null, null, null, 37.2, null, null, null, 36.8, null, null, null, null, null, 38.0, null, null, null, null, null, null, null, null, null, null], "fat": [42.6, null, null, null, null, 41.7, null, null, null, 41.0, null, null, null, null, null, 39.9, null, null, null, null, null, null, null, null, null, null], "fatPct": [38.7, null, null, null, null, 38.9, null, null, null, 38.7, null, null, null, null, null, 37.8, null, null, null, null, null, null, null, null, null, null]}, "D": {"aria": "회원 D 체중 추이 그래프 (5/7 → 12/17)", "labels": ["5/7", "5/19", "5/29", "6/11", "6/30", "7/9", "7/30", "8/6", "8/13", "8/18", "8/25", "8/27", "9/2", "9/10", "9/16", "9/22", "9/29", "10/8", "10/14", "10/20", "11/5", "11/10", "11/18", "11/26", "12/10", "12/17"], "tips": ["5/7", "5/19", "5/29", "6/11", "6/30", "7/9", "7/30", "8/6", "8/13", "8/18", "8/25", "8/27", "9/2", "9/10", "9/16", "9/22", "9/29", "10/8", "10/14", "10/20", "11/5", "11/10", "11/18", "11/26", "12/10", "12/17"], "weight": [81.9, 83.5, 82.0, 81.7, 82.7, 82.5, 80.9, 80.9, 81.2, 81.6, 79.5, 79.4, 79.6, 78.6, 79.4, 79.2, 78.1, 76.6, 74.2, 75.2, 77.1, 75.3, 78.1, 76.2, 77.1, 78.4], "muscle": [26.9, null, null, null, 26.7, null, 26.4, null, null, null, null, null, null, null, null, null, null, null, 25.3, null, null, 25.0, null, null, null, null], "fat": [33.1, null, null, null, 34.1, null, 33.0, null, null, null, null, null, null, null, null, null, null, null, 28.3, null, null, 29.5, null, null, null, null], "fatPct": [40.4, null, null, null, 41.2, null, 40.8, null, null, null, null, null, null, null, null, null, null, null, 38.1, null, null, 39.2, null, null, null, null]}, "E": {"aria": "회원 E 체중 추이 그래프 (11/18 → 4/28)", "labels": ["11/18", "11/25", "12/1", "12/8", "12/16", "12/24", "1/6", "2/10", "2/18", "3/2", "3/13", "3/19", "3/24", "4/9", "4/16", "4/22", "4/28"], "tips": ["11/18", "11/25", "12/1", "12/8", "12/16", "12/24", "1/6", "2/10", "2/18", "3/2", "3/13", "3/19", "3/24", "4/9", "4/16", "4/22", "4/28"], "weight": [83.5, 84.6, 84.7, 83.7, 85.6, 84.7, 84.0, 82.7, 82.0, 82.2, 81.0, 81.5, 79.5, 79.5, 78.5, 77.1, 77.9], "muscle": [25.7, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 24.1, null], "fat": [36.8, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 33.3, null], "fatPct": [44.1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 43.2, null]}, "META": {"aria": "4개월 대사회복 체성분 변화 그래프 (체중·체지방·골격근)", "labels": ["8월 5일", "8월 8일", "9월 29일", "11월 17일", "11월 24일", "12월 10일"], "tips": ["8월 5일", "8월 8일", "9월 29일", "11월 17일", "11월 24일", "12월 10일"], "weight": [73.1, 72.8, 71.5, 70.0, 69.5, 68.1], "muscle": [24.2, 24.4, 23.7, 24.7, 25.1, 24.3], "fat": [29.0, 28.4, 28.2, 25.0, 23.9, 23.9], "fatPct": [39.7, 39.0, 39.4, 35.7, 34.4, 35.1]}};
+  var CHART_DATA = {"META": {"aria": "4개월 대사회복 체성분 변화 그래프 (체중·체지방·골격근)", "labels": ["8월 5일", "8월 8일", "9월 29일", "11월 17일", "11월 24일", "12월 10일"], "tips": ["8월 5일", "8월 8일", "9월 29일", "11월 17일", "11월 24일", "12월 10일"], "weight": [73.1, 72.8, 71.5, 70.0, 69.5, 68.1], "muscle": [24.2, 24.4, 23.7, 24.7, 25.1, 24.3], "fat": [29.0, 28.4, 28.2, 25.0, 23.9, 23.9], "fatPct": [39.7, 39.0, 39.4, 35.7, 34.4, 35.1]}};
 
   /* ------------------------------------------------------------ theme */
   var themeBtns = Array.prototype.slice.call(document.querySelectorAll(".js-theme"));
