@@ -496,6 +496,7 @@
   }
   .cloud-status.ok { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
   .cloud-status.warn { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
+  .cloud-status.pending { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); border-style: dashed; }
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
     background: rgba(10, 14, 10, 0.45); padding: 0;
@@ -2008,6 +2009,14 @@
   function setMemberCloudStatus(text) {
     var s = el('m-cloud-status');
     if (!s) return;
+    // While a remote refresh is on hold for typing (pendingSilentRender), show a small waiting notice
+    if (pendingSilentRender) {
+      s.textContent = 'Update ready — applies after saving';
+      s.className = 'cloud-status pending';
+      s.setAttribute('data-pending-render', 'true');
+      return;
+    }
+    s.removeAttribute('data-pending-render');
     if (!cloudOn()) {
       s.textContent = 'Cloud not configured · saved on this device only.';
       s.className = 'cloud-status warn';
@@ -3993,7 +4002,8 @@
     if (!demoForced) return false;
     // In ?demo=1 practice mode, the back button goes straight to the promo homepage (./pt.html)
     // instead of restoring the linked device state and showing the PIN window (localStorage is left as it was)
-    try { location.href = './pt.html'; } catch (e) {}
+    // location.replace keeps ?demo=1 out of the history stack (no mobile back-button loop)
+    try { location.replace('./pt.html'); } catch (e) {}
     return true;
   }
   function renderAll() {
@@ -4063,7 +4073,14 @@
     draftDirty = false;
     clearDraftLocal(m, date);
     saveState();
-    renderMember();
+    if (pendingSilentRender) {
+      // Saving ends the edit, so apply the remote update that was held back right away
+      pendingSilentRender = false;
+      syncDraft();
+      renderAll();
+    } else {
+      renderMember();
+    }
     var t = el('m-save');
     if (t) t.textContent = labelSave(existed);
     showSavedBanner(existed);
@@ -4974,7 +4991,7 @@
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
     saveState();
-    if (memberInputBusy()) { pendingSilentRender = true; return true; }
+    if (memberInputBusy()) { pendingSilentRender = true; setMemberCloudStatus(''); return true; }
     syncDraft();
     renderAll();
     return true;

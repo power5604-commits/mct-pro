@@ -165,6 +165,8 @@
   }
   .daily-day:active { transform: scale(0.97); }
   .daily-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .daily-day:disabled { opacity: 0.42; cursor: default; }
+  .daily-day:disabled:active { transform: none; }
   .daily-day .daily-day-date { font-weight: 800; }
   .daily-day .daily-day-wd { font-size: 9.5px; font-weight: 800; color: var(--muted); }
   .daily-day .daily-day-tag { font-size: 9px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--accent-ink); }
@@ -3457,7 +3459,7 @@
   function renderTrainer() {
     renderCurrentMemberBar();
     var m = curMember();
-    if (!m) return;
+    if (!m) { renderTrainerDaily(null); return; }
     setText('t-member-count', '회원 ' + appState.members.length + '명');
     var pct = ptPct(m);
     setText('t-pt-count', m.ptUsed + ' / ' + m.ptTotal + '회');
@@ -3596,6 +3598,8 @@
     return d ? ((d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')') : String(date || '');
   }
   function trainerDailySetFilter(date) {
+    // 미래 날짜는 필터에서 제외한다(오늘 포함 과거 날짜만 클릭 가능)
+    if (date && date > todayISO()) return trainerDailyFilterDate;
     // 같은 날짜를 한 번 더 누르거나 빈 값이면 최근 14일 전체 보기로 복귀
     trainerDailyFilterDate = (date && trainerDailyFilterDate !== date) ? date : '';
     renderTrainerDaily(curMember());
@@ -3660,7 +3664,20 @@
     var weekHost = el('t-daily-week');
     var listHost = el('t-daily-list');
     var badge = el('t-daily-count');
-    if (!weekHost || !listHost || !m) return;
+    if (!weekHost || !listHost) return;
+    if (!m) {
+      // 회원이 없거나 삭제 직후: 이전 회원의 날짜 스트립·일지·필터 잔상을 완전히 지운다
+      weekHost.innerHTML = '';
+      listHost.innerHTML = '';
+      var emptyBar = el('t-daily-filter-bar');
+      var emptyLabel = el('t-daily-filter-label');
+      if (emptyBar) emptyBar.hidden = true;
+      if (emptyLabel) emptyLabel.textContent = '';
+      if (badge) badge.textContent = '최근 14일 0일';
+      trainerDailyFilterDate = '';
+      trainerDailyFilterMemberId = '';
+      return;
+    }
     var today = todayISO();
     var dates = trainerWeekDates(today);
     var mid = m.id || '';
@@ -3673,9 +3690,12 @@
       var has = trainerDailyPageExists(m, date);
       var tag = has ? trainerDailyTagOf(m, date) : '';
       var selected = filterDate === date;
+      var isFuture = date > today;
       var cell = document.createElement('button');
       cell.type = 'button';
-      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '');
+      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '') + (isFuture ? ' future' : '');
+      cell.disabled = isFuture;
+      if (isFuture) cell.setAttribute('aria-disabled', 'true');
       cell.setAttribute('data-daily-date', date);
       cell.setAttribute('aria-pressed', selected ? 'true' : 'false');
       var full = trainerDailyFullLabel(date);

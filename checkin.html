@@ -496,6 +496,7 @@
   }
   .cloud-status.ok { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
   .cloud-status.warn { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
+  .cloud-status.pending { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); border-style: dashed; }
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
     background: rgba(10, 14, 10, 0.45); padding: 0;
@@ -1966,6 +1967,14 @@
   function setMemberCloudStatus(text) {
     var s = el('m-cloud-status');
     if (!s) return;
+    // 원격 갱신이 입력 중이라 보류(pendingSilentRender)된 동안에는 작은 대기 안내를 띄운다
+    if (pendingSilentRender) {
+      s.textContent = '새 업데이트 대기 중 · 저장/포커스 해제 시 반영';
+      s.className = 'cloud-status pending';
+      s.setAttribute('data-pending-render', 'true');
+      return;
+    }
+    s.removeAttribute('data-pending-render');
     if (!cloudOn()) {
       s.textContent = '클라우드 미설정 · 이 기기에만 저장돼요.';
       s.className = 'cloud-status warn';
@@ -3959,7 +3968,8 @@
     if (!demoForced) return false;
     // ?demo=1 체험 모드에서 '처음으로 가기' → 기기에 저장된 연동 상태를 복원하거나 PIN 창을 띄우지 않고
     // 바로 홍보 홈페이지로 이동한다 (localStorage 는 체험 중에도 건드리지 않았으므로 그대로 남는다)
-    try { location.href = './pt.html'; } catch (e) {}
+    // location.replace 로 이동해 ?demo=1 기록이 히스토리에 남지 않게 한다(모바일 뒤로가기 루프 방지)
+    try { location.replace('./pt.html'); } catch (e) {}
     return true;
   }
   function renderAll() {
@@ -4029,7 +4039,14 @@
     draftDirty = false;
     clearDraftLocal(m, date);
     saveState();
-    renderMember();
+    if (pendingSilentRender) {
+      // 저장으로 입력이 끝났으니 보류해 둔 원격 갱신을 바로 반영한다
+      pendingSilentRender = false;
+      syncDraft();
+      renderAll();
+    } else {
+      renderMember();
+    }
     var t = el('m-save');
     if (t) t.textContent = labelSave(existed);
     showSavedBanner(existed);
@@ -4940,7 +4957,7 @@
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
     saveState();
-    if (memberInputBusy()) { pendingSilentRender = true; return true; }
+    if (memberInputBusy()) { pendingSilentRender = true; setMemberCloudStatus(''); return true; }
     syncDraft();
     renderAll();
     return true;

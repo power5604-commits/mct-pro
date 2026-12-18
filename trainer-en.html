@@ -165,6 +165,8 @@
   }
   .daily-day:active { transform: scale(0.97); }
   .daily-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .daily-day:disabled { opacity: 0.42; cursor: default; }
+  .daily-day:disabled:active { transform: none; }
   .daily-day .daily-day-date { font-weight: 800; }
   .daily-day .daily-day-wd { font-size: 9.5px; font-weight: 800; color: var(--muted); }
   .daily-day .daily-day-tag { font-size: 9px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--accent-ink); }
@@ -3490,7 +3492,7 @@
   function renderTrainer() {
     renderCurrentMemberBar();
     var m = curMember();
-    if (!m) return;
+    if (!m) { renderTrainerDaily(null); return; }
     setText('t-member-count', appState.members.length + (appState.members.length === 1 ? ' member' : ' members'));
     var pct = ptPct(m);
     setText('t-pt-count', m.ptUsed + ' / ' + m.ptTotal + ' sessions');
@@ -3629,6 +3631,8 @@
     return d ? ((d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')') : String(date || '');
   }
   function trainerDailySetFilter(date) {
+    // Future dates are not filterable (only today and past dates can be clicked)
+    if (date && date > todayISO()) return trainerDailyFilterDate;
     // tapping the same date again (or an empty value) returns to the full recent-14-day list
     trainerDailyFilterDate = (date && trainerDailyFilterDate !== date) ? date : '';
     renderTrainerDaily(curMember());
@@ -3693,7 +3697,20 @@
     var weekHost = el('t-daily-week');
     var listHost = el('t-daily-list');
     var badge = el('t-daily-count');
-    if (!weekHost || !listHost || !m) return;
+    if (!weekHost || !listHost) return;
+    if (!m) {
+      // No member (or right after a deletion): wipe the previous member's days, logs and filter completely
+      weekHost.innerHTML = '';
+      listHost.innerHTML = '';
+      var emptyBar = el('t-daily-filter-bar');
+      var emptyLabel = el('t-daily-filter-label');
+      if (emptyBar) emptyBar.hidden = true;
+      if (emptyLabel) emptyLabel.textContent = '';
+      if (badge) badge.textContent = 'Last 14 days: 0';
+      trainerDailyFilterDate = '';
+      trainerDailyFilterMemberId = '';
+      return;
+    }
     var today = todayISO();
     var dates = trainerWeekDates(today);
     var mid = m.id || '';
@@ -3706,9 +3723,12 @@
       var has = trainerDailyPageExists(m, date);
       var tag = has ? trainerDailyTagOf(m, date) : '';
       var selected = filterDate === date;
+      var isFuture = date > today;
       var cell = document.createElement('button');
       cell.type = 'button';
-      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '');
+      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '') + (isFuture ? ' future' : '');
+      cell.disabled = isFuture;
+      if (isFuture) cell.setAttribute('aria-disabled', 'true');
       cell.setAttribute('data-daily-date', date);
       cell.setAttribute('aria-pressed', selected ? 'true' : 'false');
       var full = trainerDailyFullLabel(date);
