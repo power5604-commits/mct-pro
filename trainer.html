@@ -309,12 +309,17 @@
   .row.wrap { flex-wrap: wrap; }
   .row > .input-box { flex: 1; }
   /* 회원 등록 · PIN · 체크인 링크 영역: 모바일에서도 큼직한 입력칸 (16px = iOS 자동 확대 방지) */
-  .manage-zone .input-box {
-    font-size: 16px; min-height: 46px; padding: 12px 14px; flex: 1 1 auto;
+  .manage-zone .row > .input-box {
+    width: auto; flex: 1 1 0%; min-width: 0; font-size: 16px; min-height: 46px; padding: 12px 14px;
   }
   .manage-zone .row > .primary-btn,
   .manage-zone .row > .sec-btn {
-    flex: 0 0 auto; min-height: 46px; white-space: nowrap;
+    width: auto; flex: 0 0 auto; padding: 0 16px; min-height: 46px; white-space: nowrap; margin-top: 0;
+  }
+  /* 혼자 한 줄에 있는 버튼(③ 체크인 링크 복사 등)은 카드 안쪽 너비 100% 유지 */
+  .manage-zone .row > .primary-btn:only-child,
+  .manage-zone .row > .sec-btn:only-child {
+    width: 100%; flex: 1 1 100%; box-sizing: border-box;
   }
   .manage-zone .input-box.pin-attention {
     border-color: var(--danger);

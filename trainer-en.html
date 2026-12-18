@@ -309,12 +309,17 @@
   .row.wrap { flex-wrap: wrap; }
   .row > .input-box { flex: 1; }
   /* Member registration · PIN · check-in link zone: large inputs on mobile (16px = no iOS zoom) */
-  .manage-zone .input-box {
-    font-size: 16px; min-height: 46px; padding: 12px 14px; flex: 1 1 auto;
+  .manage-zone .row > .input-box {
+    width: auto; flex: 1 1 0%; min-width: 0; font-size: 16px; min-height: 46px; padding: 12px 14px;
   }
   .manage-zone .row > .primary-btn,
   .manage-zone .row > .sec-btn {
-    flex: 0 0 auto; min-height: 46px; white-space: nowrap;
+    width: auto; flex: 0 0 auto; padding: 0 16px; min-height: 46px; white-space: nowrap; margin-top: 0;
+  }
+  /* Solo buttons on their own row (e.g. ③ copy check-in link) keep the full inner card width */
+  .manage-zone .row > .primary-btn:only-child,
+  .manage-zone .row > .sec-btn:only-child {
+    width: 100%; flex: 1 1 100%; box-sizing: border-box;
   }
   .manage-zone .input-box.pin-attention {
     border-color: var(--danger);
