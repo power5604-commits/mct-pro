@@ -605,6 +605,12 @@
   .ot-entry { width: 100%; border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--accent-ink); border-radius: 14px; padding: 13px 12px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; margin: 10px 0 12px; }
   .ot-entry:active { transform: scale(0.99); }
   #m-ot-panel textarea { width: 100%; min-height: 74px; }
+  .ot-consent { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; }
+  .ot-consent.is-error { border-color: #f59e0b; }
+  .ot-consent input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+  .ot-consent-tx { display: flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .ot-consent-tx b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+  #m-ot-consent-msg { margin-top: 8px; }
   body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
   body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
   body.ot-open #m-saved-banner { display: none !important; }
@@ -958,6 +964,11 @@
       </div>
       <div class="sub-title"><span>Anything we should know (optional)</span></div>
       <textarea class="coach-input" id="m-ot-memo" maxlength="300" placeholder="e.g. My lower back is sensitive, so I want to avoid heavy lifts." aria-label="Anything we should know (optional)"></textarea>
+      <label class="ot-consent" for="m-ot-consent">
+        <input type="checkbox" id="m-ot-consent" required aria-describedby="m-ot-consent-tx">
+        <span class="ot-consent-tx" id="m-ot-consent-tx"><b>Consent to collection and use of personal information (required)</b><span>Items collected: name · phone number · workout survey<br>Purpose: contact for free OT/PT consultation and pre-assessment</span></span>
+      </label>
+      <div class="cloud-status warn" id="m-ot-consent-msg" role="alert" hidden>Please agree to the collection and use of your personal information. (required)</div>
       <button class="primary-btn" id="m-ot-submit" type="button" style="margin-top:12px">Book my free OT</button>
       <div class="cloud-status" id="m-ot-status" hidden></div>
     </div>
@@ -1649,6 +1660,8 @@
   }
 
   function saveState() {
+    // In ?demo=1 practice mode never overwrite the real member link data stored on this device
+    if (demoForced) return;
     try { localStorage.setItem(STATE_KEY, JSON.stringify(appState)); } catch (e) {}
   }
 
@@ -3427,6 +3440,9 @@
   // =========================================================================
   var entryMode = false;      // whether this is the entry screen (no check-in link)
   var demoOpen = false;       // whether the demo dashboard was opened from 'Take a quick tour'
+  var demoForced = false;     // ?demo=1 (without cid) — practice mode dashboard opened without the PIN gate, even when linked
+  var demoPrevState = null;   // the state stored on this device before ?demo=1 (kept in memory only; localStorage is never overwritten)
+  var entryBackBase = null;   // the default label of the back button ('← Back to entry')
   var entrySlide = 0;         // index of the feature slide on screen
   var entryAutoTimer = null;  // auto-advance timer
   var ENTRY_AUTO_MS = 3500;   // auto-advance interval
@@ -3492,7 +3508,11 @@
       brand.textContent = showing ? ENTRY_BRAND : entryBrandBase;
     }
     if (card) card.hidden = !showing;
-    if (back) back.hidden = !(entryMode && demoOpen);
+    if (back) {
+      if (entryBackBase === null) entryBackBase = back.textContent;
+      back.hidden = !((entryMode && demoOpen) || demoForced);
+      back.textContent = demoForced ? '← Back' : entryBackBase;
+    }
     if (document.body) {
       document.body.classList.toggle('entry-mode', showing);
       document.body.classList.toggle('demo-open', entryMode && demoOpen);
@@ -3509,6 +3529,7 @@
     return true;
   }
   function entryCloseDemo() {
+    if (demoForced) return exitDemoMode();
     demoOpen = false;
     if (document.body && document.body.classList.contains('ot-open')) otClose();
     renderEntry();
@@ -3516,6 +3537,38 @@
     if (card && card.scrollIntoView) {
       try { card.scrollIntoView({ block: 'start' }); } catch (e) {}
     }
+    return true;
+  }
+  function enterDemoMode() {
+    // ?demo=1 (no cid): open the practice (demo) dashboard straight away without the PIN gate, even when localStorage has linked=true.
+    // The real stored member link state is never deleted or overwritten — only swapped in memory, with saveState() blocked.
+    if (demoForced) return true;
+    demoPrevState = appState;
+    appState = seedState();
+    demoForced = true;
+    demoOpen = true;
+    stopEntryAuto();
+    return true;
+  }
+  function exitDemoMode() {
+    if (!demoForced) return false;
+    demoForced = false;
+    demoOpen = false;
+    if (demoPrevState) { appState = demoPrevState; demoPrevState = null; }
+    if (document.body && document.body.classList.contains('ot-open')) otClose();
+    syncDraft();
+    renderAll();
+    initPinGate();
+    if (cloudOn() && appState && appState.linked) {
+      setTimeout(function () { pullCloudNow(true); }, 350);
+      setTimeout(function () { refreshProfile(); }, 260);
+    }
+    // Drop only demo=1 from the URL so a reload returns to the normal screen
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('demo');
+      history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+    } catch (e) {}
     return true;
   }
   function renderAll() {
@@ -3845,6 +3898,7 @@
     timeLabels: { morning: 'morning', afternoon: 'afternoon', evening: 'evening', weekend: 'weekend' },
     needName: 'Please enter your name.',
     needPhone: 'Please enter a valid phone number (digits only).',
+    needConsent: 'Please agree to the collection and use of your personal information. (required)',
     unready: 'Booking is not set up yet. Please tell your trainer directly.',
     sending: 'Sending your request…',
     fail: 'Could not send the request. Please try again in a moment.'
@@ -3907,6 +3961,7 @@
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = false;
     otPaintPicks();
+    otConsentError(false);
     if (otStored()) otShowDone(); else otShowForm();
     otStatusLine('', '');
     return true;
@@ -3939,12 +3994,30 @@
       memo: val('m-ot-memo').slice(0, 300) || null
     };
   }
+  // Required privacy consent checkbox — show a warning message when it is not ticked
+  function otConsentError(show) {
+    var box = el('m-ot-consent-msg');
+    if (box) box.hidden = !show;
+    var cb = el('m-ot-consent');
+    if (cb) cb.setAttribute('aria-invalid', show ? 'true' : 'false');
+    var box2 = cb && cb.closest ? cb.closest('.ot-consent') : null;
+    if (box2) box2.classList.toggle('is-error', !!show);
+    return !!show;
+  }
   // Anonymous request: apikey only, anon INSERT (return=minimal leaves no response body)
   function otSubmit() {
     var p = otPayload();
     var digits = String(p.phone || '').replace(/[^0-9]/g, '');
     if (!p.name) { otStatusLine(OT_L.needName, 'warn'); return Promise.resolve({ ok: false, reason: 'name' }); }
     if (digits.length < 7 || digits.length > 15) { otStatusLine(OT_L.needPhone, 'warn'); return Promise.resolve({ ok: false, reason: 'phone' }); }
+    var consent = el('m-ot-consent');
+    if (!consent || !consent.checked) {
+      otConsentError(true);
+      otStatusLine(OT_L.needConsent, 'warn');
+      if (consent && consent.focus) { try { consent.focus(); } catch (e) {} }
+      return Promise.resolve({ ok: false, reason: 'consent' });
+    }
+    otConsentError(false);
     var cfg = otCfg();
     if (!cfg.url || !cfg.key) { otStatusLine(OT_L.unready, 'warn'); return Promise.resolve({ ok: false, reason: 'cloud' }); }
     var btn = el('m-ot-submit');
@@ -3991,6 +4064,8 @@
       var n = el(id);
       if (n) n.value = '';
     });
+    if (el('m-ot-consent')) el('m-ot-consent').checked = false;
+    otConsentError(false);
     otPaintPicks();
     otShowForm();
     otStatusLine('', '');
@@ -4030,6 +4105,12 @@
       });
     }
     if (el('m-ot-close')) el('m-ot-close').addEventListener('click', function () { otClose(); });
+    if (el('m-ot-consent')) el('m-ot-consent').addEventListener('change', function (e) {
+      if (e.target && e.target.checked) {
+        otConsentError(false);
+        if (el('m-ot-status') && el('m-ot-status').textContent === OT_L.needConsent) otStatusLine('', '');
+      }
+    });
     if (el('m-ot-submit')) el('m-ot-submit').addEventListener('click', function () { otSubmit(); });
     if (el('m-ot-again')) el('m-ot-again').addEventListener('click', function () { otReset(); });
     Array.prototype.forEach.call(document.querySelectorAll('#m-ot-panel [data-ot]'), function (b) {
@@ -4914,6 +4995,11 @@
       appState.members.push(dm);
       appState.activeId = dm.id;
     }
+    // ?demo=1 (no cid): bypass the PIN gate and open the practice (demo) dashboard directly, even on a device with a stored member link
+    try {
+      var demoSp = new URLSearchParams(String(location.search || ''));
+      if (!demoSp.get('cid') && String(location.hash || '').indexOf('#checkin=') !== 0 && demoSp.get('demo') === '1') enterDemoMode();
+    } catch (e) {}
     saveState();
     bindEvents();
     applyRoute();
@@ -5040,7 +5126,8 @@
       prev: function () { return entryGoSlide(entrySlide - 1, true); },
       autoRunning: function () { return !!entryAutoTimer; },
       stopAuto: stopEntryAuto,
-      brand: function () { var b = el('brand-line'); return b ? b.textContent : ''; }
+      brand: function () { var b = el('brand-line'); return b ? b.textContent : ''; },
+      demo: function () { return !!demoForced; }
     },
     normalizeIntent: normalizeIntent,
     normalizeCond: normalizeCond,

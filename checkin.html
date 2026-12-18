@@ -605,6 +605,12 @@
   .ot-entry { width: 100%; border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--accent-ink); border-radius: 14px; padding: 13px 12px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; margin: 10px 0 12px; }
   .ot-entry:active { transform: scale(0.99); }
   #m-ot-panel textarea { width: 100%; min-height: 74px; }
+  .ot-consent { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; }
+  .ot-consent.is-error { border-color: #f59e0b; }
+  .ot-consent input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+  .ot-consent-tx { display: flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .ot-consent-tx b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+  #m-ot-consent-msg { margin-top: 8px; }
   body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
   body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
   body.ot-open #m-saved-banner { display: none !important; }
@@ -958,6 +964,11 @@
       </div>
       <div class="sub-title"><span>고민 메모 (선택)</span></div>
       <textarea class="coach-input" id="m-ot-memo" maxlength="300" placeholder="예: 허리가 안 좋아서 무리한 운동은 피하고 싶어요." aria-label="고민 메모 (선택)"></textarea>
+      <label class="ot-consent" for="m-ot-consent">
+        <input type="checkbox" id="m-ot-consent" required aria-describedby="m-ot-consent-tx">
+        <span class="ot-consent-tx" id="m-ot-consent-tx"><b>개인정보 수집·이용 동의 (필수)</b><span>수집 항목: 이름 · 전화번호 · 운동 설문<br>이용 목적: 무료 OT·PT 상담 연락 및 사전 분석</span></span>
+      </label>
+      <div class="cloud-status warn" id="m-ot-consent-msg" role="alert" hidden>개인정보 수집·이용에 동의해 주세요. (필수)</div>
       <button class="primary-btn" id="m-ot-submit" type="button" style="margin-top:12px">무료 OT 신청하기</button>
       <div class="cloud-status" id="m-ot-status" hidden></div>
     </div>
@@ -1607,6 +1618,8 @@
   }
 
   function saveState() {
+    // ?demo=1 연습 모드에서는 기기에 저장된 실제 회원 연동 데이터를 덮어쓰지 않는다
+    if (demoForced) return;
     try { localStorage.setItem(STATE_KEY, JSON.stringify(appState)); } catch (e) {}
   }
 
@@ -3393,6 +3406,9 @@
   // =========================================================================
   var entryMode = false;      // 지금이 입구 화면인지 (체크인 링크 없음)
   var demoOpen = false;       // '미리 체험해 보기'로 데모 대시보드를 펼쳤는지
+  var demoForced = false;     // ?demo=1(cid 없음) — 기기에 회원 연동이 저장돼 있어도 PIN 없이 여는 연습(체험) 모드
+  var demoPrevState = null;   // ?demo=1 진입 전 기기에 있던 상태(메모리 보관용 · localStorage 는 건드리지 않음)
+  var entryBackBase = null;   // '← 입구로' 기본 라벨
   var entrySlide = 0;         // 지금 보이는 기능 슬라이드 번호
   var entryAutoTimer = null;  // 자동 넘김 타이머
   var ENTRY_AUTO_MS = 3500;   // 자동 넘김 간격
@@ -3458,7 +3474,11 @@
       brand.textContent = showing ? ENTRY_BRAND : entryBrandBase;
     }
     if (card) card.hidden = !showing;
-    if (back) back.hidden = !(entryMode && demoOpen);
+    if (back) {
+      if (entryBackBase === null) entryBackBase = back.textContent;
+      back.hidden = !((entryMode && demoOpen) || demoForced);
+      back.textContent = demoForced ? '← 돌아가기' : entryBackBase;
+    }
     if (document.body) {
       document.body.classList.toggle('entry-mode', showing);
       document.body.classList.toggle('demo-open', entryMode && demoOpen);
@@ -3475,6 +3495,7 @@
     return true;
   }
   function entryCloseDemo() {
+    if (demoForced) return exitDemoMode();
     demoOpen = false;
     if (document.body && document.body.classList.contains('ot-open')) otClose();
     renderEntry();
@@ -3482,6 +3503,38 @@
     if (card && card.scrollIntoView) {
       try { card.scrollIntoView({ block: 'start' }); } catch (e) {}
     }
+    return true;
+  }
+  function enterDemoMode() {
+    // ?demo=1 (cid 없음): localStorage 에 linked=true 가 있어도 PIN 게이트 없이 연습(체험) 모드 대시보드를 바로 연다.
+    // 저장된 실제 회원 연동 상태는 지우거나 덮어쓰지 않는다 — 메모리에서만 체험 상태로 바꾸고 saveState() 저장을 막는다.
+    if (demoForced) return true;
+    demoPrevState = appState;
+    appState = seedState();
+    demoForced = true;
+    demoOpen = true;
+    stopEntryAuto();
+    return true;
+  }
+  function exitDemoMode() {
+    if (!demoForced) return false;
+    demoForced = false;
+    demoOpen = false;
+    if (demoPrevState) { appState = demoPrevState; demoPrevState = null; }
+    if (document.body && document.body.classList.contains('ot-open')) otClose();
+    syncDraft();
+    renderAll();
+    initPinGate();
+    if (cloudOn() && appState && appState.linked) {
+      setTimeout(function () { pullCloudNow(true); }, 350);
+      setTimeout(function () { refreshProfile(); }, 260);
+    }
+    // 주소에서 demo=1 만 지워 새로고침해도 정상 화면으로 돌아가게 한다
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('demo');
+      history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+    } catch (e) {}
     return true;
   }
   function renderAll() {
@@ -3811,6 +3864,7 @@
     timeLabels: { morning: '오전', afternoon: '오후', evening: '저녁', weekend: '주말' },
     needName: '이름을 입력해 주세요.',
     needPhone: '전화번호를 숫자로 정확히 입력해 주세요.',
+    needConsent: '개인정보 수집·이용에 동의해 주세요. (필수)',
     unready: '예약 접수처가 아직 준비되지 않았어요. 트레이너에게 직접 알려 주세요.',
     sending: '신청서를 보내는 중…',
     fail: '신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'
@@ -3873,6 +3927,7 @@
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = false;
     otPaintPicks();
+    otConsentError(false);
     if (otStored()) otShowDone(); else otShowForm();
     otStatusLine('', '');
     return true;
@@ -3905,12 +3960,30 @@
       memo: val('m-ot-memo').slice(0, 300) || null
     };
   }
+  // 개인정보 수집·이용 동의(필수) 체크박스 — 미체크 시 제출 버튼 아래가 아니라 옆/위에 안내 문구를 보여준다
+  function otConsentError(show) {
+    var box = el('m-ot-consent-msg');
+    if (box) box.hidden = !show;
+    var cb = el('m-ot-consent');
+    if (cb) cb.setAttribute('aria-invalid', show ? 'true' : 'false');
+    var box2 = cb && cb.closest ? cb.closest('.ot-consent') : null;
+    if (box2) box2.classList.toggle('is-error', !!show);
+    return !!show;
+  }
   // 익명 신청: apikey 만 붙여 anon INSERT (return=minimal 이라 응답 본문이 없어요)
   function otSubmit() {
     var p = otPayload();
     var digits = String(p.phone || '').replace(/[^0-9]/g, '');
     if (!p.name) { otStatusLine(OT_L.needName, 'warn'); return Promise.resolve({ ok: false, reason: 'name' }); }
     if (digits.length < 9 || digits.length > 11) { otStatusLine(OT_L.needPhone, 'warn'); return Promise.resolve({ ok: false, reason: 'phone' }); }
+    var consent = el('m-ot-consent');
+    if (!consent || !consent.checked) {
+      otConsentError(true);
+      otStatusLine(OT_L.needConsent, 'warn');
+      if (consent && consent.focus) { try { consent.focus(); } catch (e) {} }
+      return Promise.resolve({ ok: false, reason: 'consent' });
+    }
+    otConsentError(false);
     var cfg = otCfg();
     if (!cfg.url || !cfg.key) { otStatusLine(OT_L.unready, 'warn'); return Promise.resolve({ ok: false, reason: 'cloud' }); }
     var btn = el('m-ot-submit');
@@ -3957,6 +4030,8 @@
       var n = el(id);
       if (n) n.value = '';
     });
+    if (el('m-ot-consent')) el('m-ot-consent').checked = false;
+    otConsentError(false);
     otPaintPicks();
     otShowForm();
     otStatusLine('', '');
@@ -3996,6 +4071,12 @@
       });
     }
     if (el('m-ot-close')) el('m-ot-close').addEventListener('click', function () { otClose(); });
+    if (el('m-ot-consent')) el('m-ot-consent').addEventListener('change', function (e) {
+      if (e.target && e.target.checked) {
+        otConsentError(false);
+        if (el('m-ot-status') && el('m-ot-status').textContent === OT_L.needConsent) otStatusLine('', '');
+      }
+    });
     if (el('m-ot-submit')) el('m-ot-submit').addEventListener('click', function () { otSubmit(); });
     if (el('m-ot-again')) el('m-ot-again').addEventListener('click', function () { otReset(); });
     Array.prototype.forEach.call(document.querySelectorAll('#m-ot-panel [data-ot]'), function (b) {
@@ -4880,6 +4961,11 @@
       appState.members.push(dm);
       appState.activeId = dm.id;
     }
+    // ?demo=1 (cid 없음): 기기에 회원 연동(linked)이 저장돼 있어도 PIN 게이트를 우회해 연습 모드 대시보드를 바로 연다
+    try {
+      var demoSp = new URLSearchParams(String(location.search || ''));
+      if (!demoSp.get('cid') && String(location.hash || '').indexOf('#checkin=') !== 0 && demoSp.get('demo') === '1') enterDemoMode();
+    } catch (e) {}
     saveState();
     bindEvents();
     applyRoute();
@@ -5006,7 +5092,8 @@
       prev: function () { return entryGoSlide(entrySlide - 1, true); },
       autoRunning: function () { return !!entryAutoTimer; },
       stopAuto: stopEntryAuto,
-      brand: function () { var b = el('brand-line'); return b ? b.textContent : ''; }
+      brand: function () { var b = el('brand-line'); return b ? b.textContent : ''; },
+      demo: function () { return !!demoForced; }
     },
     normalizeIntent: normalizeIntent,
     normalizeCond: normalizeCond,
