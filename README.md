@@ -50,6 +50,7 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 
 ## 최근 업데이트
 
+- **2026-12-18 · checkin 개인정보 동의 DB 제약 · `?demo=1` 격리 보강**: ① `pt_ot_inquiries`에 `privacy_consent boolean not null default false`·`privacy_consented_at timestamptz` 컬럼과 `check (privacy_consent = true)` 제약(`pt_ot_inquiries_privacy_consent_check`)을 추가하고, `anon` 컬럼 단위 INSERT 권한에 두 컬럼을 포함시켰습니다. `checkin.html`·`checkin-en.html`의 `otSubmit()` 페이로드도 `privacy_consent: true`와 `privacy_consented_at`(ISO 시각)을 보냅니다. ② `?demo=1` 체험 모드에서는 `saveCloudConfig()`가 클라우드 설정을 바꾸지 못하게 막고, URL에 `cid`(실제 회원 링크)가 있으면 `enterDemoMode()`가 데모 모드 진입을 거부합니다.
 - **2026-12-18 · `pt.html` MCT PRO 중심 개편**: 홍보 페이지의 첫 화면부터 `MCT PRO 데이터 관리형 1:1 PT`로 포지셔닝을 바꿨습니다. 히어로는 `감으로 하는 PT는 끝 · 매일 데이터로 관리하는 1:1 PT` + 핵심 가치 칩 5개(10초 체크인 / 팻시크릿 식단 자동 연동 / 7일 체중·걸음·칼로리·볼륨 추이 / 6컷 체형평가 기준선 / 회차제 운동일지·숙제 루틴)와 `비대면 OT 예약`(`checkin.html?ot=1`)·`MCT PRO 앱 체험`(`checkin.html`)·블로그(`blog.naver.com/majorgeon`) 링크로 구성했습니다. 이어지는 **MCT PRO 섹션**은 트레이너 1:1 대면 코칭(6컷 체형평가·직접 짠 루틴)과 데이터 관리가 한 세트임을 먼저 보여 주고, 핵심 기능 6장과 회원 여정 6단계(OT 예약 → 체형 6컷 평가 → 주간 목표 칼로리·분할 루틴 처방 → 매일 10초 체크인·팻시크릿 연동 → 주 1회 수치 기반 리밸런싱 → 재등록 자립도·진행 리포트)를 담았습니다. 트레이너 이력·수상·자격 10건, VAT 포함 가격표, 비식별화 사진, 기존 링크는 그대로 두고 섹션 순서만 `히어로 → MCT PRO → 코스 4단계 → 프로그램 → 사례 → 후기 → 가격 → 프로필 → 상담`으로 재배치했습니다.
 
 - **2026-12-17 · 개인 PT 홍보 페이지 `pt.html` 추가**: `https://power5604-commits.github.io/mct-pro/pt.html` 에 1:1 PT 홍보(랜딩) 페이지를 올렸습니다. 페이지 크기는 단일 HTML(이미지 base64 내장)이고, **비대면 OT CTA 4곳이 모두 `checkin.html?ot=1` 로 바로 연결**되어 방문자가 입구 화면의 `👋 처음이에요` 설문으로 바로 들어갑니다. 네이버 블로그(`blog.naver.com/majorgeon`)·인스타그램·전화(`010-2039-1928`)·메일(`power5604@naver.com`) 링크를 실제 주소로 채우고, 개발용 자리표시 문구(링크 설정 안내 모달·카카오톡 자리표시·배포 안내 문구)를 모두 걷어냈습니다. 테마는 라이트(#ffffff·#16a34a)/다크(#101310·#22c55e) 두 가지이며 선택이 저장되고, 휴대폰에서는 헤더 대신 메뉴 안에서 전환합니다. 사례 건수 표기(11건)·4단계 흐름 표기를 실제 내용과 맞췄습니다.
@@ -67,7 +68,7 @@ PT(퍼스널 트레이닝) 회원 관리 · 셀프 체크인 웹앱입니다. �
 - 회원 체크인 데이터는 Supabase RLS(행 수준 보안)로 회원별 토큰(`x-checkin-token`)이 일치하는 행만 조회·저장할 수 있습니다. PIN 잠금 회원은 PIN 을 푼 뒤 `x-member-pin` 헤더까지 함께 보내야 통과하고, PIN 을 5회 틀리면 5분 동안 잠깁니다. PIN 이 맞기 전에는 실명도 돌려주지 않습니다.
 - 로그인한 트레이너는 액세스 토큰으로 `pt_checkins` 전체를 조회합니다. 로그인하지 않은 트레이너 화면은 체크인 기록을 불러오지 않으므로, 회원 체크인을 보려면 **🔐 트레이너 로그인**이 필요합니다.
 - 링크 없이 연 체크인 페이지(체험 모드)는 클라우드 설정이 있어도 읽기·쓰기를 하지 않습니다.
-- `pt_ot_inquiries`(무료 OT 신청)는 `anon` 에게 **컬럼 단위 INSERT 권한 11칸만** 주고, 행 조회·수정·삭제는 트레이너 계정(`power5604@gmail.com`)만 가능합니다. `anon` 이 `status`·`converted_client_id` 를 직접 넣으려 하면 401 로 거부됩니다.
+- `pt_ot_inquiries`(무료 OT 신청)는 `anon` 에게 **컬럼 단위 INSERT 권한 13칸만** 주고, 행 조회·수정·삭제는 트레이너 계정(`power5604@gmail.com`)만 가능합니다. `anon` 이 `status`·`converted_client_id` 를 직접 넣으려 하면 401 로 거부됩니다. `privacy_consent = true` CHECK 제약이 있어 동의 없이(누락·false) 직접 요청해도 23514로 차단됩니다.
 - `get_member_checkin_profile()` 이 돌려주는 개인정보는 링크로도 필요한 범위(회차·목표·매크로·처방·코칭 메모·다음 회차 목표 한 줄)로 제한됩니다. 성별·나이·키·체중(`calc`)은 내려가지 않습니다.
 
 ---

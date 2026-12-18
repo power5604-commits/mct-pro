@@ -1693,6 +1693,7 @@
   // 클라우드 설정이 있어도 트레이너 링크(?cid=...)로 들어온 회원만 클라우드에 쓴다
   function cloudLinked() { return cloudOn() && !!(appState && appState.linked); }
   function saveCloudConfig(url, key, silent) {
+    if (demoForced) return cloudCfg; // ?demo=1 체험 중에는 실제 회원의 클라우드 설정을 바꾸지 않는다
     cloudCfg = { url: normalizeCloudUrl(url), key: String(key || '').trim() };
     try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
     if (!silent) showToast(cloudOn() ? '클라우드 동기화를 켰어요.' : '클라우드 설정을 비웠어요 (로컬 모드).');
@@ -3508,6 +3509,16 @@
   function enterDemoMode() {
     // ?demo=1 (cid 없음): localStorage 에 linked=true 가 있어도 PIN 게이트 없이 연습(체험) 모드 대시보드를 바로 연다.
     // 저장된 실제 회원 연동 상태는 지우거나 덮어쓰지 않는다 — 메모리에서만 체험 상태로 바꾸고 saveState() 저장을 막는다.
+    // 방어: 주소에 cid(실제 회원 링크)가 있으면 데모 모드로 진입하지 않는다.
+    try {
+      var demoQs = new URLSearchParams(String(location.search || ''));
+      if (demoQs.get('cid')) return false;
+    } catch (e) {}
+    if (String(location.hash || '').indexOf('#checkin=') === 0) {
+      var demoHashInfo = null;
+      try { demoHashInfo = JSON.parse(b64urlDecode(String(location.hash).slice(9))); } catch (e) { demoHashInfo = null; }
+      if (demoHashInfo && demoHashInfo.cid) return false;
+    }
     if (demoForced) return true;
     demoPrevState = appState;
     appState = seedState();
@@ -3990,7 +4001,7 @@
     if (btn) btn.disabled = true;
     otStatusLine(OT_L.sending, '');
     // status 는 보내지 않는다 — anon 에는 status 컬럼 권한이 없고 DB 기본값(new)으로 들어간다
-    var row = Object.assign({ id: uuidV4() }, p);
+    var row = Object.assign({ id: uuidV4() }, p, { privacy_consent: true, privacy_consented_at: new Date().toISOString() });
     return fetch(cfg.url + '/rest/v1/' + OT_TABLE, {
       method: 'POST',
       headers: {

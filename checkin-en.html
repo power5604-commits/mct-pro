@@ -1735,6 +1735,7 @@
   // Even with a cloud config, only a member who arrived through a trainer link (?cid=...) writes to the cloud
   function cloudLinked() { return cloudOn() && !!(appState && appState.linked); }
   function saveCloudConfig(url, key, silent) {
+    if (demoForced) return cloudCfg; // during a ?demo=1 trial, never change the real member's cloud settings
     cloudCfg = { url: normalizeCloudUrl(url), key: String(key || '').trim() };
     try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
     if (!silent) showToast(cloudOn() ? 'Cloud sync is on.' : 'Cloud settings cleared (local mode).');
@@ -3542,6 +3543,16 @@
   function enterDemoMode() {
     // ?demo=1 (no cid): open the practice (demo) dashboard straight away without the PIN gate, even when localStorage has linked=true.
     // The real stored member link state is never deleted or overwritten — only swapped in memory, with saveState() blocked.
+    // Guard: a real member link (cid in the URL) must never enter demo mode.
+    try {
+      var demoQs = new URLSearchParams(String(location.search || ''));
+      if (demoQs.get('cid')) return false;
+    } catch (e) {}
+    if (String(location.hash || '').indexOf('#checkin=') === 0) {
+      var demoHashInfo = null;
+      try { demoHashInfo = JSON.parse(b64urlDecode(String(location.hash).slice(9))); } catch (e) { demoHashInfo = null; }
+      if (demoHashInfo && demoHashInfo.cid) return false;
+    }
     if (demoForced) return true;
     demoPrevState = appState;
     appState = seedState();
@@ -4024,7 +4035,7 @@
     if (btn) btn.disabled = true;
     otStatusLine(OT_L.sending, '');
     // status is not sent - anon has no column privilege on it and the DB default (new) applies
-    var row = Object.assign({ id: uuidV4() }, p);
+    var row = Object.assign({ id: uuidV4() }, p, { privacy_consent: true, privacy_consented_at: new Date().toISOString() });
     return fetch(cfg.url + '/rest/v1/' + OT_TABLE, {
       method: 'POST',
       headers: {

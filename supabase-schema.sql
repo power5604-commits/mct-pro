@@ -382,6 +382,8 @@ create table if not exists public.pt_ot_inquiries (
   preferred_days      text,                                   -- 희망 날짜/요일 (자유 문장)
   preferred_time      text,                                   -- morning | afternoon | evening | weekend
   memo                text,                                   -- 고민 메모
+  privacy_consent     boolean      not null default false,    -- 개인정보 수집·이용 동의 (true 만 허용 · CHECK 제약)
+  privacy_consented_at timestamptz,                          -- 개인정보 수집·이용 동의 시각
   status              text         not null default 'new',     -- new | contacted | converted
   converted_client_id text,                                   -- 정식 회원으로 전환된 pt_clients.id
   created_at          timestamptz  not null default now(),
@@ -391,6 +393,8 @@ create table if not exists public.pt_ot_inquiries (
 comment on table public.pt_ot_inquiries is 'MCT PRO · 로그인 전 무료 OT/상담 예약 신청 (anon INSERT 전용)';
 comment on column public.pt_ot_inquiries.status is 'new(신규) | contacted(상담 완료) | converted(정식 회원 전환)';
 comment on column public.pt_ot_inquiries.converted_client_id is '정식 회원으로 전환했을 때 만들어진 pt_clients.id';
+comment on column public.pt_ot_inquiries.privacy_consent is '개인정보 수집·이용 동의 여부 (신청 시 true 만 허용 · CHECK 제약)';
+comment on column public.pt_ot_inquiries.privacy_consented_at is '개인정보 수집·이용 동의 시각';
 
 create index if not exists pt_ot_inquiries_created_idx on public.pt_ot_inquiries (created_at desc);
 create index if not exists pt_ot_inquiries_status_idx on public.pt_ot_inquiries (status);
@@ -455,12 +459,17 @@ alter table public.pt_ot_inquiries drop constraint if exists pt_ot_inquiries_wei
 alter table public.pt_ot_inquiries add constraint pt_ot_inquiries_weight_range
   check (weight is null or (weight >= 25 and weight <= 300));
 
+-- 개인정보 수집·이용 동의는 DB 레벨에서도 true 만 허용한다 (프론트 체크박스를 우회한 직접 요청 차단)
+alter table public.pt_ot_inquiries drop constraint if exists pt_ot_inquiries_privacy_consent_check;
+alter table public.pt_ot_inquiries add constraint pt_ot_inquiries_privacy_consent_check
+  check (privacy_consent = true);
+
 -- anon 은 '신청에 필요한 칸'만 INSERT 할 수 있다.
 --   · 테이블 단위 INSERT 권한을 먼저 회수해야 합니다. (안 그러면 status·converted_client_id·
 --     created_at·updated_at 까지 anon 이 직접 넣을 수 있는 길이 남습니다)
 --   · status 는 DB 기본값(new)으로 들어가고, 트레이너만 나중에 바꿀 수 있습니다.
 revoke all on public.pt_ot_inquiries from anon;
-grant insert (id, name, phone, sex, height, weight, experience, goal, preferred_days, preferred_time, memo)
+grant insert (id, name, phone, sex, height, weight, experience, goal, preferred_days, preferred_time, memo, privacy_consent, privacy_consented_at)
   on public.pt_ot_inquiries to anon;
 grant select, insert, update, delete on public.pt_ot_inquiries to authenticated, service_role;
 
