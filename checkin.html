@@ -593,7 +593,8 @@
   .ot-entry:active { transform: scale(0.99); }
   #m-ot-panel textarea { width: 100%; min-height: 74px; }
   body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
-  body.ot-open #m-date-bar, body.ot-open #m-coach-card { display: none !important; }
+  body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
+  body.ot-open #m-saved-banner { display: none !important; }
   body:not(.ot-open) #m-ot-panel { display: none !important; }
   @media (max-width: 380px) {
     .tabs button { font-size: 11px; }
@@ -3483,7 +3484,8 @@
     var n = el('m-demo-note');
     var openBtn = el('m-ot-open');
     if (openBtn) openBtn.hidden = !!appState.linked;
-    if (appState.linked && document.body && document.body.classList.contains('ot-open')) otClose();
+    // ?ot=1 로 명시적으로 연 설문(otForced)은 연동된 기기에서도 동기화 후 다시 그릴 때 닫지 않는다
+    if (appState.linked && !otForced && document.body && document.body.classList.contains('ot-open')) otClose();
     if (!n) return;
     n.hidden = !!appState.linked;
   }
@@ -3801,6 +3803,7 @@
     fail: '신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'
   };
   var otPick = { sex: '', experience: '', goal: '', time: '' };
+  var otForced = false;   // ?ot=1 처럼 명시적으로 연 무료 OT 설문인지 (연동된 기기에서도 유지)
 
   function otCfg() {
     if (cloudCfg && cloudCfg.url && cloudCfg.key) return cloudCfg;
@@ -3849,8 +3852,10 @@
     setText('m-ot-done-body', OT_L.doneBody(r));
     setText('m-ot-done-note', OT_L.doneNote);
   }
-  function otOpen() {
-    if (appState && appState.linked) return false;
+  function otOpen(force) {
+    // force === true 는 ?ot=1 같은 명시적 비대면 OT 진입 — 이전에 회원 링크를 열어 linked 여도 연다
+    if (appState && appState.linked && force !== true) return false;
+    otForced = force === true;
     if (document.body) document.body.classList.add('ot-open');
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = false;
@@ -3860,6 +3865,7 @@
     return true;
   }
   function otClose() {
+    otForced = false;
     if (document.body) document.body.classList.remove('ot-open');
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = true;
@@ -4870,9 +4876,10 @@
     if (cloudOn() && appState.linked) setTimeout(function () { refreshProfile(); }, 260);
     fsInit();
     // ?ot=1 로 열면 입구 화면에서 무료 OT/상담 설문이 바로 열린다
+    // (cid 가 없는 ?ot=1 은 명시적 비대면 OT 진입이라 이전에 회원 링크를 열어 linked 여도 연다)
     try {
       var entrySp = new URLSearchParams(String(location.search || ''));
-      if (!appState.linked && entrySp.get('ot') === '1') otOpen();
+      if (!entrySp.get('cid') && entrySp.get('ot') === '1') otOpen(true);
     } catch (e) {}
   }
 

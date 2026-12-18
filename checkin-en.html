@@ -593,7 +593,8 @@
   .ot-entry:active { transform: scale(0.99); }
   #m-ot-panel textarea { width: 100%; min-height: 74px; }
   body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
-  body.ot-open #m-date-bar, body.ot-open #m-coach-card { display: none !important; }
+  body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
+  body.ot-open #m-saved-banner { display: none !important; }
   body:not(.ot-open) #m-ot-panel { display: none !important; }
   @media (max-width: 380px) {
     .tabs button { font-size: 11px; }
@@ -3517,7 +3518,8 @@
     var n = el('m-demo-note');
     var openBtn = el('m-ot-open');
     if (openBtn) openBtn.hidden = !!appState.linked;
-    if (appState.linked && document.body && document.body.classList.contains('ot-open')) otClose();
+    // An OT survey opened explicitly with ?ot=1 (otForced) stays open on a linked device after a re-render
+    if (appState.linked && !otForced && document.body && document.body.classList.contains('ot-open')) otClose();
     if (!n) return;
     n.hidden = !!appState.linked;
   }
@@ -3835,6 +3837,7 @@
     fail: 'Could not send the request. Please try again in a moment.'
   };
   var otPick = { sex: '', experience: '', goal: '', time: '' };
+  var otForced = false;   // whether the free OT survey was opened explicitly (e.g. ?ot=1) and should stay open on a linked device
 
   function otCfg() {
     if (cloudCfg && cloudCfg.url && cloudCfg.key) return cloudCfg;
@@ -3883,8 +3886,10 @@
     setText('m-ot-done-body', OT_L.doneBody(r));
     setText('m-ot-done-note', OT_L.doneNote);
   }
-  function otOpen() {
-    if (appState && appState.linked) return false;
+  function otOpen(force) {
+    // force === true is an explicit remote OT entry such as ?ot=1 — opens even when a member link was opened before (linked)
+    if (appState && appState.linked && force !== true) return false;
+    otForced = force === true;
     if (document.body) document.body.classList.add('ot-open');
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = false;
@@ -3894,6 +3899,7 @@
     return true;
   }
   function otClose() {
+    otForced = false;
     if (document.body) document.body.classList.remove('ot-open');
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = true;
@@ -4904,9 +4910,10 @@
     if (cloudOn() && appState.linked) setTimeout(function () { refreshProfile(); }, 260);
     fsInit();
     // Opened with ?ot=1, the free OT / consultation survey opens straight from the entry screen
+    // (?ot=1 without cid is an explicit remote OT entry, so it opens even when linked from an earlier member link)
     try {
       var entrySp = new URLSearchParams(String(location.search || ''));
-      if (!appState.linked && entrySp.get('ot') === '1') otOpen();
+      if (!entrySp.get('cid') && entrySp.get('ot') === '1') otOpen(true);
     } catch (e) {}
   }
 
