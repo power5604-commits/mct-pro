@@ -669,6 +669,7 @@ details.tbl-toggle[open] > summary::before { content: "－"; }
   background: var(--accent); color: var(--btn-ink); font-size: 13.5px; font-weight: 800; transition: top .18s var(--ease);
 }
 .skip-link:focus { top: 12px; }
+main:focus { outline: none; }
 
 /* ------------------------------------------------------------------ hero assurance line */
 .hero-assure {
