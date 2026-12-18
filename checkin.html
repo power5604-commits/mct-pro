@@ -2137,6 +2137,7 @@
     } catch (e) { return null; }
   }
   function clearDraftLocal(m, date) {
+    if (demoForced) return false;
     if (!m) return false;
     try { localStorage.removeItem(draftStorageKey(m, date)); return true; } catch (e) { return false; }
   }
@@ -2559,9 +2560,11 @@
     var d = String(date || selDate()).slice(0, 10);
     if (!woDailyExists(m, d)) return false;
     var now = Date.now();
-    var page = woDailyPageFor(m, d, false);
-    if (page) { page.deleted = true; page.updatedAt = now; }
-    else {
+    // 같은 날짜에 병합된 중복 페이지가 모두 삭제 처리돼야 오래된 페이지가 되살아나지 않는다
+    var samePages = (Array.isArray(m.dailyLogs) ? m.dailyLogs : []).filter(function (p) { return p && p.date === d; });
+    if (samePages.length) {
+      samePages.forEach(function (p) { p.deleted = true; p.updatedAt = now; });
+    } else {
       if (!Array.isArray(m.dailyLogs)) m.dailyLogs = [];
       m.dailyLogs.push({ id: 'dl_' + newToken().slice(0, 8), date: d, tag: '', createdAt: now, updatedAt: now, deleted: true });
     }
@@ -2625,6 +2628,7 @@
     items.forEach(function (p) {
       if (existing[String(p.id)]) return;
       m.workouts.daily.push(hwBlankRecord(p, s, date, tag || p.cat || ''));
+      existing[String(p.id)] = true;
       added++;
     });
     m.hwSession = s;
@@ -4465,6 +4469,18 @@
     var dayParts = (Array.isArray(otPick.dates) ? otPick.dates : []).map(otDayChipLabel);
     var customDays = val('m-ot-days');
     if (customDays) dayParts.push(customDays);
+    // 80자 제한은 칩(항목) 단위로 — 문자열 중간을 잘라 날짜가 깨지지 않게 한다
+    var keptDays = [], usedLen = 0;
+    dayParts.forEach(function (part) {
+      var s = String(part || '').trim();
+      if (!s) return;
+      var sepLen = keptDays.length ? 3 : 0;
+      if (usedLen + sepLen + s.length <= 80) { keptDays.push(s); usedLen += sepLen + s.length; }
+    });
+    if (!keptDays.length && dayParts.length) {
+      var onlyDay = String(dayParts[0] || '').trim();
+      if (onlyDay) keptDays.push(onlyDay.slice(0, 80));
+    }
     return {
       name: val('m-ot-name').slice(0, 20),
       phone: val('m-ot-phone').slice(0, 20),
@@ -4473,7 +4489,7 @@
       weight: w === null ? null : Math.round(w * 10) / 10,
       experience: otPick.experience || null,
       goal: otPick.goal || null,
-      preferred_days: dayParts.join(' · ').slice(0, 80) || null,
+      preferred_days: keptDays.join(' · ') || null,
       preferred_time: times.join(',') || null,
       memo: val('m-ot-memo').slice(0, 300) || null
     };

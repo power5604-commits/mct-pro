@@ -308,6 +308,29 @@
   .row { display: flex; gap: 6px; align-items: center; }
   .row.wrap { flex-wrap: wrap; }
   .row > .input-box { flex: 1; }
+  /* Member registration · PIN · check-in link zone: large inputs on mobile (16px = no iOS zoom) */
+  .manage-zone .input-box {
+    font-size: 16px; min-height: 46px; padding: 12px 14px; flex: 1 1 auto;
+  }
+  .manage-zone .row > .primary-btn,
+  .manage-zone .row > .sec-btn {
+    flex: 0 0 auto; min-height: 46px; white-space: nowrap;
+  }
+  .manage-zone .input-box.pin-attention {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+    background: var(--surface);
+  }
+  .manage-zone #t-copy-link.is-locked {
+    opacity: 0.5;
+    filter: grayscale(0.35);
+    cursor: not-allowed;
+  }
+  .manage-zone .pin-issue-status {
+    font-size: 12px; font-weight: 800; color: var(--warn-ink);
+    background: var(--warn-soft); border: 1px solid var(--warn);
+    border-radius: 10px; padding: 8px 10px; margin: 0 0 6px;
+  }
   .row.tight { gap: 4px; }
   .pt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   .pt-big {
@@ -718,12 +741,22 @@
       </div>
     </div>
     <div class="manage-block" id="t-pin-card">
-      <div class="manage-block-title"><span>② Member check-in PIN (4 digits, optional)</span><span class="hint" id="t-pin-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="manage-block-title"><span>② Member check-in PIN (4 digits, required)</span><span class="hint" id="t-pin-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
       <div class="row">
-        <input class="input-box" id="t-pin-input" type="tel" inputmode="numeric" maxlength="4" placeholder="e.g. 1234 (empty = no lock)" aria-label="Member check-in PIN (4 digits, optional)">
+        <input class="input-box" id="t-pin-input" type="tel" inputmode="numeric" maxlength="4" placeholder="e.g. 1234 (empty = no lock)" aria-label="Member check-in PIN (4 digits, required)">
         <button class="sec-btn" id="t-pin-save" type="button">Save PIN</button>
       </div>
-      <div class="delta-note" style="text-align:left">Register the member above, then set and save a 4-digit PIN to lock the check-in link. The same phone remembers it for the session once unlocked.</div>
+      <div class="delta-note" style="text-align:left">Save a 4-digit PIN to unlock ③ Issue Check-in Link. The same phone remembers it for the session once unlocked. Save an empty PIN to remove the lock.</div>
+    </div>
+    <div class="manage-block" id="t-link-card">
+      <div class="manage-block-title"><span>③ Issue Check-in Link</span><span class="hint" id="t-link-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="row">
+        <button class="primary-btn sm" id="t-copy-link" type="button" aria-disabled="true">Copy Check-in Link</button>
+      </div>
+      <div class="delta-note" id="t-link-note" style="text-align:left">
+        <div class="pin-issue-status" id="t-link-pin-status">PIN not set — set a 4-digit PIN to issue the link</div>
+        Send this link to the member&rsquo;s phone — PT progress and renewal intent open with it. Upload trainer-en.html and checkin-en.html to the same folder and the link points at checkin-en.html automatically.
+      </div>
     </div>
   </div>
 
@@ -759,9 +792,8 @@
   <!-- ================= Trainer ================= -->
   <section id="v-trainer">
     <div class="card">
-      <div class="card-label"><span>Member links · backup · delete</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">Register / PIN in “Add Member · PIN Setup” above</span></div>
+      <div class="card-label"><span>Backup · Delete</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">Register / PIN / check-in link in “Add Member · PIN Setup” above</span></div>
       <div class="row wrap">
-        <button class="sec-btn" id="t-copy-link" type="button">Copy Check-in Link</button>
         <button class="sec-btn" id="t-cloud" type="button">Cloud Sync</button>
         <button class="sec-btn" id="t-backup" type="button">JSON Backup</button>
         <button class="sec-btn" id="t-restore" type="button">JSON Restore</button>
@@ -770,7 +802,6 @@
       <div class="row" style="margin-top:8px; justify-content:flex-end">
         <button class="sec-btn danger-ghost" id="t-delete-member" type="button" title="Delete the selected member with their logs and photos">Delete Member</button>
       </div>
-      <div class="delta-note" id="t-link-note" style="text-align:left">Send this link to the member&rsquo;s phone — PT progress and renewal intent open with it. Upload trainer-en.html and checkin-en.html to the same folder and the link points at checkin-en.html automatically.</div>
     </div>
 
     <div class="card">
@@ -2008,9 +2039,25 @@
       '#checkin=' + token;
   }
 
+  // Members without a PIN cannot get a check-in link — guide them to the PIN field
+  function focusPinForIssue() {
+    var t = el('t-pin-input');
+    if (!t) return;
+    t.classList.add('pin-attention');
+    try { t.focus(); if (t.select) t.select(); } catch (e) {}
+    if (typeof t.scrollIntoView === 'function') {
+      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    }
+  }
   function copyCheckinLink(memberId) {
     var m = memberId ? findMember(memberId) : curMember();
     if (!m) return Promise.resolve(false);
+    if (!normalizePin(m.pin)) {
+      showToast('Set a 4-digit PIN first to issue the check-in link');
+      focusPinForIssue();
+      renderPin(m);
+      return Promise.resolve(false);
+    }
     var link = buildCheckinLink(m);
     return copyText(link).then(function (ok) {
       var msg = ok ? (m.name + ' check-in link copied') : 'Copy failed. Please select the link manually.';
@@ -3718,7 +3765,7 @@
     appState.activeId = m.id;
     saveState();
     renderAll();
-    showToast(nm + ' added (ID ' + m.id.slice(0, 8) + '…)');
+    showToast(nm + ' added (ID ' + m.id.slice(0, 8) + '…) · Save a 4-digit PIN to issue the check-in link');
     return m;
   }
 
@@ -5577,16 +5624,30 @@
     var raw = String((inp && inp.value) || '').replace(/[^0-9]/g, '').slice(0, 4);
     if (raw.length !== 0 && raw.length !== 4) { showToast('Enter a 4-digit PIN.'); return null; }
     m.pin = raw;
+    if (inp) inp.classList.remove('pin-attention');
     saveState();
     renderTrainer();
-    showToast(raw ? 'PIN lock set. Send the member a new check-in link.' : 'PIN lock removed.');
+    showToast(raw ? 'PIN lock set. Now you can copy the check-in link.' : 'PIN lock removed. Set a PIN again before issuing the link.');
     return raw;
   }
   function renderPin(m) {
     var t = el('t-pin-input');
     if (t && document.activeElement !== t) t.value = normalizePin(m.pin);
+    var hasPin = !!normalizePin(m.pin);
+    if (hasPin && t) t.classList.remove('pin-attention');
     var st = el('t-pin-state');
-    if (st) st.textContent = normalizePin(m.pin) ? 'Locked · the member must enter the PIN' : 'No lock · the link opens right away';
+    if (st) st.textContent = hasPin ? 'Locked · the member must enter the PIN' : 'PIN not set — set a 4-digit PIN to issue the link';
+    var ls = el('t-link-pin-status');
+    if (ls) ls.hidden = hasPin;
+    var lstate = el('t-link-state');
+    if (lstate) lstate.textContent = hasPin ? 'PIN set · link ready' : 'PIN not set · issuing locked';
+    var btn = el('t-copy-link');
+    if (btn) {
+      btn.classList.toggle('is-locked', !hasPin);
+      btn.setAttribute('aria-disabled', hasPin ? 'false' : 'true');
+      btn.setAttribute('title', hasPin ? 'Copy this member\'s check-in link' : 'Save a 4-digit PIN first');
+      btn.textContent = hasPin ? 'Copy Check-in Link' : '🔒 Set PIN to issue link';
+    }
   }
 
   function renderOptTrainer(m) {
@@ -5656,6 +5717,7 @@
     on('t-pin-save', 'click', function () { savePin(); });
     on('t-pin-input', 'input', function (e) {
       e.target.value = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+      e.target.classList.remove('pin-attention');
     });
     on('t-preset-save', 'click', function () { savePresetFromCurrent(); });
     on('t-preset-name', 'keydown', function (e) {
@@ -5946,12 +6008,18 @@
   function otLabel(map, v) {
     var k = String(v === null || v === undefined ? '' : v);
     if (!k) return '';
-    // Multiple time slots are stored comma-separated ("morning,evening")
+    // Multiple time slots are stored comma-separated ("morning,evening") — drop duplicates
     if (k.indexOf(',') >= 0) {
-      return k.split(',').map(function (x) {
+      var seen = {}, out = [];
+      k.split(',').forEach(function (x) {
         x = String(x).trim();
-        return (map && map[x]) ? map[x] : x;
-      }).filter(Boolean).join(', ');
+        if (!x) return;
+        var label = (map && map[x]) ? map[x] : x;
+        if (seen[label]) return;
+        seen[label] = true;
+        out.push(label);
+      });
+      return out.join(', ');
     }
     return (map && map[k]) ? map[k] : k;
   }
@@ -6139,7 +6207,9 @@
     var y = 0, mo = 0, dd = 0, parsed = false, rolled = false;
     // Multiple chosen dates are stored as one text ("12/19(Sat) · 12/21(Mon)"); take the first valid date.
     var fullRe = /(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/g;
-    var shortRe = /(\d{1,2})\s*[\/.\-\uc6d4]\s*(\d{1,2})/g;
+    // Strip Korean time ranges ("9-12" + hour marker) before reading dates
+    var dayForDates = day.replace(/\d{1,2}\s*\uc2dc?\s*[-~\u2013\u2014]\s*\d{1,2}\s*\uc2dc/g, ' ');
+    var shortRe = /(\d{1,2})\s*[\/.\-\uc6d4]\s*(\d{1,2})(?!\d)(?!\s*\uc2dc)/g;
     var fm;
     while ((fm = fullRe.exec(day))) {
       var fy = Number(fm[1]), fmo = Number(fm[2]), fdd = Number(fm[3]);
@@ -6147,7 +6217,7 @@
     }
     if (!y) {
       var sm;
-      while ((sm = shortRe.exec(day))) {
+      while ((sm = shortRe.exec(dayForDates))) {
         var mm = Number(sm[1]), ddd = Number(sm[2]);
         if (!(mm >= 1 && mm <= 12 && ddd >= 1 && ddd <= 31)) continue;
         var cy = ty, cRolled = false;

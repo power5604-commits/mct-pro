@@ -308,6 +308,29 @@
   .row { display: flex; gap: 6px; align-items: center; }
   .row.wrap { flex-wrap: wrap; }
   .row > .input-box { flex: 1; }
+  /* 회원 등록 · PIN · 체크인 링크 영역: 모바일에서도 큼직한 입력칸 (16px = iOS 자동 확대 방지) */
+  .manage-zone .input-box {
+    font-size: 16px; min-height: 46px; padding: 12px 14px; flex: 1 1 auto;
+  }
+  .manage-zone .row > .primary-btn,
+  .manage-zone .row > .sec-btn {
+    flex: 0 0 auto; min-height: 46px; white-space: nowrap;
+  }
+  .manage-zone .input-box.pin-attention {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+    background: var(--surface);
+  }
+  .manage-zone #t-copy-link.is-locked {
+    opacity: 0.5;
+    filter: grayscale(0.35);
+    cursor: not-allowed;
+  }
+  .manage-zone .pin-issue-status {
+    font-size: 12px; font-weight: 800; color: var(--warn-ink);
+    background: var(--warn-soft); border: 1px solid var(--warn);
+    border-radius: 10px; padding: 8px 10px; margin: 0 0 6px;
+  }
   .row.tight { gap: 4px; }
   .pt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   .pt-big {
@@ -718,12 +741,22 @@
       </div>
     </div>
     <div class="manage-block" id="t-pin-card">
-      <div class="manage-block-title"><span>② 회원 체크인 PIN (4자리, 선택)</span><span class="hint" id="t-pin-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="manage-block-title"><span>② 회원 체크인 PIN (4자리, 필수)</span><span class="hint" id="t-pin-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
       <div class="row">
-        <input class="input-box" id="t-pin-input" type="tel" inputmode="numeric" maxlength="4" placeholder="예: 1234 (비우면 잠금 해제)" aria-label="회원 체크인 PIN (4자리, 선택)">
+        <input class="input-box" id="t-pin-input" type="tel" inputmode="numeric" maxlength="4" placeholder="예: 1234 (비우면 잠금 해제)" aria-label="회원 체크인 PIN (4자리, 필수)">
         <button class="sec-btn" id="t-pin-save" type="button">PIN 저장</button>
       </div>
-      <div class="delta-note" style="text-align:left">새 회원을 등록한 뒤 바로 아래에서 4자리 PIN을 정해 저장하면 체크인 링크에 잠금이 걸려요. 같은 폰에서는 한 번 풀면 그 세션 동안 기억해요.</div>
+      <div class="delta-note" style="text-align:left">4자리 PIN을 저장해야 ③ 체크인 링크를 발행할 수 있어요. 같은 폰에서는 한 번 풀면 그 세션 동안 기억해요. PIN을 비우고 저장하면 잠금이 해제돼요.</div>
+    </div>
+    <div class="manage-block" id="t-link-card">
+      <div class="manage-block-title"><span>③ 체크인 링크 발행</span><span class="hint" id="t-link-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
+      <div class="row">
+        <button class="primary-btn sm" id="t-copy-link" type="button" aria-disabled="true">체크인 링크 복사</button>
+      </div>
+      <div class="delta-note" id="t-link-note" style="text-align:left">
+        <div class="pin-issue-status" id="t-link-pin-status">PIN 미설정 — 4자리 PIN 설정 후 링크 발행 가능</div>
+        회원 폰으로 링크를 보내면 PT 진행률·재등록 의사까지 함께 열려요. trainer.html과 checkin.html을 같은 폴더에 올리면 링크가 자동으로 checkin.html로 연결돼요.
+      </div>
     </div>
   </div>
 
@@ -759,9 +792,8 @@
   <!-- ================= 트레이너 ================= -->
   <section id="v-trainer">
     <div class="card">
-      <div class="card-label"><span>회원 링크 · 백업 · 삭제</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">등록·PIN은 위 ‘회원 등록 · PIN 설정’에서</span></div>
+      <div class="card-label"><span>백업 · 삭제</span><span class="hint" style="font-size:11px;font-weight:700;color:var(--muted)">등록·PIN·체크인 링크는 위 ‘회원 등록 · PIN 설정’에서</span></div>
       <div class="row wrap">
-        <button class="sec-btn" id="t-copy-link" type="button">체크인 링크 복사</button>
         <button class="sec-btn" id="t-cloud" type="button">클라우드 동기화</button>
         <button class="sec-btn" id="t-backup" type="button">JSON 백업</button>
         <button class="sec-btn" id="t-restore" type="button">JSON 복원</button>
@@ -770,7 +802,6 @@
       <div class="row" style="margin-top:8px; justify-content:flex-end">
         <button class="sec-btn danger-ghost" id="t-delete-member" type="button" title="현재 선택한 회원과 이 회원의 기록·사진을 삭제합니다">회원 삭제</button>
       </div>
-      <div class="delta-note" id="t-link-note" style="text-align:left">회원 폰으로 링크를 보내면 PT 진행률·재등록 의사까지 함께 열려요. trainer.html과 checkin.html을 같은 폴더에 올리면 링크가 자동으로 checkin.html로 연결돼요.</div>
     </div>
 
     <div class="card">
@@ -1975,9 +2006,25 @@
       '#checkin=' + token;
   }
 
+  // PIN 미설정 회원은 체크인 링크 발행을 막고 PIN 입력칸으로 안내한다
+  function focusPinForIssue() {
+    var t = el('t-pin-input');
+    if (!t) return;
+    t.classList.add('pin-attention');
+    try { t.focus(); if (t.select) t.select(); } catch (e) {}
+    if (typeof t.scrollIntoView === 'function') {
+      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    }
+  }
   function copyCheckinLink(memberId) {
     var m = memberId ? findMember(memberId) : curMember();
     if (!m) return Promise.resolve(false);
+    if (!normalizePin(m.pin)) {
+      showToast('체크인 링크를 발행하려면 먼저 4자리 PIN을 설정해 주세요');
+      focusPinForIssue();
+      renderPin(m);
+      return Promise.resolve(false);
+    }
     var link = buildCheckinLink(m);
     return copyText(link).then(function (ok) {
       var msg = ok ? (m.name + ' 체크인 링크를 복사했어요') : '복사에 실패했어요. 링크를 직접 선택해 주세요.';
@@ -3686,7 +3733,7 @@
     appState.activeId = m.id;
     saveState();
     renderAll();
-    showToast(nm + ' 회원을 추가했어요 (ID ' + m.id.slice(0, 8) + '…)');
+    showToast(nm + ' 회원을 추가했어요 (ID ' + m.id.slice(0, 8) + '…) · 4자리 PIN을 저장하면 체크인 링크를 발행할 수 있어요');
     return m;
   }
 
@@ -5545,16 +5592,30 @@
     var raw = String((inp && inp.value) || '').replace(/[^0-9]/g, '').slice(0, 4);
     if (raw.length !== 0 && raw.length !== 4) { showToast('PIN은 숫자 4자리로 입력해 주세요.'); return null; }
     m.pin = raw;
+    if (inp) inp.classList.remove('pin-attention');
     saveState();
     renderTrainer();
-    showToast(raw ? 'PIN 잠금을 걸었어요. 새 체크인 링크를 보내 주세요.' : 'PIN 잠금을 풀었어요.');
+    showToast(raw ? 'PIN 잠금을 걸었어요. 이제 체크인 링크를 복사할 수 있어요.' : 'PIN 잠금을 풀었어요. 링크 발행 전 다시 PIN을 설정해 주세요.');
     return raw;
   }
   function renderPin(m) {
     var t = el('t-pin-input');
     if (t && document.activeElement !== t) t.value = normalizePin(m.pin);
+    var hasPin = !!normalizePin(m.pin);
+    if (hasPin && t) t.classList.remove('pin-attention');
     var st = el('t-pin-state');
-    if (st) st.textContent = normalizePin(m.pin) ? '잠금 켜짐 · 회원이 PIN을 입력해야 열려요' : '잠금 없음 · 링크만 있으면 바로 열려요';
+    if (st) st.textContent = hasPin ? '잠금 켜짐 · 회원이 PIN을 입력해야 열려요' : 'PIN 미설정 — 4자리 PIN 설정 후 링크 발행 가능';
+    var ls = el('t-link-pin-status');
+    if (ls) ls.hidden = hasPin;
+    var lstate = el('t-link-state');
+    if (lstate) lstate.textContent = hasPin ? 'PIN 설정됨 · 링크 발행 가능' : 'PIN 미설정 · 발행 잠김';
+    var btn = el('t-copy-link');
+    if (btn) {
+      btn.classList.toggle('is-locked', !hasPin);
+      btn.setAttribute('aria-disabled', hasPin ? 'false' : 'true');
+      btn.setAttribute('title', hasPin ? '현재 회원의 체크인 링크를 복사합니다' : '먼저 4자리 PIN을 저장해 주세요');
+      btn.textContent = hasPin ? '체크인 링크 복사' : '🔒 PIN 설정 후 링크 발행';
+    }
   }
 
   function renderOptTrainer(m) {
@@ -5624,6 +5685,7 @@
     on('t-pin-save', 'click', function () { savePin(); });
     on('t-pin-input', 'input', function (e) {
       e.target.value = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+      e.target.classList.remove('pin-attention');
     });
     on('t-preset-save', 'click', function () { savePresetFromCurrent(); });
     on('t-preset-name', 'keydown', function (e) {
@@ -5914,12 +5976,18 @@
   function otLabel(map, v) {
     var k = String(v === null || v === undefined ? '' : v);
     if (!k) return '';
-    // Multiple time slots are stored comma-separated ("morning,evening")
+    // Multiple time slots are stored comma-separated ("morning,evening") — drop duplicates
     if (k.indexOf(',') >= 0) {
-      return k.split(',').map(function (x) {
+      var seen = {}, out = [];
+      k.split(',').forEach(function (x) {
         x = String(x).trim();
-        return (map && map[x]) ? map[x] : x;
-      }).filter(Boolean).join(', ');
+        if (!x) return;
+        var label = (map && map[x]) ? map[x] : x;
+        if (seen[label]) return;
+        seen[label] = true;
+        out.push(label);
+      });
+      return out.join(', ');
     }
     return (map && map[k]) ? map[k] : k;
   }
@@ -6107,7 +6175,9 @@
     var y = 0, mo = 0, dd = 0, parsed = false, rolled = false;
     // Multiple chosen dates are stored as one text ("12/19(Sat) · 12/21(Mon)"); take the first valid date.
     var fullRe = /(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/g;
-    var shortRe = /(\d{1,2})\s*[\/.\-\uc6d4]\s*(\d{1,2})/g;
+    // "평일 9-12시", "10~12시" 같은 시간 범위는 날짜로 오해하지 않도록 먼저 지운다
+    var dayForDates = day.replace(/\d{1,2}\s*시?\s*[-~\u2013\u2014]\s*\d{1,2}\s*시/g, ' ');
+    var shortRe = /(\d{1,2})\s*[\/.\-\uc6d4]\s*(\d{1,2})(?!\d)(?!\s*시)/g;
     var fm;
     while ((fm = fullRe.exec(day))) {
       var fy = Number(fm[1]), fmo = Number(fm[2]), fdd = Number(fm[3]);
@@ -6115,7 +6185,7 @@
     }
     if (!y) {
       var sm;
-      while ((sm = shortRe.exec(day))) {
+      while ((sm = shortRe.exec(dayForDates))) {
         var mm = Number(sm[1]), ddd = Number(sm[2]);
         if (!(mm >= 1 && mm <= 12 && ddd >= 1 && ddd <= 31)) continue;
         var cy = ty, cRolled = false;
