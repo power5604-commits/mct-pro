@@ -160,12 +160,21 @@
     border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
     border-radius: 10px; padding: 5px 1px; font-size: 10.5px; font-weight: 700;
     display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0;
+    width: 100%; margin: 0; font-family: inherit; line-height: 1.2; cursor: pointer;
+    -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent;
   }
+  .daily-day:active { transform: scale(0.97); }
+  .daily-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .daily-day .daily-day-date { font-weight: 800; }
   .daily-day .daily-day-wd { font-size: 9.5px; font-weight: 800; color: var(--muted); }
   .daily-day .daily-day-tag { font-size: 9px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--accent-ink); }
   .daily-day.has-log { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   .daily-day.today .daily-day-wd { color: var(--accent-ink); }
+  .daily-day.selected { border-color: var(--accent); background: var(--accent); color: #ffffff; box-shadow: 0 3px 10px rgba(22, 163, 74, 0.30); }
+  .daily-day.selected .daily-day-wd, .daily-day.selected .daily-day-tag { color: #ffffff; opacity: 0.95; }
+  .daily-filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 5px 6px 5px 11px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
+  .daily-filter-bar .daily-filter-on { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); }
+  .daily-filter-bar .sec-btn { padding: 5px 10px; font-size: 11px; }
   .t-daily-page { border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; background: var(--surface-2); margin-top: 8px; }
   .t-daily-page-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; font-weight: 800; }
   .t-daily-page-head .badge { font-size: 10.5px; }
@@ -910,6 +919,10 @@
         <span class="badge muted" id="t-daily-count">Last 14 days: 0</span>
       </div>
       <div class="daily-week" id="t-daily-week" role="group" aria-label="This week's log dates"></div>
+      <div class="daily-filter-bar" id="t-daily-filter-bar" hidden>
+        <span class="daily-filter-on" id="t-daily-filter-label"></span>
+        <button class="sec-btn" id="t-daily-show-all" type="button">Show all</button>
+      </div>
       <div class="prescribed-list" id="t-daily-list"></div>
       <div class="delta-note" style="text-align:left" id="t-daily-note">Daily logs the member created in the Workouts tab. Prescriptions live in the “Prescribed routine” card above; the member fills them with “Load coach’s routine”.</div>
     </div>
@@ -3609,6 +3622,73 @@
     for (var i = 0; i < recs.length; i++) if (recs[i].cat) return String(recs[i].cat);
     return '';
   }
+  var trainerDailyFilterDate = '';
+  var trainerDailyFilterMemberId = '';
+  function trainerDailyFullLabel(date) {
+    var d = parseISO(date);
+    return d ? ((d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')') : String(date || '');
+  }
+  function trainerDailySetFilter(date) {
+    // tapping the same date again (or an empty value) returns to the full recent-14-day list
+    trainerDailyFilterDate = (date && trainerDailyFilterDate !== date) ? date : '';
+    renderTrainerDaily(curMember());
+    return trainerDailyFilterDate;
+  }
+  function trainerDailyPageNode(m, date) {
+    var recs = trainerDailyRecordsOn(m, date);
+    var tag = trainerDailyTagOf(m, date);
+    var total = 0;
+    recs.forEach(function (w) { total += woSetVolume(w); });
+    var page = document.createElement('div');
+    page.className = 't-daily-page';
+    page.setAttribute('data-daily-date', date);
+    page.setAttribute('data-daily-tag', tag);
+    var head = document.createElement('div');
+    head.className = 't-daily-page-head';
+    var b = document.createElement('b');
+    b.textContent = trainerDailyFullLabel(date);
+    head.appendChild(b);
+    if (tag) {
+      var tb = document.createElement('span');
+      tb.className = 'badge';
+      tb.textContent = tag;
+      head.appendChild(tb);
+    }
+    var cnt = document.createElement('span');
+    cnt.className = 'badge muted';
+    cnt.textContent = recs.length + '';
+    head.appendChild(cnt);
+    var tot = document.createElement('span');
+    tot.className = 't-daily-page-total';
+    tot.textContent = 'Volume ' + fmtInt(total) + 'kg';
+    head.appendChild(tot);
+    page.appendChild(head);
+    recs.forEach(function (w) {
+      var row = document.createElement('div');
+      row.className = 't-daily-row';
+      var nm = document.createElement('b');
+      nm.textContent = String(w.exercise || w.text || '').trim() || 'Exercise';
+      row.appendChild(nm);
+      var info = document.createElement('span');
+      var sets = Array.isArray(w.sets) && w.sets.length ? w.sets : [];
+      var filled = sets.filter(function (s) { return s && (num(s.weight) !== null || num(s.reps) !== null); });
+      var bits = [];
+      if (filled.length) {
+        var f = filled[0];
+        if (num(f.weight) !== null) bits.push(num(f.weight) + 'kg');
+        if (num(f.reps) !== null) bits.push(num(f.reps) + ' reps');
+        bits.push(filled.length + ' sets');
+      } else {
+        bits.push('blank');
+      }
+      bits.push('Volume ' + fmtInt(woSetVolume(w)) + 'kg');
+      if (w.memo) bits.push(String(w.memo));
+      info.textContent = bits.join(' · ');
+      row.appendChild(info);
+      page.appendChild(row);
+    });
+    return page;
+  }
   function renderTrainerDaily(m) {
     var weekHost = el('t-daily-week');
     var listHost = el('t-daily-list');
@@ -3616,15 +3696,22 @@
     if (!weekHost || !listHost || !m) return;
     var today = todayISO();
     var dates = trainerWeekDates(today);
+    var mid = m.id || '';
+    if (trainerDailyFilterMemberId !== mid) { trainerDailyFilterMemberId = mid; trainerDailyFilterDate = ''; }
+    if (trainerDailyFilterDate && dates.indexOf(trainerDailyFilterDate) < 0) trainerDailyFilterDate = '';
+    var filterDate = trainerDailyFilterDate;
     weekHost.innerHTML = '';
     dates.forEach(function (date) {
       var d = parseISO(date);
       var has = trainerDailyPageExists(m, date);
       var tag = has ? trainerDailyTagOf(m, date) : '';
-      var cell = document.createElement('div');
-      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '');
+      var selected = filterDate === date;
+      var cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '');
       cell.setAttribute('data-daily-date', date);
-      var full = (d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')';
+      cell.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      var full = trainerDailyFullLabel(date);
       cell.setAttribute('aria-label', full + (has ? ' · ' + (tag || 'has log') : ' · ' + 'no log'));
       var dt = document.createElement('span');
       dt.className = 'daily-day-date';
@@ -3640,8 +3727,13 @@
         tg.textContent = tag;
         cell.appendChild(tg);
       }
+      cell.addEventListener('click', function () { trainerDailySetFilter(date); });
       weekHost.appendChild(cell);
     });
+    var filterBar = el('t-daily-filter-bar');
+    var filterLabel = el('t-daily-filter-label');
+    if (filterBar) filterBar.hidden = !filterDate;
+    if (filterLabel) filterLabel.textContent = filterDate ? ('Showing ' + trainerDailyFullLabel(filterDate) + ' only') : '';
     var recent = [];
     for (var i = 0; i < 14; i++) {
       var dd = addDaysISO(today, -i);
@@ -3649,6 +3741,18 @@
     }
     if (badge) badge.textContent = 'Last 14 days: ' + recent.length;
     listHost.innerHTML = '';
+    if (filterDate) {
+      if (trainerDailyPageExists(m, filterDate)) {
+        listHost.appendChild(trainerDailyPageNode(m, filterDate));
+      } else {
+        var fEm = document.createElement('div');
+        fEm.className = 'prescribed-empty';
+        fEm.setAttribute('data-daily-empty', filterDate);
+        fEm.textContent = 'No log was written on ' + trainerDailyFullLabel(filterDate);
+        listHost.appendChild(fEm);
+      }
+      return;
+    }
     if (!recent.length) {
       var em = document.createElement('div');
       em.className = 'prescribed-empty';
@@ -3656,65 +3760,8 @@
       listHost.appendChild(em);
       return;
     }
-    recent.forEach(function (date) {
-      var recs = trainerDailyRecordsOn(m, date);
-      var tag = trainerDailyTagOf(m, date);
-      var total = 0;
-      recs.forEach(function (w) { total += woSetVolume(w); });
-      var d = parseISO(date);
-      var full = (d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')';
-      var page = document.createElement('div');
-      page.className = 't-daily-page';
-      page.setAttribute('data-daily-date', date);
-      page.setAttribute('data-daily-tag', tag);
-      var head = document.createElement('div');
-      head.className = 't-daily-page-head';
-      var b = document.createElement('b');
-      b.textContent = full;
-      head.appendChild(b);
-      if (tag) {
-        var tb = document.createElement('span');
-        tb.className = 'badge';
-        tb.textContent = tag;
-        head.appendChild(tb);
-      }
-      var cnt = document.createElement('span');
-      cnt.className = 'badge muted';
-      cnt.textContent = recs.length + '';
-      head.appendChild(cnt);
-      var tot = document.createElement('span');
-      tot.className = 't-daily-page-total';
-      tot.textContent = 'Volume ' + fmtInt(total) + 'kg';
-      head.appendChild(tot);
-      page.appendChild(head);
-      recs.forEach(function (w) {
-        var row = document.createElement('div');
-        row.className = 't-daily-row';
-        var nm = document.createElement('b');
-        nm.textContent = String(w.exercise || w.text || '').trim() || 'Exercise';
-        row.appendChild(nm);
-        var info = document.createElement('span');
-        var sets = Array.isArray(w.sets) && w.sets.length ? w.sets : [];
-        var filled = sets.filter(function (s) { return s && (num(s.weight) !== null || num(s.reps) !== null); });
-        var bits = [];
-        if (filled.length) {
-          var f = filled[0];
-          if (num(f.weight) !== null) bits.push(num(f.weight) + 'kg');
-          if (num(f.reps) !== null) bits.push(num(f.reps) + ' reps');
-          bits.push(filled.length + ' sets');
-        } else {
-          bits.push('blank');
-        }
-        bits.push('Volume ' + fmtInt(woSetVolume(w)) + 'kg');
-        if (w.memo) bits.push(String(w.memo));
-        info.textContent = bits.join(' · ');
-        row.appendChild(info);
-        page.appendChild(row);
-      });
-      listHost.appendChild(page);
-    });
+    recent.forEach(function (date) { listHost.appendChild(trainerDailyPageNode(m, date)); });
   }
-
 
   function addWorkout(text, opts) { return woAddWorkout(text, opts); }
 
@@ -5711,6 +5758,7 @@
     on('t-pt-minus', 'click', function () { adjustPt(-1); });
     on('t-pt-plus', 'click', function () { adjustPt(1); });
     on('t-macro-save', 'click', saveMacros);
+    on('t-daily-show-all', 'click', function () { trainerDailySetFilter(''); });
     on('t-auth-btn', 'click', authButtonClick);
     on('auth-close', 'click', authModalClose);
     on('auth-signin-btn', 'click', function () { authSignIn(); });
@@ -6536,6 +6584,8 @@
     savePin: savePin,
     setMemberFilter: setMemberFilter,
     nextGoal: saveNextGoal,
+    dailyFilterDate: function () { return trainerDailyFilterDate; },
+    setDailyFilter: trainerDailySetFilter,
     setMainView: setMainView,
     ot: {
       state: function () { return otState; },
