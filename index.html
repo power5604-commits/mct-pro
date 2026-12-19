@@ -893,12 +893,12 @@
         <input class="input-box" id="t-preset-name" type="text" maxlength="30" placeholder="프리셋 이름 (예: 하체 A)" aria-label="프리셋 이름 (예: 하체 A)">
         <button class="sec-btn" id="t-preset-save" type="button">+ 현재 루틴 저장</button>
       </div>
-      <div class="delta-note" style="text-align:left">지금 회원의 분할과 1~4회차 처방 루틴을 그대로 저장해요. 다른 회원에게 한 번에 적용할 수 있어요.</div>
+      <div class="delta-note" style="text-align:left">지금 회원의 처방 루틴을 그대로 저장해요. 다른 회원에게 한 번에 적용할 수 있어요.</div>
     </div>
 
     <div class="card" id="t-prescribed-card">
-      <div class="card-label"><span>📋 회원 처방 루틴</span><span class="row tight"><span class="badge" id="t-prescribed-cat">하체</span><span class="badge" id="t-prescribed-session">1회차</span><span class="badge muted" id="t-hw-progress">숙제 완료도: 0 / 0 (0%)</span></span></div>
-      <div class="cat-tabs prescribe-sessions" id="t-prescribe-sessions" role="group" aria-label="회차 선택"></div>
+      <div class="card-label"><span>📋 회원 처방 루틴</span><span class="row tight"><span class="badge muted" id="t-hw-progress">숙제 완료도: 0 / 0 (0%)</span></span></div>
+      <div class="cat-tabs" id="t-prescribe-tags" role="group" aria-label="부위 · 제목 태그"></div>
       <div class="prescribe-grid">
         <input class="input-box" id="t-prescribe-exercise" type="text" maxlength="40" placeholder="종목 (예: 백스쿼트)" aria-label="종목 (예: 백스쿼트)">
         <input class="input-box" id="t-prescribe-weight" type="number" inputmode="decimal" step="0.5" min="0" placeholder="무게(kg)" aria-label="무게(kg)">
@@ -911,7 +911,7 @@
         <button class="sec-btn" id="t-prescribe-add" type="button">+ 처방</button>
       </div>
       <div class="prescribed-list" id="t-prescribed-list"></div>
-      <div class="delta-note" style="text-align:left">지금 고른 회차에 처방이 쌓여요. 회원 운동일지에 같은 순서로 빈칸이 채워져요.</div>
+      <div class="delta-note" style="text-align:left">지금 고른 태그로 처방이 한 줄씩 쌓여요. 회원이 ‘선생님 루틴 불러오기’를 누르면 같은 순서로 빈칸이 채워져요.</div>
     </div>
 
     <!-- 회원이 직접 만든 하루 단위 일일 운동일지 -->
@@ -926,21 +926,14 @@
         <button class="sec-btn" id="t-daily-show-all" type="button">전체 보기</button>
       </div>
       <div class="prescribed-list" id="t-daily-list"></div>
-      <div class="delta-note" style="text-align:left" id="t-daily-note">회원이 운동일지 탭에서 직접 만든 하루 단위 일지예요. 처방은 위 ‘회원 처방 루틴’의 회차에 담기고, 회원이 ‘선생님 루틴 불러오기’로 일지에 채워요.</div>
+      <div class="delta-note" style="text-align:left" id="t-daily-note">회원이 운동일지 탭에서 직접 만든 하루 단위 일지예요. 처방은 위 ‘회원 처방 루틴’에 담기고, 회원이 ‘선생님 루틴 불러오기’로 일지에 채워요.</div>
     </div>
 
-    <div class="card">
+    <div class="card" id="t-workout-card">
       <div class="card-label">
-        <span>운동일지 (2분할 / 2분할×2 / 3분할)</span>
-        <div class="row tight">
-          <button class="sec-btn" id="t-split-2" type="button">2분할</button>
-          <button class="sec-btn" id="t-split-2x2" type="button">2분할×2</button>
-          <button class="sec-btn" id="t-split-3" type="button">3분할</button>
-        </div>
+        <span>🏋️ 오늘의 운동일지</span>
       </div>
-      <div class="week-head"><span class="badge" id="t-week-done"></span></div>
-      <div class="week-plan" id="t-week-plan" role="group" aria-label="요일별 루틴"></div>
-      <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="부위 선택"></div>
+      <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="부위 · 제목 태그"></div>
       <div class="preset-chips" id="t-preset-chips" role="group" aria-label="종목 프리셋"></div>
       <div id="t-workout-list"></div>
       <div class="row" style="margin-top:10px">
@@ -2170,18 +2163,6 @@
     return out;
   }
 
-  function splitVolumeToday(m) {
-    var today = todayISO();
-    var out = { two: 0, twox2: 0, three: 0, daily: 0 };
-    WO_KEYS.forEach(function (k) {
-      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
-        if (!w || w.deleted === true) return;
-        if ((w.date || today) === today) out[k] += woSetVolume(w);
-      });
-    });
-    return out;
-  }
-
   function last7Days() {
     var out = [];
     var today = todayISO();
@@ -2343,11 +2324,10 @@
     svg.innerHTML = '';
     var data = volumeTrendData(m);
     var pts = data.pts;
-    var sp = splitVolumeToday(m);
     var stats = el('t-volume-stats');
     var note = el('t-volume-note');
     if (stats) stats.textContent = '오늘 ' + fmtInt(data.todayVolume) + 'kg · 최근 5회 평균 ' + (data.avg === null ? '—' : fmtInt(data.avg) + 'kg');
-    if (note) note.textContent = '오늘 분할별 2분할 ' + fmtInt(sp.two) + 'kg · 2분할×2 ' + fmtInt(sp.twox2) + 'kg · 3분할 ' + fmtInt(sp.three) + 'kg · 일일 일지 ' + fmtInt(sp.daily) + 'kg · 세트별 무게(kg)×횟수 자동 합산';
+    if (note) note.textContent = '오늘 일일 일지 ' + fmtInt(data.todayVolume) + 'kg · 세트별 무게(kg)×횟수 자동 합산';
     var n = pts.length;
     var slot = 300 / Math.max(n, 1);
     var barW = Math.min(26, slot * 0.56);
@@ -2402,48 +2382,30 @@
   var WO_REFRESH = null;
   var WO_PERSIST = null;
   var WO_VOLUME_HOOK = null;
-  var SPLIT_CATS = {"2": ["상체", "하체"], "2x2": ["하체", "상체", "하체2", "상체2"], "3": ["하체", "밀기", "당기기"]};
-  var SPLIT_LABELS = {"2": "2분할", "2x2": "2분할×2", "3": "3분할"};
-  var SPLIT_KEYS = { '2': 'two', '2x2': 'twox2', '3': 'three' };
-  var WEEK_DAYS = ["월", "화", "수", "목", "금", "토", "일"];
-  var REST_LABEL = "휴식";
-  var DEFAULT_WEEK_PLAN = {"2": ["상체", "하체"], "2x2": ["하체", "상체", "하체2", "상체2"], "3": ["하체", "밀기", "당기기"]};
-  var PRESET_GROUPS = {"lower": ["백익스텐션", "이너타이", "백스쿼트", "로우바스쿼트", "프론트스쿼트", "져처스쿼트", "워킹런지", "데드리프트", "스모데드리프트", "밴드어브덕션", "힙어브덕션", "힙쓰러스트", "레그컬", "레그익스텐션", "스미스머신스쿼트", "카프레이즈"], "upper": ["어시스트풀업", "딥스", "체스트프레스머신", "숄더프레스머신", "시티드로우", "랫풀다운", "벤치프레스", "바벨로우", "스미스머신바벨로우", "덤벨프레스", "원암덤벨로우", "케이블로테이션", "덤벨숄더프레스", "오버헤드프레스", "슈러그", "어시스트딥스", "풀업", "케이블체스트프레스", "원암시티드로우", "덤벨로우"], "push": ["딥스", "체스트프레스머신", "숄더프레스머신", "벤치프레스", "덤벨프레스", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "케이블체스트프레스"], "pull": ["어시스트풀업", "시티드로우", "랫풀다운", "바벨로우", "스미스머신바벨로우", "원암덤벨로우", "케이블로테이션", "풀업", "원암시티드로우", "덤벨로우", "슈러그"]};
-  var CAT_PRESET_KEY = {"하체": "lower", "하체2": "lower", "상체": "upper", "상체2": "upper", "밀기": "push", "당기기": "pull"};
-  var activeWorkoutCat = '';
-  var activeCatMemberId = '';
-  // 회차 분리: 운동 기록은 추가할 때의 회차 번호(slot)를 함께 저장한다
-  var activeWorkoutSlot = 0;
+  // 예전 분할 플랜 저장 데이터 호환용 (화면에는 더 이상 쓰지 않고 값만 보존한다)
+  var LEGACY_SPLIT_CATS = {"2": ["상체", "하체"], "2x2": ["하체", "상체", "하체2", "상체2"], "3": ["하체", "밀기", "당기기"]};
+  var LEGACY_WEEK_PLAN = {"2": ["상체", "하체"], "2x2": ["하체", "상체", "하체2", "상체2"], "3": ["하체", "밀기", "당기기"]};
+  var PRESET_GROUPS = {"lower": ["백익스텐션", "이너타이", "백스쿼트", "로우바스쿼트", "프론트스쿼트", "져처스쿼트", "워킹런지", "데드리프트", "스모데드리프트", "밴드어브덕션", "힙어브덕션", "힙쓰러스트", "레그컬", "레그익스텐션", "스미스머신스쿼트", "카프레이즈"], "upper": ["어시스트풀업", "딥스", "체스트프레스머신", "숄더프레스머신", "시티드로우", "랫풀다운", "벤치프레스", "바벨로우", "스미스머신바벨로우", "덤벨프레스", "원암덤벨로우", "케이블로테이션", "덤벨숄더프레스", "오버헤드프레스", "슈러그", "어시스트딥스", "풀업", "케이블체스트프레스", "원암시티드로우", "덤벨로우"], "push": ["딥스", "체스트프레스머신", "숄더프레스머신", "벤치프레스", "덤벨프레스", "덤벨숄더프레스", "오버헤드프레스", "어시스트딥스", "케이블체스트프레스"], "pull": ["어시스트풀업", "시티드로우", "랫풀다운", "바벨로우", "스미스머신바벨로우", "원암덤벨로우", "케이블로테이션", "풀업", "원암시티드로우", "덤벨로우", "슈러그"], "cardio": ["트레드밀 걷기", "트레드밀 러닝", "사이클", "일립티컬", "로잉머신", "스텝밀", "인터벌 러닝", "줄넘기"]};
 
-  // C_WO_SPLIT
+  // C_WO_TAG
+  // 자유 일일 일지: 분할·회차 없이 하루 하나의 일지에 부위·제목 태그로 기록한다.
+  var DAILY_TAGS = ['전신', '상체', '하체', '밀기', '당기기', '유산소'];
+  var DAILY_TAG_PRESET = { '상체': 'upper', '하체': 'lower', '밀기': 'push', '당기기': 'pull', '유산소': 'cardio' };
+  var activeWorkoutTag = '';
+  var activeTagMemberId = '';
+  var activePrescribeTag = '';
+  var activePrescribeTagMemberId = '';
   function woEl(name) { return el(WO_PREFIX + '-' + name); }
   function woPersist() { if (typeof WO_PERSIST === 'function') WO_PERSIST(); }
   function woRefresh() { if (typeof WO_REFRESH === 'function') WO_REFRESH(); }
   function woVolumeChanged(m) { if (typeof WO_VOLUME_HOOK === 'function') WO_VOLUME_HOOK(m); }
-  function splitModeOf(m) {
-    var s = m && m.splitMode;
-    return (s === '2' || s === '2x2') ? s : '3';
-  }
-  function splitCats(mode) { return SPLIT_CATS[mode] || SPLIT_CATS['3']; }
-  function splitKey(mode) { return SPLIT_KEYS[mode] || 'three'; }
-  function splitLabel(mode) { return SPLIT_LABELS[mode] || SPLIT_LABELS['3']; }
-
-  // C_WO_WEEK
-  // Weekly routine is an ordered list of sessions (1, 2, 3, 4) instead of weekdays.
-  //  · 2-split = 2 sessions, 2-split x2 = 4, 3-split = 3
-  //  · No dates or weekday names are shown: only how many sessions are done this week.
-    function sessionLabel(i) { return (i + 1) + '회차'; }
-  function woSessionCount(mode) { return defaultWeekPlan(mode).length; }
-  function defaultWeekPlan(mode) {
-    var src = DEFAULT_WEEK_PLAN[mode] || DEFAULT_WEEK_PLAN['3'];
-    return src.slice();
-  }
+  function woDefaultTag() { return DAILY_TAGS[2]; }
   function woNormalizeWeekPlan(raw) {
     var src = raw && typeof raw === 'object' ? raw : {};
     var out = {};
     ['2', '2x2', '3'].forEach(function (mode) {
-      var cats = splitCats(mode);
-      var def = defaultWeekPlan(mode);
+      var cats = LEGACY_SPLIT_CATS[mode];
+      var def = LEGACY_WEEK_PLAN[mode];
       var arr = Array.isArray(src[mode]) ? src[mode] : [];
       var picked = [];
       arr.forEach(function (v) {
@@ -2456,133 +2418,45 @@
     });
     return out;
   }
-  function weekPlanFor(m) {
-    var mode = splitModeOf(m);
-    var need = defaultWeekPlan(mode).length;
-    if (!m.weekPlan || typeof m.weekPlan !== 'object') m.weekPlan = woNormalizeWeekPlan(null);
-    if (!Array.isArray(m.weekPlan[mode]) || m.weekPlan[mode].length !== need) m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
-    return m.weekPlan[mode];
-  }
-  function weekStartISO() {
-    var d = new Date();
-    var day = (d.getDay() + 6) % 7;
-    d.setDate(d.getDate() - day);
-    return todayISO(d);
-  }
-  // m.weekDone = { week: 'YYYY-MM-DD' (Monday of this week), done: { '2': [bool], '2x2': [bool], '3': [bool] } }
-  function weekDoneFor(m) {
-    var mode = splitModeOf(m);
-    var n = woSessionCount(mode);
-    var w = weekStartISO();
-    if (!m.weekDone || typeof m.weekDone !== 'object' || m.weekDone.week !== w) {
-      m.weekDone = { week: w, done: {} };
+  function woTagPresets(tag) {
+    var t = String(tag || '');
+    if (!t) return [];
+    if (t === DAILY_TAGS[0]) {
+      var both = PRESET_GROUPS.upper.concat(PRESET_GROUPS.lower), seen = {}, out = [];
+      both.forEach(function (x) { if (!seen[x]) { seen[x] = true; out.push(x); } });
+      return out;
     }
-    if (!m.weekDone.done || typeof m.weekDone.done !== 'object') m.weekDone.done = {};
-    var src = Array.isArray(m.weekDone.done[mode]) ? m.weekDone.done[mode] : [];
-    var rows = [];
-    for (var i = 0; i < n; i++) rows.push(src[i] === true);
-    m.weekDone.done[mode] = rows;
-    return rows;
+    var key = DAILY_TAG_PRESET[t];
+    return (key && PRESET_GROUPS[key]) ? PRESET_GROUPS[key].slice() : [];
   }
-  function weekDoneCount(m) {
-    var rows = weekDoneFor(m);
-    var c = 0;
-    rows.forEach(function (v) { if (v) c++; });
-    return c;
-  }
-  function woToggleSessionDone(m, idx) {
-    var n = woSessionCount(splitModeOf(m));
-    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
-    var rows = weekDoneFor(m);
-    rows[idx] = !rows[idx];
-    woPersist();
-    woRefresh();
-    showToast(rows[idx] ? '이번 주 회차를 완료로 체크했어요.' : '완료 체크를 해제했어요.');
-    return rows[idx];
-  }
-  function woSelectSession(m, idx) {
-    var plan = weekPlanFor(m);
-    if (idx === null || idx === undefined || idx < 0 || idx >= plan.length) return null;
-    var cats = splitCats(splitModeOf(m));
-    if (cats.indexOf(plan[idx]) < 0) return null;
-    activeWorkoutSlot = Math.round(idx);
-    activeWorkoutCat = plan[idx];
-    activeCatMemberId = m.id;
-    woRefresh();
-    return activeWorkoutCat;
-  }
-  function woCycleSession(m, idx) {
-    var n = woSessionCount(splitModeOf(m));
-    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
-    var cats = splitCats(splitModeOf(m));
-    var plan = weekPlanFor(m);
-    var pos = cats.indexOf(plan[idx]);
-    var next = cats[(pos + 1) % cats.length];
-    plan[idx] = next;
-    activeWorkoutSlot = Math.round(idx);
-    activeWorkoutCat = next;
-    activeCatMemberId = m.id;
-    woPersist();
-    woRefresh();
-    return next;
-  }
-
-  // 지금 선택한 회차를 돌려주고, 회차 수를 벗어나면 1회차로 되돌린다
-  function ensureActiveSlot(m) {
-    var n = m ? woSessionCount(splitModeOf(m)) : 0;
-    var s = num(activeWorkoutSlot);
-    if (s === null || s < 0 || s >= n) activeWorkoutSlot = 0;
-    return activeWorkoutSlot;
-  }
-
-  // 기록의 회차: slot 이 없는 옛 기록은 카테고리가 맞는 회차, 없으면 1회차로 본다
-  function woSlotOf(m, w) {
-    if (!w || !m) return 0;
-    var n = woSessionCount(splitModeOf(m));
-    var s = num(w.slot);
-    if (s !== null) {
-      s = Math.round(s);
-      return (s >= 0 && s < n) ? s : 0;
+  // 오늘 일지에 붙은 태그(없으면 기본 하체)를 새 기록의 부위 태그로 쓴다
+  function ensureActiveTag(m) {
+    if (!m) return '';
+    if (activeTagMemberId !== m.id || DAILY_TAGS.indexOf(activeWorkoutTag) < 0) {
+      activeTagMemberId = m.id;
+      var todayTag = trainerDailyTagOf(m, todayISO());
+      activeWorkoutTag = DAILY_TAGS.indexOf(todayTag) >= 0 ? todayTag : woDefaultTag();
     }
-    var at = weekPlanFor(m).indexOf(w.cat);
-    return at >= 0 && at < n ? at : 0;
+    return activeWorkoutTag;
   }
-
-  // C_WO_CAT
-  function catPresets(cat) {
-    var key = CAT_PRESET_KEY[cat];
-    return (key && PRESET_GROUPS[key]) ? PRESET_GROUPS[key] : [];
+  function woSelectTag(m, tag) {
+    if (DAILY_TAGS.indexOf(tag) < 0) return;
+    activeWorkoutTag = tag;
+    activeTagMemberId = m.id;
+    woRefresh();
   }
-  function ensureActiveCat(m) {
-    var cats = splitCats(splitModeOf(m));
-    if (activeCatMemberId !== m.id || cats.indexOf(activeWorkoutCat) < 0) {
-      activeCatMemberId = m.id;
-      activeWorkoutSlot = 0;
-      var plan = weekPlanFor(m);
-      var first = plan[0];
-      activeWorkoutCat = cats.indexOf(first) >= 0 ? first : cats[0];
+  function ensurePrescribeTag(m) {
+    if (activePrescribeTagMemberId !== m.id || DAILY_TAGS.indexOf(activePrescribeTag) < 0) {
+      activePrescribeTagMemberId = m.id;
+      activePrescribeTag = woDefaultTag();
     }
-    ensureActiveSlot(m);
-    return activeWorkoutCat;
+    return activePrescribeTag;
   }
-  function woSetSplitMode(mode) {
-    var m = curMember(); if (!m) return;
-    if (mode !== '2' && mode !== '2x2' && mode !== '3') mode = '3';
-    m.splitMode = mode;
-    activeCatMemberId = '';
-    activeWorkoutSlot = 0;
-    woPersist();
-    woRefresh();
-  }
-  function woSelectCat(m, cat) {
-    if (splitCats(splitModeOf(m)).indexOf(cat) < 0) return;
-    activeWorkoutCat = cat;
-    activeCatMemberId = m.id;
-    // 부위 칩을 고르면 그 부위의 회차를 연다 (같은 부위가 여러 회차에 있으면 첫 회차)
-    var at = weekPlanFor(m).indexOf(cat);
-    if (at >= 0) activeWorkoutSlot = at;
-    ensureActiveSlot(m);
-    woRefresh();
+  function woSelectPrescribeTag(m, tag) {
+    if (DAILY_TAGS.indexOf(tag) < 0) return;
+    activePrescribeTag = tag;
+    activePrescribeTagMemberId = m.id;
+    renderTrainer();
   }
   function woPickPreset(name) {
     var inp = woEl('workout-input');
@@ -2599,85 +2473,27 @@
   }
 
   // C_WO_RENDER
-  function woRenderSplitButtons(m) {
-    var mode = splitModeOf(m);
-    ['2', '2x2', '3'].forEach(function (k) {
-      var b = woEl('split-' + k);
-      if (b) b.classList.toggle('selected', mode === k);
-    });
-  }
-  function woRenderWeekPlan(m) {
-    var host = woEl('week-plan');
-    if (!host || !m) return;
-    var plan = weekPlanFor(m);
-    var cur = ensureActiveCat(m);
-    var slot = ensureActiveSlot(m);
-    var done = weekDoneFor(m);
-    host.innerHTML = '';
-    host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
-    plan.forEach(function (cat, i) {
-      var item = document.createElement('div');
-      item.className = 'session-item';
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'week-day session-chip' + (i === slot ? ' selected' : '') + (done[i] ? ' done' : '');
-      b.setAttribute('data-session', String(i));
-      b.setAttribute('data-assign', cat);
-      b.setAttribute('data-slot', String(i));
-      b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
-      var d = document.createElement('span');
-      d.className = 'wd-day';
-      d.textContent = sessionLabel(i);
-      var c = document.createElement('span');
-      c.className = 'wd-cat';
-      c.textContent = cat;
-      b.appendChild(d);
-      b.appendChild(c);
-      item.appendChild(b);
-      var chk = document.createElement(WO_PREFIX === 'm' ? 'button' : 'span');
-      chk.className = 'session-check' + (done[i] ? ' on' : '');
-      chk.setAttribute('data-session-done', String(i));
-      chk.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
-      chk.textContent = done[i] ? '✓' : '○';
-      if (WO_PREFIX === 'm') {
-        chk.type = 'button';
-        chk.setAttribute('aria-label', sessionLabel(i) + ' ' + '완료 체크');
-      }
-      item.appendChild(chk);
-      host.appendChild(item);
-    });
-    renderWeekDone(m);
-  }
-  function renderWeekDone(m) {
-    var badge = woEl('week-done');
-    if (!badge) return;
-    var plan = weekPlanFor(m);
-    var done = weekDoneCount(m);
-    badge.textContent = '이번 주 완료: ' + done + ' / ' + plan.length + '회';
-    badge.setAttribute('data-done', String(done));
-    badge.setAttribute('data-total', String(plan.length));
-  }
-  function woRenderCatTabs(m) {
+  function woRenderTagTabs(m) {
     var host = woEl('cat-tabs');
     if (!host || !m) return;
-    var cats = splitCats(splitModeOf(m));
-    var cur = ensureActiveCat(m);
+    var cur = ensureActiveTag(m);
     host.innerHTML = '';
-    cats.forEach(function (cat) {
+    DAILY_TAGS.forEach(function (tag) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip cat-tab' + (cat === cur ? ' selected' : '');
-      b.setAttribute('data-cat', cat);
-      b.textContent = cat;
+      b.className = 'chip cat-tab' + (tag === cur ? ' selected' : '');
+      b.setAttribute('data-tag', tag);
+      b.setAttribute('aria-pressed', tag === cur ? 'true' : 'false');
+      b.textContent = tag;
       host.appendChild(b);
     });
   }
   function woRenderPresetChips(m) {
     var host = woEl('preset-chips');
     if (!host || !m) return;
-    var cur = ensureActiveCat(m);
+    var cur = ensureActiveTag(m);
     host.innerHTML = '';
-    catPresets(cur).forEach(function (name) {
+    woTagPresets(cur).forEach(function (name) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip preset-chip';
@@ -2961,32 +2777,29 @@
   }
 
   // C_WO_LIST
+  function woTodayRecords(m) {
+    if (!m) return [];
+    return trainerDailyRecordsOn(m, todayISO());
+  }
   function woRenderList() {
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
-    var mode = splitModeOf(m);
-    var key = splitKey(mode);
-    var all = (m.workouts && m.workouts[key]) || [];
-    var slot = ensureActiveSlot(m);
-    // 목록에는 지금 선택한 회차의 기록만 보여준다 (회차끼리 섞이지 않게)
-    var list = all.filter(function (w) { return w && w.deleted !== true && woSlotOf(m, w) === slot; });
-    woRenderSplitButtons(m);
-    woRenderWeekPlan(m);
-    woRenderCatTabs(m);
+    // 분할·회차 없이 오늘 일지 전체를 한 목록으로 보여준다 (회원 자유 일일 일지와 같은 구조)
+    var list = woTodayRecords(m);
+    woRenderTagTabs(m);
     woRenderPresetChips(m);
     box.innerHTML = '';
     if (!list.length) {
       var e = document.createElement('div');
       e.className = 'workout-empty';
-      e.setAttribute('data-slot', String(slot));
       var woIco = document.createElement('span');
       woIco.className = 'workout-empty-char';
       woIco.innerHTML = MCT_CHAR_WAVE;
       e.appendChild(woIco);
       var woTxt = document.createElement('span');
       woTxt.className = 'workout-empty-text';
-      woTxt.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + ' 일지가 비어 있어요. 아래에 한 줄 추가해 주세요.';
+      woTxt.textContent = '오늘 일지가 아직 비어 있어요. 아래에 한 줄 추가해 주세요.';
       e.appendChild(woTxt);
       box.appendChild(e);
       woUpdatePrev();
@@ -2997,7 +2810,6 @@
       var card = document.createElement('div');
       card.className = 'workout-item workout-card';
       card.setAttribute('data-workout-id', w.id);
-      card.setAttribute('data-slot', String(woSlotOf(m, w)));
       if (w.cat) card.setAttribute('data-cat', w.cat);
       var head = document.createElement('div');
       head.className = 'workout-head';
@@ -3086,23 +2898,9 @@
     var fromHomework = o.fromHomework === true;
     var raw = String(text || '').trim();
     if (!raw) return false;
-    var mode = splitModeOf(m);
-    var cats = splitCats(mode);
-    var cat = (o.cat && cats.indexOf(o.cat) >= 0) ? o.cat : ensureActiveCat(m);
-    // 추가할 때 지금 선택한 회차를 slot 으로 저장 (부위를 지정한 처방 기록은 그 부위 회차로)
-    var slot = ensureActiveSlot(m);
-    if (o.cat && cats.indexOf(o.cat) >= 0) {
-      var plan = weekPlanFor(m);
-      // 2x2 split where the same category repeats across sessions: if the open session's
-      // category matches the prescribed category, keep the selected session (activeWorkoutSlot) instead of the first indexOf.
-      if (plan[slot] !== o.cat) {
-        var at = plan.indexOf(o.cat);
-        if (at >= 0) slot = at;
-      }
-    }
-    activeWorkoutSlot = slot;
-    activeWorkoutCat = cat;
-    activeCatMemberId = m.id;
+    var tag = (o.cat && DAILY_TAGS.indexOf(o.cat) >= 0) ? o.cat : ensureActiveTag(m);
+    activeWorkoutTag = tag;
+    activeTagMemberId = m.id;
     // fromHomework: never read leftover values from the input form (#m-workout-weight/reps/sets/rpe/memo)
     var weight = o.weight !== undefined ? num(o.weight) : (fromHomework ? null : num((woEl('workout-weight') || {}).value));
     var reps = o.reps !== undefined ? num(o.reps) : (fromHomework ? null : num((woEl('workout-reps') || {}).value));
@@ -3131,13 +2929,12 @@
       var parsed = woParseSetList(raw);
       sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
     }
-    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat, slot: slot,
+    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: tag,
                 exercise: raw, memo: memo, sets: sets, updatedAt: Date.now() };
-    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
     woSyncSummary(m, rec);
-    var key = splitKey(mode);
-    if (!Array.isArray(m.workouts[key])) m.workouts[key] = [];
-    m.workouts[key].push(rec);
+    m.workouts.daily.push(rec);
     woPersist();
     woRefresh();
     return true;
@@ -3378,9 +3175,6 @@
 
   // C_WO_BIND
   function woBindEvents() {
-    on(WO_PREFIX + '-split-2', 'click', function () { woSetSplitMode('2'); });
-    on(WO_PREFIX + '-split-2x2', 'click', function () { woSetSplitMode('2x2'); });
-    on(WO_PREFIX + '-split-3', 'click', function () { woSetSplitMode('3'); });
     on(WO_PREFIX + '-workout-input', 'input', woUpdatePrev);
     on(WO_PREFIX + '-workout-input', 'keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); var b = woEl('workout-add'); if (b) b.click(); }
@@ -3389,32 +3183,13 @@
       var inp = woEl('workout-input');
       if (woAddWorkout(inp ? inp.value : '', woReadFields())) woClearFields();
     });
-    var wp = woEl('week-plan');
-    if (wp) {
-      wp.addEventListener('click', function (e) {
-        var m = curMember(); if (!m) return;
-        var chk = e.target.closest ? e.target.closest('[data-session-done]') : null;
-        if (chk && WO_PREFIX === 'm') {
-          woToggleSessionDone(m, num(chk.getAttribute('data-session-done')));
-          return;
-        }
-        var btn = e.target.closest ? e.target.closest('[data-session]') : null;
-        if (!btn) return;
-        var idx = num(btn.getAttribute('data-session'));
-        if (WO_PREFIX === 't') {
-          // 트레이너: 다른 회차를 누르면 그 회차로 이동, 이미 고른 회차를 다시 누르면 부위를 돌린다
-          if (idx !== null && idx === ensureActiveSlot(m)) woCycleSession(m, idx);
-          else woSelectSession(m, idx);
-        } else woSelectSession(m, idx);
-      });
-    }
     var ct = woEl('cat-tabs');
     if (ct) {
       ct.addEventListener('click', function (e) {
-        var btn = e.target.closest ? e.target.closest('[data-cat]') : null;
+        var btn = e.target.closest ? e.target.closest('[data-tag]') : null;
         if (!btn) return;
         var m = curMember(); if (!m) return;
-        woSelectCat(m, btn.getAttribute('data-cat'));
+        woSelectTag(m, btn.getAttribute('data-tag'));
       });
     }
     var pc = woEl('preset-chips');
@@ -4471,7 +4246,7 @@
       out.push({
         id: String(p.id || ('pr-' + uuidV4().slice(0, 8))),
         cat: String(p.cat || ''),
-        session: (num(p.session) !== null && num(p.session) >= 1 && num(p.session) <= 4) ? Math.round(num(p.session)) : null,
+        session: 1,
         exercise: exercise.slice(0, 40),
         weight: (w !== null && w > 0) ? round1(w) : null,
         reps: (r !== null && r > 0) ? Math.round(r) : null,
@@ -5114,21 +4889,13 @@
     [1, 2, 3, 4].forEach(function (k) { n += presetRoutineOf(p, k).length; });
     return n;
   }
-  function presetSessionCount(p) {
-    var n = 0;
-    [1, 2, 3, 4].forEach(function (k) { if (presetRoutineOf(p, k).length) n++; });
-    return n;
-  }
-  // 회차별 처방: 처방 항목마다 session(1~4)을 둔다. 회차가 없는 옛 처방은 1회차로 본다.
-  function prescribedSessionOf(m, p) {
-    var s = num(p && p.session);
-    if (s !== null && s >= 1 && s <= 4) return Math.round(s);
-    return 1;
-  }
+  // 처방 루틴은 분할·회차 없이 하나의 루틴이다 (회원 앱에는 1회차로 내려간다)
+  function prescribedSessionOf(m, p) { return 1; }
   function prescribedForSession(m, session) {
     var want = num(session);
+    if (want !== null && Math.round(want) !== 1) return [];
     var list = (m && Array.isArray(m.prescribed)) ? m.prescribed : [];
-    return list.filter(function (p) { return p && prescribedSessionOf(m, p) === want; });
+    return list.filter(function (p) { return !!p; });
   }
   // 오늘 이 처방으로 만든 운동일지 기록 (pid 로 처방과 연결)
   function prescribedTodayRecord(m, p) {
@@ -5158,28 +4925,25 @@
     bits.push(sets.length + '세트');
     return '실제 ' + bits.join(' × ') + ' · 볼륨 ' + fmtInt(woSetVolume(w)) + 'kg';
   }
-  function renderPrescribeSessions(m) {
-    var host = el('t-prescribe-sessions');
+  function renderPrescribeTags(m) {
+    var host = el('t-prescribe-tags');
     if (!host || !m) return;
-    var plan = weekPlanFor(m);
-    var slot = ensureActiveSlot(m);
+    var cur = ensurePrescribeTag(m);
     host.innerHTML = '';
-    host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
-    plan.forEach(function (cat, i) {
+    DAILY_TAGS.forEach(function (tag) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip cat-tab' + (i === slot ? ' selected' : '');
-      b.setAttribute('data-prescribe-session', String(i));
-      b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
-      b.textContent = sessionLabel(i);
+      b.className = 'chip cat-tab' + (tag === cur ? ' selected' : '');
+      b.setAttribute('data-prescribe-tag', tag);
+      b.setAttribute('aria-pressed', tag === cur ? 'true' : 'false');
+      b.textContent = tag;
       host.appendChild(b);
     });
   }
   function renderPrescribePresetOptions(m) {
     var sel = el('t-prescribe-preset');
     if (!sel || !m) return;
-    var slot = ensureActiveSlot(m);
-    var names = catPresets(weekPlanFor(m)[slot] || '');
+    var names = woTagPresets(ensurePrescribeTag(m));
     var cur = sel.value;
     sel.innerHTML = '';
     var blank = document.createElement('option');
@@ -5220,7 +4984,7 @@
       var meta = document.createElement('div');
       meta.className = 'preset-meta';
       meta.setAttribute('data-preset-meta', p.id);
-      meta.textContent = splitLabel(p.split) + ' · ' + presetSessionCount(p) + '회차 · ' + presetItemCount(p) + '종목';
+      meta.textContent = presetItemCount(p) + '종목 · 처방 루틴';
       body.appendChild(meta);
       var apply = document.createElement('button');
       apply.type = 'button';
@@ -5247,11 +5011,10 @@
     var name = String((inp && inp.value) || '').trim();
     if (!name) { showToast('프리셋 이름을 먼저 적어 주세요.'); return null; }
     var items = normalizePrescribed(m.prescribed);
-    if (!items.length) { showToast('저장할 처방 루틴이 없어요. 회차별로 종목을 먼저 추가해 주세요.'); return null; }
+    if (!items.length) { showToast('저장할 처방 루틴이 없어요. 종목을 먼저 추가해 주세요.'); return null; }
     var routine = normalizePresetRoutine(null);
     items.forEach(function (p) {
-      var s = String(prescribedSessionOf(m, p));
-      routine[s].push({ cat: p.cat, exercise: prescribedTitle(p), weight: p.weight, reps: p.reps, sets: p.sets, text: p.text });
+      routine['1'].push({ cat: p.cat, exercise: prescribedTitle(p), weight: p.weight, reps: p.reps, sets: p.sets, text: p.text });
     });
     var list = presetsOf();
     var rec = null;
@@ -5261,7 +5024,7 @@
       list.push(rec);
     }
     rec.name = name.slice(0, 30);
-    rec.split = splitModeOf(m);
+    rec.split = '3';
     rec.routine = routine;
     rec.deleted = false;
     rec.updatedAt = Date.now();
@@ -5269,7 +5032,7 @@
     saveState();
     authQueuePresets();
     renderAll();
-    showToast('프리셋 저장 · ' + rec.name + ' (' + splitLabel(rec.split) + ' · ' + presetItemCount(rec) + '종목)');
+    showToast('프리셋 저장 · ' + rec.name + ' (' + presetItemCount(rec) + '종목)');
     return rec;
   }
   function applyPreset(id) {
@@ -5278,19 +5041,15 @@
     var preset = null;
     visiblePresets().forEach(function (p) { if (p.id === id) preset = p; });
     if (!preset) return null;
-    m.splitMode = (preset.split === '2' || preset.split === '2x2') ? preset.split : '3';
-    activeCatMemberId = '';
-    activeWorkoutSlot = 0;
-    activeWorkoutCat = '';
-    var plan = weekPlanFor(m);
+    activeTagMemberId = '';
+    activePrescribeTagMemberId = '';
     var out = [];
     [1, 2, 3, 4].forEach(function (s) {
-      var cat = plan[s - 1] || '';
       presetRoutineOf(preset, s).forEach(function (it) {
         out.push({
           id: 'pr-' + uuidV4().slice(0, 8),
-          session: s,
-          cat: it.cat || cat,
+          session: 1,
+          cat: it.cat || '',
           exercise: it.exercise,
           weight: it.weight,
           reps: it.reps,
@@ -5304,7 +5063,7 @@
     m.homework = { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
     saveState();
     renderAll();
-    showToast('프리셋 적용 · ' + preset.name + ' (' + splitLabel(m.splitMode) + ' · ' + m.prescribed.length + '종목)');
+    showToast('프리셋 적용 · ' + preset.name + ' (' + m.prescribed.length + '종목)');
     return preset;
   }
   function deletePreset(id) {
@@ -5322,13 +5081,7 @@
   function movePrescribed(pid, dir) {
     var m = curMember();
     if (!m || !Array.isArray(m.prescribed) || !pid) return false;
-    var session = null;
-    m.prescribed.forEach(function (p) { if (p && p.id === pid) session = prescribedSessionOf(m, p); });
-    if (session === null) return false;
-    var slots = [], items = [];
-    m.prescribed.forEach(function (p, i) {
-      if (p && prescribedSessionOf(m, p) === session) { slots.push(i); items.push(p); }
-    });
+    var items = m.prescribed.filter(function (p) { return !!p; });
     var at = -1;
     items.forEach(function (p, i) { if (p.id === pid) at = i; });
     if (at < 0) return false;
@@ -5337,7 +5090,7 @@
     var tmp = items[at];
     items[at] = items[to];
     items[to] = tmp;
-    slots.forEach(function (pos, i) { m.prescribed[pos] = items[i]; });
+    m.prescribed = items;
     saveState();
     renderTrainer();
     showToast('처방 순서를 바꿨어요.');
@@ -5454,20 +5207,16 @@
   function renderPrescribed(m) {
     var host = el('t-prescribed-list');
     if (!host || !m) return;
-    var cat = ensureActiveCat(m);
-    var slot = ensureActiveSlot(m);
-    var session = slot + 1;
-    setText('t-prescribed-cat', cat);
-    setText('t-prescribed-session', sessionLabel(slot));
-    renderPrescribeSessions(m);
+    ensurePrescribeTag(m);
+    renderPrescribeTags(m);
     renderPrescribePresetOptions(m);
     renderHomeworkSummary(m);
     host.innerHTML = '';
-    var list = prescribedForSession(m, session);
+    var list = prescribedOf(m);
     if (!list.length) {
       var em = document.createElement('div');
       em.className = 'prescribed-empty';
-      em.textContent = '이 회차 처방이 아직 없어요. 아래에 종목을 한 줄씩 추가해 주세요.';
+      em.textContent = '아직 처방이 없어요. 아래에 종목을 한 줄씩 추가해 주세요.';
       host.appendChild(em);
       return;
     }
@@ -5477,7 +5226,6 @@
       var row = document.createElement('div');
       row.className = 'prescribed-item hw-item' + (done ? ' done' : '');
       row.setAttribute('data-pid', p.id);
-      row.setAttribute('data-session', String(session));
       var flag = document.createElement('span');
       flag.className = 'hw-flag';
       flag.setAttribute('data-hw-flag', p.id);
@@ -5554,7 +5302,7 @@
   function renderHomeworkSummary(m) {
     var badge = el('t-hw-progress');
     if (!badge || !m) return;
-    var list = prescribedForSession(m, ensureActiveSlot(m) + 1);
+    var list = prescribedOf(m);
     var h = homeworkToday(m);
     var done = 0;
     list.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -5579,12 +5327,11 @@
     if (!exercise && selEl && selEl.value) exercise = String(selEl.value);
     var memo = String((memoEl && memoEl.value) || '').trim();
     if (!exercise && !memo) { showToast('처방 내용을 먼저 적어 주세요.'); return null; }
-    var slot = ensureActiveSlot(m);
-    var cat = weekPlanFor(m)[slot] || ensureActiveCat(m);
+    var cat = ensurePrescribeTag(m);
     var w = num(wEl && wEl.value), r = num(rEl && rEl.value), st = num(sEl && sEl.value);
     var item = {
       id: 'pr-' + uuidV4().slice(0, 8),
-      session: slot + 1,
+      session: 1,
       cat: cat,
       exercise: exercise.slice(0, 40),
       weight: (w !== null && w > 0) ? round1(w) : null,
@@ -5773,13 +5520,13 @@
         if (dl) deletePreset(dl.getAttribute('data-preset-del'));
       });
     }
-    var presSessions = el('t-prescribe-sessions');
-    if (presSessions) {
-      presSessions.addEventListener('click', function (e) {
-        var b = e.target.closest ? e.target.closest('[data-prescribe-session]') : null;
+    var presTags = el('t-prescribe-tags');
+    if (presTags) {
+      presTags.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-prescribe-tag]') : null;
         if (!b) return;
         var mm = curMember();
-        if (mm) woSelectSession(mm, num(b.getAttribute('data-prescribe-session')));
+        if (mm) woSelectPrescribeTag(mm, b.getAttribute('data-prescribe-tag'));
       });
     }
     on('t-prescribe-preset', 'change', function (e) {
@@ -6606,11 +6353,6 @@
     addWorkout: addWorkout,
     addWorkoutSet: woAddSet,
     removeWorkoutSet: woRemoveSet,
-    setSplitMode: woSetSplitMode,
-    cycleWeekDay: woCycleSession,
-    selectSession: woSelectSession,
-    activeSlot: function () { var m = curMember(); return m ? ensureActiveSlot(m) : 0; },
-    slotOf: woSlotOf,
     workoutSetVolume: woSetVolume,
     deleteWorkout: deleteWorkout,
     parseWorkoutVolume: parseWorkoutVolume,

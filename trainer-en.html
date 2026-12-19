@@ -893,12 +893,12 @@
         <input class="input-box" id="t-preset-name" type="text" maxlength="30" placeholder="Preset name (e.g. Lower A)" aria-label="Preset name (e.g. Lower A)">
         <button class="sec-btn" id="t-preset-save" type="button">+ Save current routine</button>
       </div>
-      <div class="delta-note" style="text-align:left">Saves this member’s split and session 1–4 prescription as-is, so you can apply it to another member in one tap.</div>
+      <div class="delta-note" style="text-align:left">Saves this member’s prescription routine as-is, so you can apply it to another member in one tap.</div>
     </div>
 
     <div class="card" id="t-prescribed-card">
-      <div class="card-label"><span>📋 Prescribed routine</span><span class="row tight"><span class="badge" id="t-prescribed-cat">Lower</span><span class="badge" id="t-prescribed-session">Session 1</span><span class="badge muted" id="t-hw-progress">Homework Completion: 0 / 0 (0%)</span></span></div>
-      <div class="cat-tabs prescribe-sessions" id="t-prescribe-sessions" role="group" aria-label="Session"></div>
+      <div class="card-label"><span>📋 Prescribed routine</span><span class="row tight"><span class="badge muted" id="t-hw-progress">Homework Completion: 0 / 0 (0%)</span></span></div>
+      <div class="cat-tabs" id="t-prescribe-tags" role="group" aria-label="Body Part · Title Tag"></div>
       <div class="prescribe-grid">
         <input class="input-box" id="t-prescribe-exercise" type="text" maxlength="40" placeholder="Exercise (e.g. Back squat)" aria-label="Exercise (e.g. Back squat)">
         <input class="input-box" id="t-prescribe-weight" type="number" inputmode="decimal" step="0.5" min="0" placeholder="Weight (kg)" aria-label="Weight (kg)">
@@ -911,7 +911,7 @@
         <button class="sec-btn" id="t-prescribe-add" type="button">+ Add</button>
       </div>
       <div class="prescribed-list" id="t-prescribed-list"></div>
-      <div class="delta-note" style="text-align:left">Prescriptions stack on the session you picked and fill the member’s workout log in the same order.</div>
+      <div class="delta-note" style="text-align:left">Prescriptions stack on the tag you picked and fill the member’s workout log in the same order when they tap “Load coach’s routine”.</div>
     </div>
 
     <!-- Free daily logs the member wrote, one page per workout day -->
@@ -929,18 +929,11 @@
       <div class="delta-note" style="text-align:left" id="t-daily-note">Daily logs the member created in the Workouts tab. Prescriptions live in the “Prescribed routine” card above; the member fills them with “Load coach’s routine”.</div>
     </div>
 
-    <div class="card">
+    <div class="card" id="t-workout-card">
       <div class="card-label">
-        <span>Workout Log (2-Split / 2-Split ×2 / 3-Split)</span>
-        <div class="row tight">
-          <button class="sec-btn" id="t-split-2" type="button">2-Split</button>
-          <button class="sec-btn" id="t-split-2x2" type="button">2-Split ×2</button>
-          <button class="sec-btn" id="t-split-3" type="button">3-Split</button>
-        </div>
+        <span>🏋️ Today's workout log</span>
       </div>
-      <div class="week-head"><span class="badge" id="t-week-done"></span></div>
-      <div class="week-plan" id="t-week-plan" role="group" aria-label="Weekly Routine"></div>
-      <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="Category"></div>
+      <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="Body Part · Title Tag"></div>
       <div class="preset-chips" id="t-preset-chips" role="group" aria-label="Exercise Presets"></div>
       <div id="t-workout-list"></div>
       <div class="row" style="margin-top:10px">
@@ -2203,18 +2196,6 @@
     return out;
   }
 
-  function splitVolumeToday(m) {
-    var today = todayISO();
-    var out = { two: 0, twox2: 0, three: 0, daily: 0 };
-    WO_KEYS.forEach(function (k) {
-      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
-        if (!w || w.deleted === true) return;
-        if ((w.date || today) === today) out[k] += woSetVolume(w);
-      });
-    });
-    return out;
-  }
-
   function last7Days() {
     var out = [];
     var today = todayISO();
@@ -2376,11 +2357,10 @@
     svg.innerHTML = '';
     var data = volumeTrendData(m);
     var pts = data.pts;
-    var sp = splitVolumeToday(m);
     var stats = el('t-volume-stats');
     var note = el('t-volume-note');
     if (stats) stats.textContent = 'Today ' + fmtInt(data.todayVolume) + 'kg · 5-session avg ' + (data.avg === null ? '—' : fmtInt(data.avg) + 'kg');
-    if (note) note.textContent = 'Today by split · 2-Split ' + fmtInt(sp.two) + 'kg · 2-Split ×2 ' + fmtInt(sp.twox2) + 'kg · 3-Split ' + fmtInt(sp.three) + 'kg · Daily logs ' + fmtInt(sp.daily) + 'kg · per-set weight(kg) × reps';
+    if (note) note.textContent = 'Daily logs today ' + fmtInt(data.todayVolume) + 'kg · sets auto-sum weight(kg)×reps';
     var n = pts.length;
     var slot = 300 / Math.max(n, 1);
     var barW = Math.min(26, slot * 0.56);
@@ -2435,48 +2415,30 @@
   var WO_REFRESH = null;
   var WO_PERSIST = null;
   var WO_VOLUME_HOOK = null;
-  var SPLIT_CATS = {"2": ["Upper", "Lower"], "2x2": ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], "3": ["Lower", "Push", "Pull"]};
-  var SPLIT_LABELS = {"2": "2-Split", "2x2": "2-Split ×2", "3": "3-Split"};
-  var SPLIT_KEYS = { '2': 'two', '2x2': 'twox2', '3': 'three' };
-  var WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  var REST_LABEL = "Rest";
-  var DEFAULT_WEEK_PLAN = {"2": ["Upper", "Lower"], "2x2": ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], "3": ["Lower", "Push", "Pull"]};
-  var PRESET_GROUPS = {"lower": ["Back Extension", "Inner Thigh", "Back Squat", "Low Bar Squat", "Front Squat", "Zercher Squat", "Walking Lunge", "Deadlift", "Sumo Deadlift", "Band Abduction", "Hip Abduction", "Hip Thrust", "Leg Curl", "Leg Extension", "Smith Machine Squat", "Calf Raise"], "upper": ["Assisted Pull-Up", "Dips", "Chest Press Machine", "Shoulder Press Machine", "Seated Row", "Lat Pulldown", "Bench Press", "Barbell Row", "Smith Machine Barbell Row", "Dumbbell Press", "Single-Arm Dumbbell Row", "Cable Rotation", "Dumbbell Shoulder Press", "Overhead Press", "Shrugs", "Assisted Dips", "Pull-Up", "Cable Chest Press", "Single-Arm Seated Row", "Dumbbell Row"], "push": ["Dips", "Chest Press Machine", "Shoulder Press Machine", "Bench Press", "Dumbbell Press", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Cable Chest Press"], "pull": ["Assisted Pull-Up", "Seated Row", "Lat Pulldown", "Barbell Row", "Smith Machine Barbell Row", "Single-Arm Dumbbell Row", "Cable Rotation", "Pull-Up", "Single-Arm Seated Row", "Dumbbell Row", "Shrugs"]};
-  var CAT_PRESET_KEY = {"Upper": "upper", "Upper 1": "upper", "Upper 2": "upper", "Lower": "lower", "Lower 1": "lower", "Lower 2": "lower", "Push": "push", "Pull": "pull"};
-  var activeWorkoutCat = '';
-  var activeCatMemberId = '';
-  // Per-session split: every workout log stores the session number (slot) it was added to
-  var activeWorkoutSlot = 0;
+  // Legacy split-plan data kept only for stored-data compatibility (no longer shown on screen)
+  var LEGACY_SPLIT_CATS = {"2": ["Upper", "Lower"], "2x2": ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], "3": ["Lower", "Push", "Pull"]};
+  var LEGACY_WEEK_PLAN = {"2": ["Upper", "Lower"], "2x2": ["Lower 1", "Upper 1", "Lower 2", "Upper 2"], "3": ["Lower", "Push", "Pull"]};
+  var PRESET_GROUPS = {"lower": ["Back Extension", "Inner Thigh", "Back Squat", "Low Bar Squat", "Front Squat", "Zercher Squat", "Walking Lunge", "Deadlift", "Sumo Deadlift", "Band Abduction", "Hip Abduction", "Hip Thrust", "Leg Curl", "Leg Extension", "Smith Machine Squat", "Calf Raise"], "upper": ["Assisted Pull-Up", "Dips", "Chest Press Machine", "Shoulder Press Machine", "Seated Row", "Lat Pulldown", "Bench Press", "Barbell Row", "Smith Machine Barbell Row", "Dumbbell Press", "Single-Arm Dumbbell Row", "Cable Rotation", "Dumbbell Shoulder Press", "Overhead Press", "Shrugs", "Assisted Dips", "Pull-Up", "Cable Chest Press", "Single-Arm Seated Row", "Dumbbell Row"], "push": ["Dips", "Chest Press Machine", "Shoulder Press Machine", "Bench Press", "Dumbbell Press", "Dumbbell Shoulder Press", "Overhead Press", "Assisted Dips", "Cable Chest Press"], "pull": ["Assisted Pull-Up", "Seated Row", "Lat Pulldown", "Barbell Row", "Smith Machine Barbell Row", "Single-Arm Dumbbell Row", "Cable Rotation", "Pull-Up", "Single-Arm Seated Row", "Dumbbell Row", "Shrugs"], "cardio": ["Treadmill Walk", "Treadmill Run", "Cycling", "Elliptical", "Rowing Machine", "Stair Mill", "Interval Run", "Jump Rope"]};
 
-  // C_WO_SPLIT
+  // C_WO_TAG
+  // Free daily log: one page per day, body-part/title tags instead of split sessions.
+  var DAILY_TAGS = ['Full Body', 'Upper', 'Lower', 'Push', 'Pull', 'Cardio'];
+  var DAILY_TAG_PRESET = { 'Upper': 'upper', 'Lower': 'lower', 'Push': 'push', 'Pull': 'pull', 'Cardio': 'cardio' };
+  var activeWorkoutTag = '';
+  var activeTagMemberId = '';
+  var activePrescribeTag = '';
+  var activePrescribeTagMemberId = '';
   function woEl(name) { return el(WO_PREFIX + '-' + name); }
   function woPersist() { if (typeof WO_PERSIST === 'function') WO_PERSIST(); }
   function woRefresh() { if (typeof WO_REFRESH === 'function') WO_REFRESH(); }
   function woVolumeChanged(m) { if (typeof WO_VOLUME_HOOK === 'function') WO_VOLUME_HOOK(m); }
-  function splitModeOf(m) {
-    var s = m && m.splitMode;
-    return (s === '2' || s === '2x2') ? s : '3';
-  }
-  function splitCats(mode) { return SPLIT_CATS[mode] || SPLIT_CATS['3']; }
-  function splitKey(mode) { return SPLIT_KEYS[mode] || 'three'; }
-  function splitLabel(mode) { return SPLIT_LABELS[mode] || SPLIT_LABELS['3']; }
-
-  // C_WO_WEEK
-  // Weekly routine is an ordered list of sessions (1, 2, 3, 4) instead of weekdays.
-  //  · 2-split = 2 sessions, 2-split x2 = 4, 3-split = 3
-  //  · No dates or weekday names are shown: only how many sessions are done this week.
-    function sessionLabel(i) { return 'Session ' + (i + 1); }
-  function woSessionCount(mode) { return defaultWeekPlan(mode).length; }
-  function defaultWeekPlan(mode) {
-    var src = DEFAULT_WEEK_PLAN[mode] || DEFAULT_WEEK_PLAN['3'];
-    return src.slice();
-  }
+  function woDefaultTag() { return DAILY_TAGS[2]; }
   function woNormalizeWeekPlan(raw) {
     var src = raw && typeof raw === 'object' ? raw : {};
     var out = {};
     ['2', '2x2', '3'].forEach(function (mode) {
-      var cats = splitCats(mode);
-      var def = defaultWeekPlan(mode);
+      var cats = LEGACY_SPLIT_CATS[mode];
+      var def = LEGACY_WEEK_PLAN[mode];
       var arr = Array.isArray(src[mode]) ? src[mode] : [];
       var picked = [];
       arr.forEach(function (v) {
@@ -2489,133 +2451,45 @@
     });
     return out;
   }
-  function weekPlanFor(m) {
-    var mode = splitModeOf(m);
-    var need = defaultWeekPlan(mode).length;
-    if (!m.weekPlan || typeof m.weekPlan !== 'object') m.weekPlan = woNormalizeWeekPlan(null);
-    if (!Array.isArray(m.weekPlan[mode]) || m.weekPlan[mode].length !== need) m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
-    return m.weekPlan[mode];
-  }
-  function weekStartISO() {
-    var d = new Date();
-    var day = (d.getDay() + 6) % 7;
-    d.setDate(d.getDate() - day);
-    return todayISO(d);
-  }
-  // m.weekDone = { week: 'YYYY-MM-DD' (Monday of this week), done: { '2': [bool], '2x2': [bool], '3': [bool] } }
-  function weekDoneFor(m) {
-    var mode = splitModeOf(m);
-    var n = woSessionCount(mode);
-    var w = weekStartISO();
-    if (!m.weekDone || typeof m.weekDone !== 'object' || m.weekDone.week !== w) {
-      m.weekDone = { week: w, done: {} };
+  function woTagPresets(tag) {
+    var t = String(tag || '');
+    if (!t) return [];
+    if (t === DAILY_TAGS[0]) {
+      var both = PRESET_GROUPS.upper.concat(PRESET_GROUPS.lower), seen = {}, out = [];
+      both.forEach(function (x) { if (!seen[x]) { seen[x] = true; out.push(x); } });
+      return out;
     }
-    if (!m.weekDone.done || typeof m.weekDone.done !== 'object') m.weekDone.done = {};
-    var src = Array.isArray(m.weekDone.done[mode]) ? m.weekDone.done[mode] : [];
-    var rows = [];
-    for (var i = 0; i < n; i++) rows.push(src[i] === true);
-    m.weekDone.done[mode] = rows;
-    return rows;
+    var key = DAILY_TAG_PRESET[t];
+    return (key && PRESET_GROUPS[key]) ? PRESET_GROUPS[key].slice() : [];
   }
-  function weekDoneCount(m) {
-    var rows = weekDoneFor(m);
-    var c = 0;
-    rows.forEach(function (v) { if (v) c++; });
-    return c;
-  }
-  function woToggleSessionDone(m, idx) {
-    var n = woSessionCount(splitModeOf(m));
-    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
-    var rows = weekDoneFor(m);
-    rows[idx] = !rows[idx];
-    woPersist();
-    woRefresh();
-    showToast(rows[idx] ? 'Session marked done for this week.' : 'Session unmarked.');
-    return rows[idx];
-  }
-  function woSelectSession(m, idx) {
-    var plan = weekPlanFor(m);
-    if (idx === null || idx === undefined || idx < 0 || idx >= plan.length) return null;
-    var cats = splitCats(splitModeOf(m));
-    if (cats.indexOf(plan[idx]) < 0) return null;
-    activeWorkoutSlot = Math.round(idx);
-    activeWorkoutCat = plan[idx];
-    activeCatMemberId = m.id;
-    woRefresh();
-    return activeWorkoutCat;
-  }
-  function woCycleSession(m, idx) {
-    var n = woSessionCount(splitModeOf(m));
-    if (idx === null || idx === undefined || idx < 0 || idx >= n) return null;
-    var cats = splitCats(splitModeOf(m));
-    var plan = weekPlanFor(m);
-    var pos = cats.indexOf(plan[idx]);
-    var next = cats[(pos + 1) % cats.length];
-    plan[idx] = next;
-    activeWorkoutSlot = Math.round(idx);
-    activeWorkoutCat = next;
-    activeCatMemberId = m.id;
-    woPersist();
-    woRefresh();
-    return next;
-  }
-
-  // Return the selected session and fall back to session 1 when it is out of range
-  function ensureActiveSlot(m) {
-    var n = m ? woSessionCount(splitModeOf(m)) : 0;
-    var s = num(activeWorkoutSlot);
-    if (s === null || s < 0 || s >= n) activeWorkoutSlot = 0;
-    return activeWorkoutSlot;
-  }
-
-  // Session of a log: old logs without slot use the session with the same category, otherwise session 1
-  function woSlotOf(m, w) {
-    if (!w || !m) return 0;
-    var n = woSessionCount(splitModeOf(m));
-    var s = num(w.slot);
-    if (s !== null) {
-      s = Math.round(s);
-      return (s >= 0 && s < n) ? s : 0;
+  // Today's log tag (falls back to Lower) becomes the tag for new records
+  function ensureActiveTag(m) {
+    if (!m) return '';
+    if (activeTagMemberId !== m.id || DAILY_TAGS.indexOf(activeWorkoutTag) < 0) {
+      activeTagMemberId = m.id;
+      var todayTag = trainerDailyTagOf(m, todayISO());
+      activeWorkoutTag = DAILY_TAGS.indexOf(todayTag) >= 0 ? todayTag : woDefaultTag();
     }
-    var at = weekPlanFor(m).indexOf(w.cat);
-    return at >= 0 && at < n ? at : 0;
+    return activeWorkoutTag;
   }
-
-  // C_WO_CAT
-  function catPresets(cat) {
-    var key = CAT_PRESET_KEY[cat];
-    return (key && PRESET_GROUPS[key]) ? PRESET_GROUPS[key] : [];
+  function woSelectTag(m, tag) {
+    if (DAILY_TAGS.indexOf(tag) < 0) return;
+    activeWorkoutTag = tag;
+    activeTagMemberId = m.id;
+    woRefresh();
   }
-  function ensureActiveCat(m) {
-    var cats = splitCats(splitModeOf(m));
-    if (activeCatMemberId !== m.id || cats.indexOf(activeWorkoutCat) < 0) {
-      activeCatMemberId = m.id;
-      activeWorkoutSlot = 0;
-      var plan = weekPlanFor(m);
-      var first = plan[0];
-      activeWorkoutCat = cats.indexOf(first) >= 0 ? first : cats[0];
+  function ensurePrescribeTag(m) {
+    if (activePrescribeTagMemberId !== m.id || DAILY_TAGS.indexOf(activePrescribeTag) < 0) {
+      activePrescribeTagMemberId = m.id;
+      activePrescribeTag = woDefaultTag();
     }
-    ensureActiveSlot(m);
-    return activeWorkoutCat;
+    return activePrescribeTag;
   }
-  function woSetSplitMode(mode) {
-    var m = curMember(); if (!m) return;
-    if (mode !== '2' && mode !== '2x2' && mode !== '3') mode = '3';
-    m.splitMode = mode;
-    activeCatMemberId = '';
-    activeWorkoutSlot = 0;
-    woPersist();
-    woRefresh();
-  }
-  function woSelectCat(m, cat) {
-    if (splitCats(splitModeOf(m)).indexOf(cat) < 0) return;
-    activeWorkoutCat = cat;
-    activeCatMemberId = m.id;
-    // Picking a body-part chip opens the session with that category (the first one when it repeats)
-    var at = weekPlanFor(m).indexOf(cat);
-    if (at >= 0) activeWorkoutSlot = at;
-    ensureActiveSlot(m);
-    woRefresh();
+  function woSelectPrescribeTag(m, tag) {
+    if (DAILY_TAGS.indexOf(tag) < 0) return;
+    activePrescribeTag = tag;
+    activePrescribeTagMemberId = m.id;
+    renderTrainer();
   }
   function woPickPreset(name) {
     var inp = woEl('workout-input');
@@ -2632,85 +2506,27 @@
   }
 
   // C_WO_RENDER
-  function woRenderSplitButtons(m) {
-    var mode = splitModeOf(m);
-    ['2', '2x2', '3'].forEach(function (k) {
-      var b = woEl('split-' + k);
-      if (b) b.classList.toggle('selected', mode === k);
-    });
-  }
-  function woRenderWeekPlan(m) {
-    var host = woEl('week-plan');
-    if (!host || !m) return;
-    var plan = weekPlanFor(m);
-    var cur = ensureActiveCat(m);
-    var slot = ensureActiveSlot(m);
-    var done = weekDoneFor(m);
-    host.innerHTML = '';
-    host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
-    plan.forEach(function (cat, i) {
-      var item = document.createElement('div');
-      item.className = 'session-item';
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'week-day session-chip' + (i === slot ? ' selected' : '') + (done[i] ? ' done' : '');
-      b.setAttribute('data-session', String(i));
-      b.setAttribute('data-assign', cat);
-      b.setAttribute('data-slot', String(i));
-      b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
-      var d = document.createElement('span');
-      d.className = 'wd-day';
-      d.textContent = sessionLabel(i);
-      var c = document.createElement('span');
-      c.className = 'wd-cat';
-      c.textContent = cat;
-      b.appendChild(d);
-      b.appendChild(c);
-      item.appendChild(b);
-      var chk = document.createElement(WO_PREFIX === 'm' ? 'button' : 'span');
-      chk.className = 'session-check' + (done[i] ? ' on' : '');
-      chk.setAttribute('data-session-done', String(i));
-      chk.setAttribute('aria-pressed', done[i] ? 'true' : 'false');
-      chk.textContent = done[i] ? '✓' : '○';
-      if (WO_PREFIX === 'm') {
-        chk.type = 'button';
-        chk.setAttribute('aria-label', sessionLabel(i) + ' ' + 'done');
-      }
-      item.appendChild(chk);
-      host.appendChild(item);
-    });
-    renderWeekDone(m);
-  }
-  function renderWeekDone(m) {
-    var badge = woEl('week-done');
-    if (!badge) return;
-    var plan = weekPlanFor(m);
-    var done = weekDoneCount(m);
-    badge.textContent = 'This week: ' + done + ' / ' + plan.length + ' sessions';
-    badge.setAttribute('data-done', String(done));
-    badge.setAttribute('data-total', String(plan.length));
-  }
-  function woRenderCatTabs(m) {
+  function woRenderTagTabs(m) {
     var host = woEl('cat-tabs');
     if (!host || !m) return;
-    var cats = splitCats(splitModeOf(m));
-    var cur = ensureActiveCat(m);
+    var cur = ensureActiveTag(m);
     host.innerHTML = '';
-    cats.forEach(function (cat) {
+    DAILY_TAGS.forEach(function (tag) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip cat-tab' + (cat === cur ? ' selected' : '');
-      b.setAttribute('data-cat', cat);
-      b.textContent = cat;
+      b.className = 'chip cat-tab' + (tag === cur ? ' selected' : '');
+      b.setAttribute('data-tag', tag);
+      b.setAttribute('aria-pressed', tag === cur ? 'true' : 'false');
+      b.textContent = tag;
       host.appendChild(b);
     });
   }
   function woRenderPresetChips(m) {
     var host = woEl('preset-chips');
     if (!host || !m) return;
-    var cur = ensureActiveCat(m);
+    var cur = ensureActiveTag(m);
     host.innerHTML = '';
-    catPresets(cur).forEach(function (name) {
+    woTagPresets(cur).forEach(function (name) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip preset-chip';
@@ -2994,32 +2810,29 @@
   }
 
   // C_WO_LIST
+  function woTodayRecords(m) {
+    if (!m) return [];
+    return trainerDailyRecordsOn(m, todayISO());
+  }
   function woRenderList() {
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
-    var mode = splitModeOf(m);
-    var key = splitKey(mode);
-    var all = (m.workouts && m.workouts[key]) || [];
-    var slot = ensureActiveSlot(m);
-    // The list shows only the selected session, so sessions never mix
-    var list = all.filter(function (w) { return w && w.deleted !== true && woSlotOf(m, w) === slot; });
-    woRenderSplitButtons(m);
-    woRenderWeekPlan(m);
-    woRenderCatTabs(m);
+    // One flat list of today's log, matching the member's free daily log
+    var list = woTodayRecords(m);
+    woRenderTagTabs(m);
     woRenderPresetChips(m);
     box.innerHTML = '';
     if (!list.length) {
       var e = document.createElement('div');
       e.className = 'workout-empty';
-      e.setAttribute('data-slot', String(slot));
       var woIco = document.createElement('span');
       woIco.className = 'workout-empty-char';
       woIco.innerHTML = MCT_CHAR_WAVE;
       e.appendChild(woIco);
       var woTxt = document.createElement('span');
       woTxt.className = 'workout-empty-text';
-      woTxt.textContent = sessionLabel(slot) + ' · ' + splitLabel(mode) + ' log is empty. Add a line below.';
+      woTxt.textContent = 'Today\'s log is still empty. Add a line below.';
       e.appendChild(woTxt);
       box.appendChild(e);
       woUpdatePrev();
@@ -3030,7 +2843,6 @@
       var card = document.createElement('div');
       card.className = 'workout-item workout-card';
       card.setAttribute('data-workout-id', w.id);
-      card.setAttribute('data-slot', String(woSlotOf(m, w)));
       if (w.cat) card.setAttribute('data-cat', w.cat);
       var head = document.createElement('div');
       head.className = 'workout-head';
@@ -3119,23 +2931,9 @@
     var fromHomework = o.fromHomework === true;
     var raw = String(text || '').trim();
     if (!raw) return false;
-    var mode = splitModeOf(m);
-    var cats = splitCats(mode);
-    var cat = (o.cat && cats.indexOf(o.cat) >= 0) ? o.cat : ensureActiveCat(m);
-    // Store the selected session as slot (a prescribed log with a category goes to that session)
-    var slot = ensureActiveSlot(m);
-    if (o.cat && cats.indexOf(o.cat) >= 0) {
-      var plan = weekPlanFor(m);
-      // 2x2 split where the same category repeats across sessions: if the open session's
-      // category matches the prescribed category, keep the selected session (activeWorkoutSlot) instead of the first indexOf.
-      if (plan[slot] !== o.cat) {
-        var at = plan.indexOf(o.cat);
-        if (at >= 0) slot = at;
-      }
-    }
-    activeWorkoutSlot = slot;
-    activeWorkoutCat = cat;
-    activeCatMemberId = m.id;
+    var tag = (o.cat && DAILY_TAGS.indexOf(o.cat) >= 0) ? o.cat : ensureActiveTag(m);
+    activeWorkoutTag = tag;
+    activeTagMemberId = m.id;
     // fromHomework: never read leftover values from the input form (#m-workout-weight/reps/sets/rpe/memo)
     var weight = o.weight !== undefined ? num(o.weight) : (fromHomework ? null : num((woEl('workout-weight') || {}).value));
     var reps = o.reps !== undefined ? num(o.reps) : (fromHomework ? null : num((woEl('workout-reps') || {}).value));
@@ -3164,13 +2962,12 @@
       var parsed = woParseSetList(raw);
       sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
     }
-    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: cat, slot: slot,
+    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: tag,
                 exercise: raw, memo: memo, sets: sets, updatedAt: Date.now() };
-    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { two: [], twox2: [], three: [] };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
     woSyncSummary(m, rec);
-    var key = splitKey(mode);
-    if (!Array.isArray(m.workouts[key])) m.workouts[key] = [];
-    m.workouts[key].push(rec);
+    m.workouts.daily.push(rec);
     woPersist();
     woRefresh();
     return true;
@@ -3411,9 +3208,6 @@
 
   // C_WO_BIND
   function woBindEvents() {
-    on(WO_PREFIX + '-split-2', 'click', function () { woSetSplitMode('2'); });
-    on(WO_PREFIX + '-split-2x2', 'click', function () { woSetSplitMode('2x2'); });
-    on(WO_PREFIX + '-split-3', 'click', function () { woSetSplitMode('3'); });
     on(WO_PREFIX + '-workout-input', 'input', woUpdatePrev);
     on(WO_PREFIX + '-workout-input', 'keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); var b = woEl('workout-add'); if (b) b.click(); }
@@ -3422,32 +3216,13 @@
       var inp = woEl('workout-input');
       if (woAddWorkout(inp ? inp.value : '', woReadFields())) woClearFields();
     });
-    var wp = woEl('week-plan');
-    if (wp) {
-      wp.addEventListener('click', function (e) {
-        var m = curMember(); if (!m) return;
-        var chk = e.target.closest ? e.target.closest('[data-session-done]') : null;
-        if (chk && WO_PREFIX === 'm') {
-          woToggleSessionDone(m, num(chk.getAttribute('data-session-done')));
-          return;
-        }
-        var btn = e.target.closest ? e.target.closest('[data-session]') : null;
-        if (!btn) return;
-        var idx = num(btn.getAttribute('data-session'));
-        if (WO_PREFIX === 't') {
-          // Trainer: tap another session to open it; tap the selected one again to cycle its category
-          if (idx !== null && idx === ensureActiveSlot(m)) woCycleSession(m, idx);
-          else woSelectSession(m, idx);
-        } else woSelectSession(m, idx);
-      });
-    }
     var ct = woEl('cat-tabs');
     if (ct) {
       ct.addEventListener('click', function (e) {
-        var btn = e.target.closest ? e.target.closest('[data-cat]') : null;
+        var btn = e.target.closest ? e.target.closest('[data-tag]') : null;
         if (!btn) return;
         var m = curMember(); if (!m) return;
-        woSelectCat(m, btn.getAttribute('data-cat'));
+        woSelectTag(m, btn.getAttribute('data-tag'));
       });
     }
     var pc = woEl('preset-chips');
@@ -4503,7 +4278,7 @@
       out.push({
         id: String(p.id || ('pr-' + uuidV4().slice(0, 8))),
         cat: String(p.cat || ''),
-        session: (num(p.session) !== null && num(p.session) >= 1 && num(p.session) <= 4) ? Math.round(num(p.session)) : null,
+        session: 1,
         exercise: exercise.slice(0, 40),
         weight: (w !== null && w > 0) ? round1(w) : null,
         reps: (r !== null && r > 0) ? Math.round(r) : null,
@@ -5146,21 +4921,13 @@
     [1, 2, 3, 4].forEach(function (k) { n += presetRoutineOf(p, k).length; });
     return n;
   }
-  function presetSessionCount(p) {
-    var n = 0;
-    [1, 2, 3, 4].forEach(function (k) { if (presetRoutineOf(p, k).length) n++; });
-    return n;
-  }
-  // Session prescription: each item carries session (1-4). Legacy items without a session count as session 1.
-  function prescribedSessionOf(m, p) {
-    var s = num(p && p.session);
-    if (s !== null && s >= 1 && s <= 4) return Math.round(s);
-    return 1;
-  }
+  // The prescription routine is a single routine (no split/session); the member app receives it as session 1.
+  function prescribedSessionOf(m, p) { return 1; }
   function prescribedForSession(m, session) {
     var want = num(session);
+    if (want !== null && Math.round(want) !== 1) return [];
     var list = (m && Array.isArray(m.prescribed)) ? m.prescribed : [];
-    return list.filter(function (p) { return p && prescribedSessionOf(m, p) === want; });
+    return list.filter(function (p) { return !!p; });
   }
   // Today's workout-log record created from this prescription (linked by pid)
   function prescribedTodayRecord(m, p) {
@@ -5190,28 +4957,25 @@
     bits.push(sets.length + ' sets');
     return 'Actual ' + bits.join(' × ') + ' · volume ' + fmtInt(woSetVolume(w)) + 'kg';
   }
-  function renderPrescribeSessions(m) {
-    var host = el('t-prescribe-sessions');
+  function renderPrescribeTags(m) {
+    var host = el('t-prescribe-tags');
     if (!host || !m) return;
-    var plan = weekPlanFor(m);
-    var slot = ensureActiveSlot(m);
+    var cur = ensurePrescribeTag(m);
     host.innerHTML = '';
-    host.style.gridTemplateColumns = 'repeat(' + plan.length + ', 1fr)';
-    plan.forEach(function (cat, i) {
+    DAILY_TAGS.forEach(function (tag) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip cat-tab' + (i === slot ? ' selected' : '');
-      b.setAttribute('data-prescribe-session', String(i));
-      b.setAttribute('title', sessionLabel(i) + ' · ' + cat);
-      b.textContent = sessionLabel(i);
+      b.className = 'chip cat-tab' + (tag === cur ? ' selected' : '');
+      b.setAttribute('data-prescribe-tag', tag);
+      b.setAttribute('aria-pressed', tag === cur ? 'true' : 'false');
+      b.textContent = tag;
       host.appendChild(b);
     });
   }
   function renderPrescribePresetOptions(m) {
     var sel = el('t-prescribe-preset');
     if (!sel || !m) return;
-    var slot = ensureActiveSlot(m);
-    var names = catPresets(weekPlanFor(m)[slot] || '');
+    var names = woTagPresets(ensurePrescribeTag(m));
     var cur = sel.value;
     sel.innerHTML = '';
     var blank = document.createElement('option');
@@ -5252,7 +5016,7 @@
       var meta = document.createElement('div');
       meta.className = 'preset-meta';
       meta.setAttribute('data-preset-meta', p.id);
-      meta.textContent = splitLabel(p.split) + ' · ' + presetSessionCount(p) + ' sessions · ' + presetItemCount(p) + ' exercises';
+      meta.textContent = presetItemCount(p) + ' exercises · routine';
       body.appendChild(meta);
       var apply = document.createElement('button');
       apply.type = 'button';
@@ -5279,11 +5043,10 @@
     var name = String((inp && inp.value) || '').trim();
     if (!name) { showToast('Type a preset name first.'); return null; }
     var items = normalizePrescribed(m.prescribed);
-    if (!items.length) { showToast('No prescription to save yet. Add exercises per session first.'); return null; }
+    if (!items.length) { showToast('No prescription to save yet. Add exercises first.'); return null; }
     var routine = normalizePresetRoutine(null);
     items.forEach(function (p) {
-      var s = String(prescribedSessionOf(m, p));
-      routine[s].push({ cat: p.cat, exercise: prescribedTitle(p), weight: p.weight, reps: p.reps, sets: p.sets, text: p.text });
+      routine['1'].push({ cat: p.cat, exercise: prescribedTitle(p), weight: p.weight, reps: p.reps, sets: p.sets, text: p.text });
     });
     var list = presetsOf();
     var rec = null;
@@ -5293,7 +5056,7 @@
       list.push(rec);
     }
     rec.name = name.slice(0, 30);
-    rec.split = splitModeOf(m);
+    rec.split = '3';
     rec.routine = routine;
     rec.deleted = false;
     rec.updatedAt = Date.now();
@@ -5301,7 +5064,7 @@
     saveState();
     authQueuePresets();
     renderAll();
-    showToast('Preset saved · ' + rec.name + ' (' + splitLabel(rec.split) + ' · ' + presetItemCount(rec) + ' exercises)');
+    showToast('Preset saved · ' + rec.name + ' (' + presetItemCount(rec) + ' exercises)');
     return rec;
   }
   function applyPreset(id) {
@@ -5310,19 +5073,15 @@
     var preset = null;
     visiblePresets().forEach(function (p) { if (p.id === id) preset = p; });
     if (!preset) return null;
-    m.splitMode = (preset.split === '2' || preset.split === '2x2') ? preset.split : '3';
-    activeCatMemberId = '';
-    activeWorkoutSlot = 0;
-    activeWorkoutCat = '';
-    var plan = weekPlanFor(m);
+    activeTagMemberId = '';
+    activePrescribeTagMemberId = '';
     var out = [];
     [1, 2, 3, 4].forEach(function (s) {
-      var cat = plan[s - 1] || '';
       presetRoutineOf(preset, s).forEach(function (it) {
         out.push({
           id: 'pr-' + uuidV4().slice(0, 8),
-          session: s,
-          cat: it.cat || cat,
+          session: 1,
+          cat: it.cat || '',
           exercise: it.exercise,
           weight: it.weight,
           reps: it.reps,
@@ -5336,7 +5095,7 @@
     m.homework = { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
     saveState();
     renderAll();
-    showToast('Preset applied · ' + preset.name + ' (' + splitLabel(m.splitMode) + ' · ' + m.prescribed.length + ' exercises)');
+    showToast('Preset applied · ' + preset.name + ' (' + m.prescribed.length + ' exercises)');
     return preset;
   }
   function deletePreset(id) {
@@ -5354,13 +5113,7 @@
   function movePrescribed(pid, dir) {
     var m = curMember();
     if (!m || !Array.isArray(m.prescribed) || !pid) return false;
-    var session = null;
-    m.prescribed.forEach(function (p) { if (p && p.id === pid) session = prescribedSessionOf(m, p); });
-    if (session === null) return false;
-    var slots = [], items = [];
-    m.prescribed.forEach(function (p, i) {
-      if (p && prescribedSessionOf(m, p) === session) { slots.push(i); items.push(p); }
-    });
+    var items = m.prescribed.filter(function (p) { return !!p; });
     var at = -1;
     items.forEach(function (p, i) { if (p.id === pid) at = i; });
     if (at < 0) return false;
@@ -5369,7 +5122,7 @@
     var tmp = items[at];
     items[at] = items[to];
     items[to] = tmp;
-    slots.forEach(function (pos, i) { m.prescribed[pos] = items[i]; });
+    m.prescribed = items;
     saveState();
     renderTrainer();
     showToast('Prescription order changed.');
@@ -5486,20 +5239,16 @@
   function renderPrescribed(m) {
     var host = el('t-prescribed-list');
     if (!host || !m) return;
-    var cat = ensureActiveCat(m);
-    var slot = ensureActiveSlot(m);
-    var session = slot + 1;
-    setText('t-prescribed-cat', cat);
-    setText('t-prescribed-session', sessionLabel(slot));
-    renderPrescribeSessions(m);
+    ensurePrescribeTag(m);
+    renderPrescribeTags(m);
     renderPrescribePresetOptions(m);
     renderHomeworkSummary(m);
     host.innerHTML = '';
-    var list = prescribedForSession(m, session);
+    var list = prescribedOf(m);
     if (!list.length) {
       var em = document.createElement('div');
       em.className = 'prescribed-empty';
-      em.textContent = 'No prescription on this session yet. Add an exercise below.';
+      em.textContent = 'No prescription yet. Add an exercise below.';
       host.appendChild(em);
       return;
     }
@@ -5509,7 +5258,6 @@
       var row = document.createElement('div');
       row.className = 'prescribed-item hw-item' + (done ? ' done' : '');
       row.setAttribute('data-pid', p.id);
-      row.setAttribute('data-session', String(session));
       var flag = document.createElement('span');
       flag.className = 'hw-flag';
       flag.setAttribute('data-hw-flag', p.id);
@@ -5586,7 +5334,7 @@
   function renderHomeworkSummary(m) {
     var badge = el('t-hw-progress');
     if (!badge || !m) return;
-    var list = prescribedForSession(m, ensureActiveSlot(m) + 1);
+    var list = prescribedOf(m);
     var h = homeworkToday(m);
     var done = 0;
     list.forEach(function (p) { if (h.done[p.id]) done++; });
@@ -5611,12 +5359,11 @@
     if (!exercise && selEl && selEl.value) exercise = String(selEl.value);
     var memo = String((memoEl && memoEl.value) || '').trim();
     if (!exercise && !memo) { showToast('Write the prescription first.'); return null; }
-    var slot = ensureActiveSlot(m);
-    var cat = weekPlanFor(m)[slot] || ensureActiveCat(m);
+    var cat = ensurePrescribeTag(m);
     var w = num(wEl && wEl.value), r = num(rEl && rEl.value), st = num(sEl && sEl.value);
     var item = {
       id: 'pr-' + uuidV4().slice(0, 8),
-      session: slot + 1,
+      session: 1,
       cat: cat,
       exercise: exercise.slice(0, 40),
       weight: (w !== null && w > 0) ? round1(w) : null,
@@ -5805,13 +5552,13 @@
         if (dl) deletePreset(dl.getAttribute('data-preset-del'));
       });
     }
-    var presSessions = el('t-prescribe-sessions');
-    if (presSessions) {
-      presSessions.addEventListener('click', function (e) {
-        var b = e.target.closest ? e.target.closest('[data-prescribe-session]') : null;
+    var presTags = el('t-prescribe-tags');
+    if (presTags) {
+      presTags.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-prescribe-tag]') : null;
         if (!b) return;
         var mm = curMember();
-        if (mm) woSelectSession(mm, num(b.getAttribute('data-prescribe-session')));
+        if (mm) woSelectPrescribeTag(mm, b.getAttribute('data-prescribe-tag'));
       });
     }
     on('t-prescribe-preset', 'change', function (e) {
@@ -6638,11 +6385,6 @@
     addWorkout: addWorkout,
     addWorkoutSet: woAddSet,
     removeWorkoutSet: woRemoveSet,
-    setSplitMode: woSetSplitMode,
-    cycleWeekDay: woCycleSession,
-    selectSession: woSelectSession,
-    activeSlot: function () { var m = curMember(); return m ? ensureActiveSlot(m) : 0; },
-    slotOf: woSlotOf,
     workoutSetVolume: woSetVolume,
     deleteWorkout: deleteWorkout,
     parseWorkoutVolume: parseWorkoutVolume,
