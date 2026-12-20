@@ -111,14 +111,13 @@
       var next = !expanded;
       extraReviews.forEach(function (card) { card.hidden = !next; });
       reviewToggle.setAttribute("aria-expanded", next ? "true" : "false");
-      reviewToggle.textContent = next ? "− 후기 접기" : "+ 후기 " + extraReviews.length + "건 더 보기";
+      reviewToggle.textContent = next ? "− 후기 접기" : "+ 후기 더 보기";
     });
   }
 
   /* ------------------------------------------------------------ cases filter */
   var caseBtns = Array.prototype.slice.call(document.querySelectorAll("#caseFilters .filter-btn"));
   var caseCards = Array.prototype.slice.call(document.querySelectorAll("#caseGrid .case-card"));
-  var caseCount = document.getElementById("caseCount");
   var caseEmpty = document.getElementById("caseEmpty");
   function filterCases(filter) {
     var shown = 0;
@@ -128,7 +127,6 @@
       card.hidden = !match;
       if (match) shown += 1;
     });
-    if (caseCount) caseCount.textContent = String(shown);
     if (caseEmpty) caseEmpty.style.display = shown === 0 ? "block" : "none";
   }
   caseBtns.forEach(function (btn) {
