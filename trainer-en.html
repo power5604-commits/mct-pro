@@ -161,6 +161,10 @@
   .manage-zone .manage-block-title { font-size: 12px; font-weight: 800; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   /* Trainer daily log card */
   .daily-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+  /* Free past/future date · week navigation bar (shared by the daily log card and the workout log card) */
+  .daily-nav { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .daily-nav .sec-btn { padding: 7px 9px; font-size: 11.5px; }
+  .daily-nav .daily-nav-date { flex: 1 1 120px; min-width: 110px; padding: 7px 8px; font-size: 12px; }
   .daily-day {
     border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
     border-radius: 10px; padding: 5px 1px; font-size: 10.5px; font-weight: 700;
@@ -715,6 +719,16 @@
   .pt-edit-cell input:focus { border-color: var(--accent); }
   #t-pt-save { width: 100%; margin-top: 8px; }
 
+  /* 🔁 Pre-registered (new contract): one-line add button when empty, dedicated progress + inputs when set */
+  #t-next-card.compact { padding-top: 11px; padding-bottom: 11px; }
+  #t-next-card.compact .card-label { margin-bottom: 0; }
+  #t-next-card .card-label { flex-wrap: wrap; }
+  .next-add-btn { padding: 7px 11px; font-size: 12px; }
+  .next-progress { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .bar-fill.next-fill { opacity: 0.72; }
+  .next-actions { margin-top: 8px; }
+  #t-next-promote { flex: 1; }
+
   /* 📋 Contact roster */
   .roster-list { display: flex; flex-direction: column; gap: 7px; }
   .roster-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 10px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
@@ -922,6 +936,35 @@
       </div>
     </div>
 
+    <!-- 🔁 Pre-registered (new contract): keeps the next contract's sessions · progress ahead of time (pt_clients.calc.nextContract) -->
+    <div class="card compact" id="t-next-card">
+      <div class="card-label">
+        <span>🔁 Pre-registered (new contract)</span>
+        <button class="sec-btn next-add-btn" id="t-next-add" type="button">+ Add new contract</button>
+        <span class="badge muted" id="t-next-badge" hidden>0% complete</span>
+      </div>
+      <div id="t-next-body" hidden>
+        <div class="pt-top">
+          <div class="pt-big" id="t-next-count">0 / 0 sessions</div>
+          <div class="pt-rem" id="t-next-rem">0 sessions left</div>
+        </div>
+        <div class="bar-track"><div class="bar-fill next-fill" id="t-next-bar" style="width:0%"></div></div>
+        <div class="next-progress" id="t-next-progress">0 / 0 (0%) · 0 left</div>
+        <div class="pt-edit" id="t-next-edit">
+          <div class="pt-edit-grid">
+            <label class="pt-edit-cell"><small>Total sessions</small><input id="t-next-total" type="number" inputmode="numeric" min="1" step="1" placeholder="30" aria-label="New contract total sessions"></label>
+            <label class="pt-edit-cell"><small>Completed</small><input id="t-next-used" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="New contract completed"></label>
+            <label class="pt-edit-cell"><small>Remaining</small><input id="t-next-remain" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="New contract remaining"></label>
+          </div>
+          <button class="primary-btn sm" id="t-next-save" type="button">Save new contract sessions</button>
+        </div>
+        <div class="row wrap next-actions">
+          <button class="sec-btn" id="t-next-promote" type="button">Make current contract</button>
+          <button class="sec-btn danger-ghost" id="t-next-delete" type="button">Delete</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Basic info entered in the member app (sex·age·height·weight·purpose) — auto-fills the calorie calculator -->
     <div class="card" id="t-profile-card">
       <div class="card-label"><span>📝 Member Profile</span><span class="badge muted" id="t-profile-state">Not set</span></div>
@@ -1016,7 +1059,13 @@
         <span>📅 Member daily logs</span>
         <span class="badge muted" id="t-daily-count">Last 14 days: 0</span>
       </div>
-      <div class="daily-week" id="t-daily-week" role="group" aria-label="This week's log dates"></div>
+      <div class="daily-nav" role="group" aria-label="Log date · week navigation">
+        <button class="sec-btn" id="t-daily-prev-week" type="button" aria-label="Previous week">‹ Prev week</button>
+        <input class="input-box sm daily-nav-date" id="t-daily-date" type="date" aria-label="Pick log date">
+        <button class="sec-btn" id="t-daily-next-week" type="button" aria-label="Next week">Next week ›</button>
+        <button class="sec-btn" id="t-daily-today-btn" type="button">Today</button>
+      </div>
+      <div class="daily-week" id="t-daily-week" role="group" aria-label="Log dates for the week"></div>
       <div class="daily-filter-bar" id="t-daily-filter-bar" hidden>
         <span class="daily-filter-on" id="t-daily-filter-label"></span>
         <button class="sec-btn" id="t-daily-show-all" type="button">Show all</button>
@@ -1027,7 +1076,13 @@
 
     <div class="card" id="t-workout-card">
       <div class="card-label">
-        <span>🏋️ Today's workout log</span>
+        <span id="t-workout-title">🏋️ Today's workout log</span>
+      </div>
+      <div class="daily-nav workout-nav" role="group" aria-label="Workout log date navigation">
+        <button class="sec-btn" id="t-workout-prev" type="button" aria-label="Previous day workout log">◀ Prev day</button>
+        <input class="input-box sm daily-nav-date" id="t-workout-date" type="date" aria-label="Workout log date">
+        <button class="sec-btn" id="t-workout-next" type="button" aria-label="Next day workout log">Next day ▶</button>
+        <button class="sec-btn" id="t-workout-today" type="button">Today</button>
       </div>
       <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="Body Part · Title Tag"></div>
       <div class="preset-chips" id="t-preset-chips" role="group" aria-label="Exercise Presets"></div>
@@ -1240,6 +1295,23 @@
       <button class="sec-btn" id="ot-reconvert-cancel" type="button">Cancel</button>
       <button class="sec-btn" id="ot-reconvert-confirm" type="button" style="flex:1">Create member</button>
     </div>
+  </div>
+</div>
+
+<!-- 🔁 Pre-registered new contract -> make current contract confirmation modal -->
+<div class="modal-backdrop" id="next-promote-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="next-promote-title" aria-describedby="next-promote-summary">
+    <div class="modal-head">
+      <h2 id="next-promote-title">🔁 Make current contract</h2>
+      <button class="icon-btn" id="next-promote-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="cloud-status" id="next-promote-summary"></div>
+    <div class="cloud-status warn" id="next-promote-warn" hidden></div>
+    <div class="row" style="margin-top:12px">
+      <button class="sec-btn" id="next-promote-cancel" type="button">Cancel</button>
+      <button class="primary-btn sm" id="next-promote-confirm" type="button" style="flex:1">Make current</button>
+    </div>
+    <p class="modal-note">The new contract takes the current contract slot and the pre-registered section is cleared. You can re-enter the session numbers to undo it.</p>
   </div>
 </div>
 
@@ -2345,6 +2417,7 @@
     var byDate = workoutVolumeByDate(m);
     var pts = [];
     Object.keys(byDate).forEach(function (date) {
+      if (date > today) return; // future-dated pre-written logs stay out of the last-7-day trend
       pts.push({ date: date, volume: byDate[date], isToday: date === today });
     });
     if (!pts.some(function (p) { return p.date === today; })) {
@@ -2542,6 +2615,21 @@
   var DAILY_TAG_PRESET = { 'Upper': 'upper', 'Lower': 'lower', 'Push': 'push', 'Pull': 'pull', 'Cardio': 'cardio' };
   var activeWorkoutTag = '';
   var activeTagMemberId = '';
+  var activeTagDate = '';
+  // Workout log date ('' = today). Move to any past/future date to write logs/homework ahead of time
+  var trainerWorkoutDate = '';
+  function woActiveDate() {
+    var d = String(trainerWorkoutDate || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d)) return todayISO();
+    return d;
+  }
+  function trainerWorkoutSetDate(raw) {
+    var d = String(raw || '').slice(0, 10);
+    var valid = /^\d{4}-\d{2}-\d{2}$/.test(d) && !!parseISO(d);
+    trainerWorkoutDate = valid ? d : todayISO();
+    renderTrainer();
+    return trainerWorkoutDate;
+  }
   var activePrescribeTag = '';
   var activePrescribeTagMemberId = '';
   function woEl(name) { return el(WO_PREFIX + '-' + name); }
@@ -2581,10 +2669,12 @@
   // Today's log tag (falls back to Lower) becomes the tag for new records
   function ensureActiveTag(m) {
     if (!m) return '';
-    if (activeTagMemberId !== m.id || DAILY_TAGS.indexOf(activeWorkoutTag) < 0) {
+    var date = woActiveDate();
+    if (activeTagMemberId !== m.id || activeTagDate !== date || DAILY_TAGS.indexOf(activeWorkoutTag) < 0) {
       activeTagMemberId = m.id;
-      var todayTag = trainerDailyTagOf(m, todayISO());
-      activeWorkoutTag = DAILY_TAGS.indexOf(todayTag) >= 0 ? todayTag : woDefaultTag();
+      activeTagDate = date;
+      var dayTag = trainerDailyTagOf(m, date);
+      activeWorkoutTag = DAILY_TAGS.indexOf(dayTag) >= 0 ? dayTag : woDefaultTag();
     }
     return activeWorkoutTag;
   }
@@ -2592,6 +2682,7 @@
     if (DAILY_TAGS.indexOf(tag) < 0) return;
     activeWorkoutTag = tag;
     activeTagMemberId = m.id;
+    activeTagDate = woActiveDate();
     woRefresh();
   }
   function ensurePrescribeTag(m) {
@@ -2863,10 +2954,12 @@
   function woFindPrev(m, name) {
     var list = woAllFlat(m);
     var best = null, bestDate = '', bestOrder = -1;
+    var upto = woActiveDate();
     for (var i = 0; i < list.length; i++) {
       var w = list[i];
       if (!woMatchesName(w, name)) continue;
       var d = w.date || '';
+      if (d && d > upto) continue; // records pre-written after the selected date are not a previous record
       if (!best || d > bestDate || (d === bestDate && i > bestOrder)) { best = w; bestDate = d; bestOrder = i; }
     }
     return best;
@@ -2928,13 +3021,19 @@
   // C_WO_LIST
   function woTodayRecords(m) {
     if (!m) return [];
-    return trainerDailyRecordsOn(m, todayISO());
+    return trainerDailyRecordsOn(m, woActiveDate());
   }
   function woRenderList() {
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
-    // One flat list of today's log, matching the member's free daily log
+    // One flat list of the selected date's log (today by default) — past and future dates can be written too
+    var activeDate = woActiveDate();
+    var isToday = activeDate === todayISO();
+    var titleEl = woEl('workout-title');
+    if (titleEl) titleEl.textContent = isToday ? "🏋️ Today's workout log" : ('🏋️ ' + trainerDailyFullLabel(activeDate) + ' workout log');
+    var dateInp = woEl('workout-date');
+    if (dateInp && document.activeElement !== dateInp) dateInp.value = activeDate;
     var list = woTodayRecords(m);
     woRenderTagTabs(m);
     woRenderPresetChips(m);
@@ -2948,7 +3047,8 @@
       e.appendChild(woIco);
       var woTxt = document.createElement('span');
       woTxt.className = 'workout-empty-text';
-      woTxt.textContent = 'Today\'s log is still empty. Add a line below.';
+      woTxt.textContent = isToday ? "Today's log is still empty. Add a line below."
+        : ('No workout log for ' + trainerDailyFullLabel(activeDate) + ' yet. Add a line below.');
       e.appendChild(woTxt);
       box.appendChild(e);
       woUpdatePrev();
@@ -3078,7 +3178,7 @@
       var parsed = woParseSetList(raw);
       sets = parsed.length ? parsed : [{ weight: null, reps: null, rpe: rpe }];
     }
-    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: todayISO(), cat: tag,
+    var rec = { id: 'w_' + newToken().slice(0, 8), text: '', date: woActiveDate(), cat: tag,
                 exercise: raw, memo: memo, sets: sets, updatedAt: Date.now() };
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
     if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
@@ -3452,14 +3552,15 @@
         return { ok: false, reason: (err && err.message) || String(err || 'error') };
       });
   }
-  function woCloudPushQueued(m) {
+  function woCloudPushQueued(m, opts) {
     if (!woCloudReady() || !m || !m.id) return Promise.resolve({ ok: false, reason: 'signed-out' });
     var memberId = m.id;
+    var o = opts || {};
     // Per-member queue: coalesce only the same member's pending request; a different member's request is queued and always sent.
     if (Object.prototype.hasOwnProperty.call(pendingMemberIds, memberId)) return pendingMemberIds[memberId];
     var run = woCloudChain.then(function () {
       delete pendingMemberIds[memberId];
-      return woCloudPush(findMember(memberId) || m, {});
+      return woCloudPush(findMember(memberId) || m, o);
     });
     pendingMemberIds[memberId] = run;
     woCloudChain = run.then(function () { return null; }, function () { return null; });
@@ -3475,7 +3576,7 @@
       if (!target) return;
       var id = target.id;
       woSetWorkoutStatus('Auto-saving to the cloud…', '');
-      woCloudPushQueued(target).then(function (res) {
+      woCloudPushQueued(target, { date: woActiveDate() }).then(function (res) {
         var c = curMember();
         if (!c || c.id !== id) return;
         if (res && res.ok) woSetWorkoutStatus('Saved ✓', 'ok');
@@ -3499,7 +3600,7 @@
     }
     woSetWorkoutStatus('Saving to the cloud…', '');
     var id = m.id;
-    return woCloudPushQueued(m).then(function (res) {
+    return woCloudPushQueued(m, { date: woActiveDate() }).then(function (res) {
       var ok = !!(res && res.ok);
       var why = (res && res.reason) || 'error';
       // If the trainer switched members before this finished, never show the previous member's saved/failed text on the new member's screen.
@@ -3519,7 +3620,7 @@
   function renderTrainer() {
     renderCurrentMemberBar();
     var m = curMember();
-    if (!m) { renderTrainerDaily(null); renderRoster(); return; }
+    if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', appState.members.length + (appState.members.length === 1 ? ' member' : ' members'));
     var pct = ptPct(m);
     setText('t-pt-count', m.ptUsed + ' / ' + m.ptTotal + ' sessions');
@@ -3537,6 +3638,7 @@
       badge.textContent = pct + '% complete';
       badge.classList.toggle('warn', pct >= 70);
     }
+    renderNextContract(m);
 
     // Renewal summary card (70% or more)
     var card = el('t-renewal-card');
@@ -3580,6 +3682,46 @@
     renderRoster();
   }
 
+  // ---- 🔁 Pre-registered (new contract) render: compact one-line add button when empty, dedicated progress + inputs when set ----
+  function renderNextContract(m) {
+    var card = el('t-next-card');
+    var body = el('t-next-body');
+    var addBtn = el('t-next-add');
+    var badge = el('t-next-badge');
+    var nc = m ? nextContractOf(m) : null;
+    var has = !!nc;
+    if (card) card.classList.toggle('compact', !has);
+    if (body) body.hidden = !has;
+    if (addBtn) addBtn.hidden = has;
+    if (badge) badge.hidden = !has;
+    if (!m) { nextEditDirty = false; nextEditMemberId = ''; }
+    else if (nextEditMemberId !== m.id) { nextEditDirty = false; nextEditMemberId = m.id; }
+    if (!has) {
+      nextEditDirty = false;
+      setInputValue('t-next-total', '');
+      setInputValue('t-next-used', '');
+      setInputValue('t-next-remain', '');
+      setWidth('t-next-bar', 0);
+      return;
+    }
+    var pct = nextPct(nc);
+    var remain = Math.max(0, nc.total - nc.done);
+    setText('t-next-count', nc.done + ' / ' + nc.total + ' sessions');
+    setText('t-next-rem', remain + ' sessions left');
+    setText('t-next-progress', nc.done + ' / ' + nc.total + ' (' + pct + '%) · ' + remain + ' left');
+    setWidth('t-next-bar', pct);
+    if (badge) {
+      badge.textContent = pct + '% complete';
+      badge.classList.toggle('warn', pct >= 70);
+    }
+    // While editing the same member, background sync never overwrites pending input (switching members refills)
+    if (!nextEditDirty) {
+      setInputValue('t-next-total', nc.total);
+      setInputValue('t-next-used', nc.done);
+      setInputValue('t-next-remain', remain);
+    }
+  }
+
   function setInputValue(id, v) {
     var n = el(id);
     if (!n) return;
@@ -3618,11 +3760,14 @@
     }
     var pct = ptPct(m);
     var remains = Math.max(0, m.ptTotal - m.ptUsed);
+    var nc = nextContractOf(m);
     setText('t-current-avatar', '🏋️');
     setText('t-current-label', 'Now managing');
     setText('t-current-name', m.name);
     var profLine = memberProfileSummary(m);
-    setText('t-current-summary', 'PT ' + m.ptUsed + '/' + m.ptTotal + ' (' + pct + '%) · ' + remains + ' left · Goal ' + fmtInt(m.kcal) + 'kcal' + (profLine ? ' · 👤 ' + profLine : ''));
+    setText('t-current-summary', 'PT ' + m.ptUsed + '/' + m.ptTotal + ' (' + pct + '%) · ' + remains + ' left' +
+      (nc ? ' · Renewal +' + nc.total + ' sessions' : '') +
+      ' · Goal ' + fmtInt(m.kcal) + 'kcal' + (profLine ? ' · 👤 ' + profLine : ''));
     bar.setAttribute('data-state', 'member');
     bar.setAttribute('data-member-id', m.id);
   }
@@ -3667,17 +3812,43 @@
   }
   var trainerDailyFilterDate = '';
   var trainerDailyFilterMemberId = '';
+  var trainerDailyWeekRef = ''; // '' = this week (today). Move freely across past and future weeks
   function trainerDailyFullLabel(date) {
     var d = parseISO(date);
     return d ? ((d.getMonth() + 1) + '/' + d.getDate() + '(' + WEEKDAY[d.getDay()] + ')') : String(date || '');
   }
   function trainerDailySetFilter(date) {
-    // Future dates are not filterable (only today and past dates can be clicked)
-    if (date && date > todayISO()) return trainerDailyFilterDate;
     // tapping the same date again (or an empty value) returns to the full recent-14-day list
     trainerDailyFilterDate = (date && trainerDailyFilterDate !== date) ? date : '';
-    renderTrainerDaily(curMember());
+    if (trainerDailyFilterDate) { trainerDailyWeekRef = date; trainerWorkoutDate = date; }
+    renderTrainer();
     return trainerDailyFilterDate;
+  }
+  // Move freely across past and future weeks (on Monday you can still reach Sunday of the previous week)
+  function trainerDailyShiftWeek(delta) {
+    var dates = trainerWeekDates(trainerDailyWeekRef || todayISO());
+    var anchor = addDaysISO(dates[0], (delta < 0 ? -1 : 1) * 7);
+    trainerDailyWeekRef = anchor;
+    if (trainerDailyFilterDate && trainerWeekDates(anchor).indexOf(trainerDailyFilterDate) < 0) trainerDailyFilterDate = '';
+    renderTrainer();
+    return anchor;
+  }
+  // Pick a date directly: show its week, filter to that date and set the workout log date too
+  function trainerDailyGoDate(raw) {
+    var d = String(raw || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d)) return false;
+    trainerDailyWeekRef = d;
+    trainerDailyFilterDate = d;
+    trainerWorkoutDate = d;
+    renderTrainer();
+    return true;
+  }
+  function trainerDailyToday() {
+    trainerDailyWeekRef = '';
+    trainerDailyFilterDate = '';
+    trainerWorkoutDate = todayISO();
+    renderTrainer();
+    return todayISO();
   }
   function trainerDailyPageNode(m, date) {
     var recs = trainerDailyRecordsOn(m, date);
@@ -3759,14 +3930,23 @@
       if (badge) badge.textContent = 'Last 14 days: 0';
       trainerDailyFilterDate = '';
       trainerDailyFilterMemberId = '';
+      trainerDailyWeekRef = '';
+      trainerWorkoutDate = '';
       return;
     }
     var today = todayISO();
-    var dates = trainerWeekDates(today);
     var mid = m.id || '';
-    if (trainerDailyFilterMemberId !== mid) { trainerDailyFilterMemberId = mid; trainerDailyFilterDate = ''; }
+    if (trainerDailyFilterMemberId !== mid) {
+      trainerDailyFilterMemberId = mid;
+      trainerDailyFilterDate = '';
+      trainerDailyWeekRef = '';
+      trainerWorkoutDate = today;
+    }
+    var dates = trainerWeekDates(trainerDailyWeekRef || today);
     if (trainerDailyFilterDate && dates.indexOf(trainerDailyFilterDate) < 0) trainerDailyFilterDate = '';
     var filterDate = trainerDailyFilterDate;
+    var dailyDateInp = el('t-daily-date');
+    if (dailyDateInp && document.activeElement !== dailyDateInp) dailyDateInp.value = filterDate || trainerDailyWeekRef || today;
     weekHost.innerHTML = '';
     dates.forEach(function (date) {
       var d = parseISO(date);
@@ -3774,12 +3954,10 @@
       var tag = has ? trainerDailyTagOf(m, date) : '';
       var per = periodOn(m, date);
       var selected = filterDate === date;
-      var isFuture = date > today;
       var cell = document.createElement('button');
       cell.type = 'button';
-      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '') + (isFuture ? ' future' : '') + (per ? ' has-period' : '');
-      cell.disabled = isFuture;
-      if (isFuture) cell.setAttribute('aria-disabled', 'true');
+      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '') + (date > today ? ' future' : '') + (per ? ' has-period' : '');
+      cell.disabled = false;
       cell.setAttribute('data-daily-date', date);
       cell.setAttribute('aria-pressed', selected ? 'true' : 'false');
       var full = trainerDailyFullLabel(date);
@@ -3829,6 +4007,21 @@
         fEm.textContent = 'No log was written on ' + trainerDailyFullLabel(filterDate);
         listHost.appendChild(fEm);
       }
+      return;
+    }
+    // Viewing a week other than this one (no date selected): show only the days with logs in that week
+    var curWeek = trainerWeekDates(today);
+    if (dates[0] !== curWeek[0]) {
+      var weekLogs = dates.filter(function (dd) { return trainerDailyPageExists(m, dd); });
+      if (!weekLogs.length) {
+        var wEm = document.createElement('div');
+        wEm.className = 'prescribed-empty';
+        wEm.setAttribute('data-daily-week-empty', dates[0]);
+        wEm.textContent = 'No logs written in ' + trainerDailyFullLabel(dates[0]) + ' – ' + trainerDailyFullLabel(dates[6]) + '.';
+        listHost.appendChild(wEm);
+        return;
+      }
+      weekLogs.forEach(function (date) { listHost.appendChild(trainerDailyPageNode(m, date)); });
       return;
     }
     if (!recent.length) {
@@ -3977,6 +4170,171 @@
     return true;
   }
 
+  // ---- 🔁 Pre-registered (new contract): keeps the next contract's sessions · progress in calc.nextContract ----
+  //      stored as pt_clients.calc.nextContract({ total, done } | null) — syncs to cloud and backups without a schema change
+  function nextContractOf(m) {
+    return normalizeNextContract(m && m.calc ? m.calc.nextContract : null);
+  }
+  function setNextContract(m, nc) {
+    if (!m) return null;
+    var calc = (m.calc && typeof m.calc === 'object') ? m.calc : {};
+    var norm = normalizeNextContract(nc);
+    m.calc = normalizeCalc(Object.assign({}, calc, { nextContract: norm }));
+    return norm;
+  }
+  function nextPct(nc) {
+    if (!nc || !nc.total) return 0;
+    return Math.max(0, Math.min(100, Math.round((nc.done / nc.total) * 100)));
+  }
+  var NEXT_T = {
+    errTotal: 'Enter the new contract total as a number of 1 or more.',
+    errRemain: 'Enter the remaining sessions for the new contract as a number.',
+    added: function (total) { return 'New contract added · ' + total + ' total'; },
+    saved: function (used, total, remain) { return 'New contract saved · ' + used + '/' + total + ' (' + remain + ' left)'; },
+    removed: 'New contract removed.',
+    promoted: function (used, total, remain) { return 'New contract is now the current contract · ' + used + '/' + total + ' (' + remain + ' left)'; },
+    summary: function (curUsed, curTotal, nextUsed, nextTotal, remain) {
+      return 'Current contract ' + curUsed + '/' + curTotal + ' (' + remain + ' left) → New contract ' + nextUsed + '/' + nextTotal;
+    },
+    warnRemain: function (n) { return n + ' sessions are still left on the current contract. Switching still replaces the current session count with the new contract.'; }
+  };
+  var nextEditDirty = false;
+  var nextEditMemberId = '';
+  var pendingNextPromote = null;
+  function nextInputNum(id) {
+    var n = el(id);
+    if (!n) return null;
+    var v = num(String(n.value === null || n.value === undefined ? '' : n.value).replace(/,/g, '').trim());
+    return v === null ? null : Math.round(v);
+  }
+  // Changing total or completed recalculates remaining = max(0, total - completed)
+  function nextSyncFromTotalUsed() {
+    nextEditDirty = true;
+    var total = nextInputNum('t-next-total');
+    var used = nextInputNum('t-next-used');
+    if (total === null && used === null) return;
+    var t = total === null ? 0 : Math.max(0, total);
+    var u = used === null ? 0 : Math.max(0, used);
+    var r = el('t-next-remain');
+    if (r) r.value = String(Math.max(0, t - u));
+  }
+  // Changing remaining sets completed = max(0, total - remaining); remaining > total raises total to remaining and sets completed = 0
+  function nextSyncFromRemain() {
+    nextEditDirty = true;
+    var remainEl = el('t-next-remain');
+    var remain = nextInputNum('t-next-remain');
+    if (remain === null) return;
+    remain = Math.max(0, remain);
+    if (remainEl) remainEl.value = String(remain);
+    var total = nextInputNum('t-next-total');
+    var t = total === null ? 0 : Math.max(0, total);
+    if (remain > t) t = remain;
+    var u = Math.max(0, t - remain);
+    var totalEl = el('t-next-total'), usedEl = el('t-next-used');
+    if (totalEl) totalEl.value = String(t);
+    if (usedEl) usedEl.value = String(u);
+  }
+  // Validates the inputs for both saving and promoting; toasts + focuses the bad field and returns null on error
+  function readNextInputs() {
+    var total = nextInputNum('t-next-total');
+    var used = nextInputNum('t-next-used');
+    if (total === null || total < 1) {
+      showToast(NEXT_T.errTotal);
+      var te = el('t-next-total');
+      if (te && te.focus) { try { te.focus(); } catch (e) {} }
+      return null;
+    }
+    if (nextInputNum('t-next-remain') === null) {
+      showToast(NEXT_T.errRemain);
+      var re = el('t-next-remain');
+      if (re && re.focus) { try { re.focus(); } catch (e) {} }
+      return null;
+    }
+    if (used === null) used = 0;
+    used = Math.max(0, Math.min(total, used));
+    return { total: total, done: used, remain: Math.max(0, total - used) };
+  }
+  function addNextContract() {
+    var m = curMember();
+    if (!m) return null;
+    var exist = nextContractOf(m);
+    if (exist) return exist;
+    var nc = setNextContract(m, { total: 30, done: 0 });
+    nextEditDirty = false;
+    nextEditMemberId = m.id;
+    saveState();
+    renderTrainer();
+    showToast(NEXT_T.added(nc.total));
+    return nc;
+  }
+  function saveNextEdit() {
+    var m = curMember();
+    if (!m || !nextContractOf(m)) return false;
+    var v = readNextInputs();
+    if (!v) return false;
+    setNextContract(m, { total: v.total, done: v.done });
+    nextEditDirty = false;
+    nextEditMemberId = m.id;
+    saveState();
+    renderTrainer();
+    showToast(NEXT_T.saved(v.done, v.total, v.remain));
+    return true;
+  }
+  function deleteNextContract() {
+    var m = curMember();
+    if (!m || !nextContractOf(m)) return false;
+    setNextContract(m, null);
+    nextEditDirty = false;
+    nextEditMemberId = m.id;
+    pendingNextPromote = null;
+    saveState();
+    renderTrainer();
+    showToast(NEXT_T.removed);
+    return true;
+  }
+  function openNextPromoteModal() {
+    var m = curMember();
+    if (!m || !nextContractOf(m)) return false;
+    var v = readNextInputs();
+    if (!v) return false;
+    pendingNextPromote = { memberId: m.id, total: v.total, done: v.done };
+    var left = Math.max(0, m.ptTotal - m.ptUsed);
+    var sum = el('next-promote-summary');
+    if (sum) sum.textContent = NEXT_T.summary(m.ptUsed, m.ptTotal, v.done, v.total, left);
+    var warn = el('next-promote-warn');
+    if (warn) {
+      warn.textContent = left > 0 ? NEXT_T.warnRemain(left) : '';
+      warn.hidden = left <= 0;
+    }
+    var modal = el('next-promote-modal');
+    if (modal) modal.hidden = false;
+    var cancel = el('next-promote-cancel');
+    if (cancel && cancel.focus) { try { cancel.focus(); } catch (e) {} }
+    return true;
+  }
+  function closeNextPromoteModal() {
+    pendingNextPromote = null;
+    var modal = el('next-promote-modal');
+    if (modal) modal.hidden = true;
+  }
+  function confirmNextPromote() {
+    var p = pendingNextPromote;
+    var m = curMember();
+    if (!p || !m || m.id !== p.memberId) { closeNextPromoteModal(); return false; }
+    m.ptTotal = p.total;
+    m.ptUsed = Math.max(0, Math.min(p.total, p.done));
+    setNextContract(m, null);
+    nextEditDirty = false;
+    nextEditMemberId = m.id;
+    pendingNextPromote = null;
+    var modal = el('next-promote-modal');
+    if (modal) modal.hidden = true;
+    saveState();
+    renderTrainer();
+    showToast(NEXT_T.promoted(m.ptUsed, m.ptTotal, Math.max(0, m.ptTotal - m.ptUsed)));
+    return true;
+  }
+
   // ---- 📋 Contact roster: every active member at a glance ----
   var ROSTER_T = {
     count: function (n) { return n + (n === 1 ? ' member' : ' members'); },
@@ -4006,10 +4364,12 @@
     if (!m) return false;
     // Release a focused PT field so the newly selected member's sessions fill in right away
     var ae = document.activeElement;
-    if (ae && ae.blur && /^t-pt-(total|used|remain)$/.test(String(ae.id || ''))) { try { ae.blur(); } catch (e) {} }
+    if (ae && ae.blur && /^t-(pt|next)-(total|used|remain)$/.test(String(ae.id || ''))) { try { ae.blur(); } catch (e) {} }
     appState.activeId = m.id;
     ptEditDirty = false;
     ptEditMemberId = '';
+    nextEditDirty = false;
+    nextEditMemberId = '';
     saveState();
     // From the ⚙️ Setup · Backup tab, tapping a name jumps to that member's coaching view (Clients tab)
     if (document.body && document.body.classList.contains('setup-mode')) {
@@ -4757,7 +5117,9 @@
   function calcInputsSignature(m) {
     if (!m) return '';
     var p = m.memberProfile || {};
-    return String(m.id) + '|' + String(p.updatedAt || '');
+    // Refill the calculator inputs with the member's height/age/sex/weight when the profile time or values change
+    return String(m.id) + '|' + String(p.updatedAt || '') + '|' +
+      [p.sex || '', p.age, p.height, p.weight, p.purpose || ''].join(',');
   }
 
   // Latest logged weight of the current member (null -> default 70 kg)
@@ -4920,6 +5282,17 @@
   }
 
   // Keep the calculator inputs (sex, age, height, activity) on the member and reuse them next time
+  // 🔁 Pre-registered new contract ({ total, done } | null) — stored in pt_clients.calc.nextContract with cloud sync and backup
+  function normalizeNextContract(v) {
+    if (!v || typeof v !== 'object') return null;
+    var total = num(v.total);
+    if (total === null || total < 1) return null;
+    var t = Math.max(1, Math.round(total));
+    var done = num(v.done);
+    done = done === null ? 0 : Math.max(0, Math.min(t, Math.round(done)));
+    return { total: t, done: done };
+  }
+
   function normalizeCalc(raw) {
     var c = raw && typeof raw === 'object' ? raw : {};
     var activity = num(c.activity);
@@ -4935,7 +5308,9 @@
       // OT members keep height/weight in calc so the calculator works before any log exists
       weight: (weight !== null && weight > 0) ? round1(weight) : null,
       // One-line next-round goal (travels to the member renewal card as pt_clients.calc.nextGoal)
-      nextGoal: String(c.nextGoal === null || c.nextGoal === undefined ? '' : c.nextGoal).trim().slice(0, 120)
+      nextGoal: String(c.nextGoal === null || c.nextGoal === undefined ? '' : c.nextGoal).trim().slice(0, 120),
+      // Pre-registered next contract: total + completed sessions (null when none)
+      nextContract: normalizeNextContract(c.nextContract)
     };
   }
 
@@ -5051,6 +5426,8 @@
   var authTimer = null;
   var authPulling = false;
   var authPushPending = false;
+  // Never bump updated_at with a push before the first pt_clients pull
+  var authInitialPullDone = false;
   var memberFilter = 'all';
   var MEMBER_FILTERS = ['all', 'missed', 'kcal', 'renew'];
 
@@ -5244,6 +5621,8 @@
   function authSignOut() {
     authStore(null);
     authPushed = {};
+    authPushPending = false;
+    authInitialPullDone = false;
     showToast('Signed out (this device keeps its data).');
     return true;
   }
@@ -5324,12 +5703,35 @@
   }
   function authQueuePush() {
     if (!authOn() || !cloudOn()) return;
-    if (authPulling) { authPushPending = true; return; }
+    // Do not push before the first pull — a push bumps updated_at, which makes the next pull
+    // see the same timestamp and skip the whole row
+    if (authPulling || !authInitialPullDone) { authPushPending = true; return; }
     if (authTimer) clearTimeout(authTimer);
     authTimer = setTimeout(function () {
       authTimer = null;
       authPushClients().catch(function () {});
     }, 800);
+  }
+  // member_profile saved by the member app is merged by its own updatedAt, independent of pt_clients.updated_at
+  // (a trainer push can bump the row timestamp without overwriting member_profile)
+  function sameMemberProfile(a, b) {
+    if (!a || !b) return false;
+    return a.sex === b.sex && a.age === b.age && a.height === b.height && a.weight === b.weight &&
+      a.purpose === b.purpose && a.phone === b.phone && a.done === b.done && a.skipped === b.skipped;
+  }
+  function mergeMemberProfileFromRow(m, row) {
+    if (!m || !row || !row.member_profile || typeof row.member_profile !== 'object') return false;
+    var incoming = normalizeMemberProfile(row.member_profile);
+    if (!incoming) return false;
+    var cur = memberProfileOf(m);
+    if (cur) {
+      var curT = cur.updatedAt || 0;
+      var inT = incoming.updatedAt || 0;
+      if (curT > 0 && inT < curT) return false;
+      if (sameMemberProfile(cur, incoming)) return false;
+    }
+    m.memberProfile = incoming;
+    return true;
   }
   function applyClientRow(m, row) {
     if (!m || !row) return;
@@ -5351,7 +5753,7 @@
     m.prescribed = normalizePrescribed(row.prescribed !== undefined ? row.prescribed : m.prescribed);
     if (row.coach_note !== undefined) m.coachNote = String(row.coach_note || '');
     if (row.calc && typeof row.calc === 'object') m.calc = normalizeCalc(row.calc);
-    if (row.member_profile && typeof row.member_profile === 'object') m.memberProfile = normalizeMemberProfile(row.member_profile);
+    mergeMemberProfileFromRow(m, row);
     if (ts > 0) m.updatedAt = ts;
     authPushed[m.id] = clientSignature(clientRowOf(m));
   }
@@ -5371,7 +5773,9 @@
         merged++;
         return;
       }
-      if (m.updatedAt && ts > 0 && ts <= m.updatedAt) return;
+      // Merge member_profile by its own updatedAt first, regardless of the row's updated_at
+      var profUpdated = mergeMemberProfileFromRow(m, row);
+      if (m.updatedAt && ts > 0 && ts <= m.updatedAt) { if (profUpdated) merged++; return; }
       applyClientRow(m, row);
       merged++;
     });
@@ -5418,6 +5822,7 @@
       }).catch(function () { return []; }).then(function (goneRows) {
         var removed = authApplyDeleted(goneRows);
         authPulling = false;
+        authInitialPullDone = true;
         saveState();
         renderAll();
         var msg = 'Synced · ' + res.merged + ' members matched';
@@ -6203,6 +6608,8 @@
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
       var dm = el('delete-member-modal');
       if (dm && !dm.hidden) closeDeleteMemberModal();
+      var nm = el('next-promote-modal');
+      if (nm && !nm.hidden) closeNextPromoteModal();
     });
     on('t-pt-minus', 'click', function () { adjustPt(-1); });
     on('t-pt-plus', 'click', function () { adjustPt(1); });
@@ -6210,8 +6617,27 @@
     on('t-pt-used', 'input', ptSyncFromTotalUsed);
     on('t-pt-remain', 'input', ptSyncFromRemain);
     on('t-pt-save', 'click', function () { savePtEdit(); });
+    on('t-next-add', 'click', function () { addNextContract(); });
+    on('t-next-total', 'input', nextSyncFromTotalUsed);
+    on('t-next-used', 'input', nextSyncFromTotalUsed);
+    on('t-next-remain', 'input', nextSyncFromRemain);
+    on('t-next-save', 'click', function () { saveNextEdit(); });
+    on('t-next-promote', 'click', function () { openNextPromoteModal(); });
+    on('t-next-delete', 'click', function () { deleteNextContract(); });
+    on('next-promote-cancel', 'click', closeNextPromoteModal);
+    on('next-promote-close', 'click', closeNextPromoteModal);
+    on('next-promote-confirm', 'click', confirmNextPromote);
+    on('next-promote-modal', 'click', function (e) { if (e.target === e.currentTarget) closeNextPromoteModal(); });
     on('t-macro-save', 'click', saveMacros);
     on('t-daily-show-all', 'click', function () { trainerDailySetFilter(''); });
+    on('t-daily-prev-week', 'click', function () { trainerDailyShiftWeek(-1); });
+    on('t-daily-next-week', 'click', function () { trainerDailyShiftWeek(1); });
+    on('t-daily-today-btn', 'click', trainerDailyToday);
+    on('t-daily-date', 'change', function (e) { if (!trainerDailyGoDate(e.target && e.target.value)) renderTrainer(); });
+    on('t-workout-prev', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), -1)); });
+    on('t-workout-next', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), 1)); });
+    on('t-workout-today', 'click', function () { trainerWorkoutSetDate(todayISO()); });
+    on('t-workout-date', 'change', function (e) { trainerWorkoutSetDate(e.target && e.target.value); });
     on('t-auth-btn', 'click', authButtonClick);
     on('auth-close', 'click', authModalClose);
     on('auth-signin-btn', 'click', function () { authSignIn(); });
@@ -6403,7 +6829,11 @@
     }
 
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && cloudOn()) pullCloudNow(true);
+      if (document.visibilityState === 'visible' && cloudOn()) {
+        pullCloudNow(true);
+        // The member app may have saved basic info — refresh the pt_clients roster too
+        if (authOn() && cloudOn()) authPullClients(true);
+      }
     });
   }
 
@@ -7025,6 +7455,12 @@
     normalizeCond: normalizeCond,
     adjustPt: adjustPt,
     savePtEdit: savePtEdit,
+    nextContractOf: nextContractOf,
+    addNextContract: addNextContract,
+    saveNextEdit: saveNextEdit,
+    deleteNextContract: deleteNextContract,
+    openNextPromoteModal: openNextPromoteModal,
+    confirmNextPromote: confirmNextPromote,
     renderRoster: renderRoster,
     rosterPhoneOf: rosterPhoneOf,
     normalizePhone: normalizePhone,
@@ -7050,6 +7486,12 @@
     periodOn: periodOn,
     dailyFilterDate: function () { return trainerDailyFilterDate; },
     setDailyFilter: trainerDailySetFilter,
+    dailyWeekRef: function () { return trainerDailyWeekRef; },
+    shiftDailyWeek: trainerDailyShiftWeek,
+    goDailyDate: trainerDailyGoDate,
+    dailyToday: trainerDailyToday,
+    workoutDate: woActiveDate,
+    setWorkoutDate: trainerWorkoutSetDate,
     setMainView: setMainView,
     mainView: function () {
       return (document.body && document.body.classList.contains('ot-mode')) ? 'ot' : ((document.body && document.body.classList.contains('setup-mode')) ? 'setup' : 'members');

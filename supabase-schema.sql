@@ -288,7 +288,7 @@ comment on column public.pt_clients.pin is '회원별 4자리 체크인 PIN · �
 comment on column public.pt_clients.prescribed is '트레이너가 처방한 루틴 JSONB [{id, cat, text}]';
 comment on column public.pt_clients.deleted is '회원 삭제 표시 · true 인 행은 앱이 불러오지 않음';
 comment on column public.pt_clients.member_profile is '회원 체크인 앱에서 입력한 기초 정보 JSONB {sex, age, height, weight, purpose, phone, done, skipped, updatedAt}';
-comment on column public.pt_clients.calc is '트레이너 칼로리 계산기 입력값 (성별·나이·키·체중·활동량·nextGoal)';
+comment on column public.pt_clients.calc is '트레이너 칼로리 계산기 입력값 (성별·나이·키·체중·활동량·nextGoal·nextContract)';
 
 create index if not exists pt_clients_trainer_idx on public.pt_clients (trainer_uid);
 create index if not exists pt_clients_updated_at_idx on public.pt_clients (updated_at desc);

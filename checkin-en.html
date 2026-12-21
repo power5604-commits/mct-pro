@@ -1228,13 +1228,13 @@
     return todayISO(d);
   }
 
-  // ---------------------------------------------------- check-in date (backfill)
-  // Only today, yesterday or the last LOG_DATE_DAYS days can be picked (a future date is pulled back to today)
+  // ---------------------------------------------------- check-in date (backfill + trainer's future logs)
+  // Past dates in the last LOG_DATE_DAYS days and future dates (logs/homework the trainer entered ahead) can be picked;
+  // a malformed date falls back to today and anything older than the floor is clamped to the floor.
   function clampLogDate(raw) {
     var today = todayISO();
     var want = String(raw === null || raw === undefined ? '' : raw).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(want) || !parseISO(want)) return today;
-    if (want > today) return today;
     var min = minLogDate();
     if (want < min) return min;
     return want;
@@ -1280,7 +1280,7 @@
   function renderLogDateBar() {
     var dateIn = el('m-log-date');
     if (dateIn) {
-      dateIn.max = todayISO();
+      dateIn.removeAttribute('max'); // no upper cap so the member can view logs/homework the trainer entered for future dates
       dateIn.min = minLogDate();
       if (document.activeElement !== dateIn) dateIn.value = selDate();
       dateIn.setAttribute('aria-label', 'Check-in date: ' + dateLabel());
@@ -2576,7 +2576,6 @@
       b.type = 'button';
       b.className = 'daily-day' + (date === cur ? ' selected' : '') + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (per ? ' has-period' : '');
       b.setAttribute('data-daily-date', date);
-      if (date > today) b.disabled = true;
       b.setAttribute('aria-label', woDateFull(date) + (has ? ' · ' + (tag || 'has log') : ' · no log') + (per ? ' · on period' : ''));
       b.setAttribute('aria-pressed', date === cur ? 'true' : 'false');
       var dt = document.createElement('span');
@@ -2614,7 +2613,7 @@
     if (addBtn) {
       var selHas = woDailyExists(m, cur);
       addBtn.hidden = selHas;
-      addBtn.disabled = cur > today;
+      addBtn.disabled = false;
       addBtn.textContent = cur === today ? "+ Add today's log" : '+ Add ' + woDateFull(cur) + ' log';
     }
   }
@@ -2716,7 +2715,6 @@
     var m = curMember();
     if (!m) return null;
     var d = selDate();
-    if (d > todayISO()) d = todayISO();
     var existed = woDailyExists(m, d);
     var legacyTag = existed ? woDailyTagOf(m, d) : '';
     var page = woDailyPageFor(m, d, true);
