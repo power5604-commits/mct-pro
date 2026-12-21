@@ -38,8 +38,12 @@
 --     전송되지 않습니다.
 --   · public.pt_clients(회원 명부)는 로그인한 트레이너만 읽고 씁니다. 회원은 로그인 없이
 --     get_member_checkin_profile(링크 토큰 + 4자리 PIN)로 자기 프로필만 받습니다.
---     이 함수가 돌려주는 것은 트레이너가 적은 '다음 회차 목표' 한 줄까지이며,
---     칼로리 계산기 입력값(calc: 성별·나이·키·체중)은 내려주지 않습니다.
+--     이 함수가 돌려주는 것은 회원이 직접 입력한 기초 정보(member_profile)와
+--     트레이너가 적은 '다음 회차 목표' 한 줄까지이며,
+--     트레이너의 칼로리 계산기 입력값(calc: 성별·나이·키·체중)은 내려주지 않습니다.
+--   · 회원이 첫 체크인에서 입력한 기초 정보(성별·나이·키·현재 체중·운동 목적)는
+--     save_member_profile(링크 토큰 + 4자리 PIN)으로 pt_clients.member_profile 에만 저장됩니다.
+--     트레이너 페이지가 이 값을 읽어 칼로리 계산기 입력값에 자동으로 채웁니다.
 --   · public.pt_ot_inquiries(무료 OT 신청)는 anon 은 정해진 칸만 INSERT,
 --     조회·수정·삭제는 트레이너 계정(power5604@gmail.com)만 가능합니다.
 -- ============================================================================
@@ -270,6 +274,7 @@ create table if not exists public.pt_clients (
   prescribed     jsonb,                                       -- 처방 루틴 [{id, cat, text}]
   coach_note     text         default '',                     -- 주간 코칭 메모
   calc           jsonb,                                       -- 칼로리 계산기 입력값
+  member_profile jsonb,                                       -- 회원 앱에서 입력한 기초 정보 {sex, age, height, weight, purpose, done, skipped, updatedAt}
   deleted        boolean      not null default false,         -- 회원 삭제 표시 (되살아나지 않게)
   updated_at     timestamptz  not null default now()
 );
@@ -278,6 +283,8 @@ comment on table public.pt_clients is 'MCT PRO 트레이너 웹앱 · 회원 명
 comment on column public.pt_clients.pin is '회원별 4자리 체크인 PIN · 비어 있으면 잠금 없음';
 comment on column public.pt_clients.prescribed is '트레이너가 처방한 루틴 JSONB [{id, cat, text}]';
 comment on column public.pt_clients.deleted is '회원 삭제 표시 · true 인 행은 앱이 불러오지 않음';
+comment on column public.pt_clients.member_profile is '회원 체크인 앱에서 입력한 기초 정보 JSONB {sex, age, height, weight, purpose, done, skipped, updatedAt}';
+comment on column public.pt_clients.calc is '트레이너 칼로리 계산기 입력값 (성별·나이·키·체중·활동량·nextGoal)';
 
 create index if not exists pt_clients_trainer_idx on public.pt_clients (trainer_uid);
 create index if not exists pt_clients_updated_at_idx on public.pt_clients (updated_at desc);
@@ -289,6 +296,7 @@ alter table public.pt_clients add column if not exists week_plan jsonb;
 alter table public.pt_clients add column if not exists prescribed jsonb;
 alter table public.pt_clients add column if not exists coach_note text default '';
 alter table public.pt_clients add column if not exists calc jsonb;
+alter table public.pt_clients add column if not exists member_profile jsonb;
 -- PIN 브루트포스 방지: 연속 실패 횟수와 잠금 해제 시각
 alter table public.pt_clients add column if not exists pin_fail_count integer not null default 0;
 alter table public.pt_clients add column if not exists pin_locked_until timestamptz;
@@ -550,9 +558,11 @@ begin
       'weekPlan', v_row.week_plan,
       'prescribed', v_row.prescribed,
       'coachNote', coalesce(v_row.coach_note, ''),
+      -- 회원이 직접 입력한 기초 정보(성별·나이·키·현재 체중·운동 목적) — PIN(또는 PIN 없는 링크) 확인 뒤에만 내려준다
+      'memberProfile', v_row.member_profile,
       -- 트레이너가 적은 '다음 회차 목표 1줄'만 내려준다 (calc.nextGoal)
-      -- calc jsonb 를 통째로 내리면 PIN 없는 링크로도 성별·나이·키·체중이 노출되므로
-      -- 재등록 카드가 실제로 쓰는 한 줄만 골라 보낸다 (컬럼 추가 없음)
+      -- calc jsonb 를 통째로 내리면 PIN 없는 링크로도 트레이너가 입력한 성별·나이·키·체중이 노출되므로
+      -- 재등록 카드가 실제로 쓰는 한 줄만 골라 보낸다
       'nextGoal', coalesce(v_row.calc ->> 'nextGoal', '')
     )
   );
@@ -560,6 +570,148 @@ end;
 $$;
 
 grant execute on function public.get_member_checkin_profile(text, text, text) to anon, authenticated;
+
+-- 7-1) 회원 체크인 앱 → 기초 정보 저장 (로그인 없이 링크 토큰 + PIN)
+--   · 회원이 첫 체크인에서 입력한 성별·나이·키·현재 체중·운동 목적을 pt_clients.member_profile 에만 저장한다.
+--   · get_member_checkin_profile 과 같은 토큰·PIN·5회 잠금 로직을 거친다(본인만 호출 가능).
+--   · 트레이너가 입력한 goal·kcal·calc·처방 등 다른 칼럼은 건드리지 않고, updated_at 만 올려
+--     트레이너 화면이 다음 동기화 때 이 회원의 member_profile 을 받아가게 한다.
+--   · p_profile 이 {"skipped":true} 이면 '아직 입력 안 함(건너뜀)' 표시만 남기고, 이미 입력한 값은 지우지 않는다.
+create or replace function public.save_member_profile(
+  p_cid text,
+  p_token text,
+  p_pin text default null,
+  p_profile jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.pt_clients%rowtype;
+  v_fails integer;
+  v_sex text;
+  v_age_txt text;
+  v_height_txt text;
+  v_weight_txt text;
+  v_age integer;
+  v_height numeric;
+  v_weight numeric;
+  v_purpose text;
+  v_out jsonb;
+begin
+  select * into v_row
+  from public.pt_clients
+  where id = p_cid
+    and checkin_token = p_token
+    and deleted = false
+  limit 1
+  for update;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+
+  if v_row.pin_locked_until is not null and v_row.pin_locked_until > now() then
+    return jsonb_build_object('ok', false, 'pin_required', true, 'locked', true);
+  end if;
+
+  if coalesce(v_row.pin, '') <> '' then
+    if coalesce(p_pin, '') = '' then
+      return jsonb_build_object('ok', false, 'pin_required', true);
+    end if;
+    if p_pin <> v_row.pin then
+      v_fails := coalesce(v_row.pin_fail_count, 0) + 1;
+      update public.pt_clients
+      set pin_fail_count = case when v_fails >= 5 then 0 else v_fails end,
+          pin_locked_until = case when v_fails >= 5 then now() + interval '5 minutes' else null end
+      where id = v_row.id;
+      return jsonb_build_object('ok', false, 'pin_required', true, 'locked', v_fails >= 5);
+    end if;
+    if coalesce(v_row.pin_fail_count, 0) > 0 or v_row.pin_locked_until is not null then
+      update public.pt_clients
+      set pin_fail_count = 0, pin_locked_until = null
+      where id = v_row.id;
+    end if;
+  end if;
+
+  p_profile := coalesce(p_profile, '{}'::jsonb);
+  if coalesce((p_profile ->> 'skipped')::boolean, false) and not coalesce((p_profile ->> 'done')::boolean, false) then
+    if v_row.member_profile is null or not coalesce((v_row.member_profile ->> 'done')::boolean, false) then
+      v_out := jsonb_build_object(
+        'skipped', true,
+        'done', false,
+        'updatedAt', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+      );
+      update public.pt_clients
+      set member_profile = v_out,
+          updated_at = now()
+      where id = v_row.id;
+      return jsonb_build_object('ok', true, 'memberProfile', v_out);
+    end if;
+    return jsonb_build_object('ok', true, 'memberProfile', v_row.member_profile);
+  end if;
+
+  v_sex := lower(btrim(coalesce(p_profile ->> 'sex', '')));
+  if v_sex not in ('m', 'f') then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'sex');
+  end if;
+
+  v_age_txt := btrim(coalesce(p_profile ->> 'age', ''));
+  if v_age_txt !~ '^[0-9]{1,3}(\.[0-9]+)?$' then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'age');
+  end if;
+  v_age := round(v_age_txt::numeric)::integer;
+  if v_age < 10 or v_age > 100 then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'age');
+  end if;
+
+  v_height_txt := btrim(coalesce(p_profile ->> 'height', ''));
+  if v_height_txt !~ '^[0-9]{2,3}(\.[0-9]+)?$' then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'height');
+  end if;
+  v_height := round(v_height_txt::numeric, 1);
+  if v_height < 100 or v_height > 230 then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'height');
+  end if;
+
+  v_weight_txt := btrim(coalesce(p_profile ->> 'weight', ''));
+  if v_weight_txt !~ '^[0-9]{2,3}(\.[0-9]+)?$' then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'weight');
+  end if;
+  v_weight := round(v_weight_txt::numeric, 1);
+  if v_weight < 20 or v_weight > 300 then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'weight');
+  end if;
+
+  v_purpose := btrim(coalesce(p_profile ->> 'purpose', ''));
+  if v_purpose not in ('fat_loss', 'posture', 'strength', 'fitness') then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'purpose');
+  end if;
+
+  v_out := jsonb_build_object(
+    'sex', v_sex,
+    'age', v_age,
+    'height', v_height,
+    'weight', v_weight,
+    'purpose', v_purpose,
+    'done', true,
+    'skipped', false,
+    'updatedAt', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+  );
+
+  update public.pt_clients
+  set member_profile = v_out,
+      updated_at = now()
+  where id = v_row.id;
+
+  return jsonb_build_object('ok', true, 'memberProfile', v_out);
+end;
+$$;
+
+revoke all on function public.save_member_profile(text, text, text, jsonb) from public;
+grant execute on function public.save_member_profile(text, text, text, jsonb) to anon, authenticated;
 
 -- 8) 설치 확인 --------------------------------------------------------------
 -- RUN 후 결과가 ok=true 로 나오면 준비 완료입니다.
@@ -573,6 +725,8 @@ select
   (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_clients')  as client_policies,
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.proname = 'get_member_checkin_profile') as profile_function,
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'save_member_profile') as profile_save_function,
   (select count(*) from public.pt_ot_inquiries) as ot_rows,
   (select relrowsecurity from pg_class where oid = 'public.pt_ot_inquiries'::regclass) as ot_rls,
   (select count(*) from pg_policies where schemaname = 'public' and tablename = 'pt_ot_inquiries') as ot_policies;
@@ -625,8 +779,9 @@ notify pgrst, 'reload schema';
 --              "pt_used":14,"pt_total":20,"renewal_intent":"will_renew","goal":"cut",
 --              "kcal":2000,"carb":200,"pro":140,"fat":60,"split_mode":"3",
 --              "week_plan":{...},"prescribed":[{"id":"pr-…","cat":"하체","text":"백스쿼트 70kg × 8회 × 4세트"}],
---              "coach_note":"이번 주 하체 집중","calc":{...},"deleted":false,
---              "updated_at":"2026-12-17T06:50:00.000Z"}]
+--              "coach_note":"이번 주 하체 집중","calc":{...},
+--              "member_profile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss","done":true,"skipped":false,"updatedAt":"2026-12-21T05:10:00.000Z"},
+--              "deleted":false,"updated_at":"2026-12-21T05:10:00.000Z"}]
 --    GET {SUPABASE_URL}/rest/v1/pt_clients?select=*&deleted=eq.false&order=updated_at.asc
 --    · 회원 삭제는 행을 지우지 않고 deleted:true 로 upsert 합니다 (다른 기기에서 되살아나지 않게).
 --
@@ -640,6 +795,18 @@ notify pgrst, 'reload schema';
 --            {"ok":false,"pin_required":true}                  ← PIN 불일치 (실명은 돌려주지 않음)
 --            {"ok":false,"pin_required":true,"locked":true}    ← 5회 실패로 5분 잠금
 --            {"ok":false,"error":"not_found"}                  ← 링크 토큰 불일치
+--
+-- ⑤-b 회원 기초 정보 저장 (회원 앱 첫 체크인 · 로그인 없이 링크 토큰 + PIN)
+--    POST {SUPABASE_URL}/rest/v1/rpc/save_member_profile
+--    headers: apikey:{PUBLISHABLE_KEY}
+--    body:   {"p_cid":"3f2c9a1e-…","p_token":"4c1f…","p_pin":"1234",
+--             "p_profile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss","done":true}}
+--    응답:   {"ok":true,"memberProfile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss",
+--                                      "done":true,"skipped":false,"updatedAt":"2026-12-21T05:10:00.000Z"}}
+--            {"ok":false,"pin_required":true}                  ← PIN 필요 / 불일치 (5회 실패 시 locked:true · 5분 잠금)
+--            {"ok":false,"error":"not_found"}                  ← 링크 토큰 불일치 · 삭제된 회원
+--            {"ok":false,"error":"invalid_profile","field":"age"}   ← 값 범위 오류
+--    · 건너뛰기는 p_profile {"skipped":true} → member_profile 에 {"skipped":true,"done":false,updatedAt} 만 기록(이미 입력한 값은 보존).
 --
 -- ⑥ 루틴 프리셋 (트레이너 로그인 전용 · 앱의 '내 루틴 프리셋' 패널)
 --    POST {SUPABASE_URL}/rest/v1/pt_presets?on_conflict=id

@@ -681,6 +681,26 @@
   .entry-ghost { margin-top: 6px; padding: 6px 8px; border: 0; background: none; color: var(--muted); font-family: inherit; font-size: 11.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   .entry-ghost:active { color: var(--accent-ink); }
   .entry-back { display: inline-block; margin: 2px 0 8px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+  /* 회원 첫 체크인 기초 정보 (1회성 모달 · 상단 👤 내 정보로 수정) */
+  .profile-open {
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    height: 34px; padding: 0 11px; border-radius: 999px;
+    font-family: inherit; font-size: 11.5px; font-weight: 800; letter-spacing: 0.01em;
+    line-height: 1; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .profile-open:active { transform: scale(0.97); }
+  body.ot-open .profile-open { display: none !important; }
+  .profile-chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .profile-chips .chip { min-height: 44px; font-size: 12.5px; font-weight: 800; }
+  .profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 2px; }
+  .profile-grid .macro-cell { padding: 9px 6px; }
+  .profile-grid .macro-cell input { font-size: 17px; }
+  .profile-actions { display: flex; gap: 8px; align-items: stretch; margin-top: 14px; }
+  .profile-actions .sec-btn { flex: 0 0 96px; min-height: 46px; font-size: 13px; font-weight: 800; }
+  .profile-actions .primary-btn { flex: 1; margin-top: 0; padding: 13px 10px; font-size: 14px; }
+  .profile-error { margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -692,6 +712,7 @@
       <h1 id="app-title">오늘 10초 체크인</h1>
     </div>
     <div class="head-right">
+      <button class="profile-open" id="m-profile-open" type="button" aria-label="내 기초 정보 수정" hidden>👤 내 정보</button>
       <button class="lang-switch" id="lang-switch-btn" type="button" title="영어 페이지로 전환 (English)" aria-label="영어 페이지로 전환 (English)">🌐 EN</button>
     </div>
   </header>
@@ -1076,6 +1097,41 @@
     </div>
   </section>
 
+</div>
+
+<!-- 회원 첫 체크인 기초 정보 설정 (1회성 · 언제든 상단 👤 내 정보로 수정) -->
+<div class="modal-backdrop" id="m-profile-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-profile-title">
+    <div class="modal-head">
+      <h2 id="m-profile-title">내 기초 정보 설정</h2>
+      <button class="icon-btn" id="m-profile-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="delta-note" id="m-profile-intro" style="text-align:left;margin-top:0">칼로리 계산과 목적별 코칭에 쓰여요. 10초면 끝나요.</div>
+    <div class="sub-title"><span>성별</span><span class="hint">칼로리 계산에 필요해요</span></div>
+    <div class="profile-chips" id="m-profile-sex" role="group" aria-label="성별">
+      <button class="chip" type="button" data-sex="m" aria-pressed="false">남성</button>
+      <button class="chip" type="button" data-sex="f" aria-pressed="false">여성</button>
+    </div>
+    <div class="sub-title"><span>나이 · 키 · 현재 체중</span><span class="hint">숫자만 입력</span></div>
+    <div class="profile-grid">
+      <div class="macro-cell"><small>나이(세)</small><input id="m-profile-age" type="number" inputmode="numeric" min="10" max="100" step="1" placeholder="예: 29" aria-label="나이(세)"></div>
+      <div class="macro-cell"><small>키(cm)</small><input id="m-profile-height" type="number" inputmode="decimal" min="100" max="230" step="0.1" placeholder="예: 168" aria-label="키(cm)"></div>
+      <div class="macro-cell"><small>현재 체중(kg)</small><input id="m-profile-weight" type="number" inputmode="decimal" min="20" max="300" step="0.1" placeholder="예: 62.5" aria-label="현재 체중(kg)"></div>
+    </div>
+    <div class="sub-title"><span>운동 목적</span><span class="hint">하나만 골라 주세요</span></div>
+    <div class="profile-chips" id="m-profile-purpose" role="group" aria-label="운동 목적">
+      <button class="chip" type="button" data-purpose="fat_loss" aria-pressed="false">체지방 감량</button>
+      <button class="chip" type="button" data-purpose="posture" aria-pressed="false">체형교정·통증</button>
+      <button class="chip" type="button" data-purpose="strength" aria-pressed="false">근력·탄력</button>
+      <button class="chip" type="button" data-purpose="fitness" aria-pressed="false">체력·유지</button>
+    </div>
+    <div class="cloud-status warn profile-error" id="m-profile-error" role="alert" hidden></div>
+    <div class="profile-actions">
+      <button class="sec-btn" id="m-profile-skip" type="button">건너뛰기</button>
+      <button class="primary-btn" id="m-profile-save" type="button">저장하고 시작하기</button>
+    </div>
+    <div class="delta-note" id="m-profile-note">건너뛰어도 괜찮아요. 나중에 상단 👤 내 정보에서 언제든 입력할 수 있어요.</div>
+  </div>
 </div>
 
 <div class="toast-host"><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
@@ -1613,6 +1669,11 @@
       workouts: { daily: [], two: [], twox2: [], three: [] },
       linked: false,
       demo: false,
+      profile: null,
+      profileSetupDone: false,
+      profileUpdatedAt: 0,
+      profileSkipped: false,
+      profileSyncPending: false,
       createdAt: Date.now()
     };
   }
@@ -1679,6 +1740,15 @@
     m.hwSession = (num(m.hwSession) !== null && num(m.hwSession) >= 1 && num(m.hwSession) <= 4) ? Math.round(num(m.hwSession)) : 1;
     m.linked = m.linked === true;
     m.demo = m.demo === true;
+    m.profile = normalizeProfile(m.profile);
+    if (m.profile && m.profile.done !== true && m.profile.skipped !== true && profileFieldsComplete(m.profile)) {
+      m.profile.done = true;
+      if (!m.profile.updatedAt) m.profile.updatedAt = tsOf(m.profileUpdatedAt);
+    }
+    m.profileSetupDone = m.profileSetupDone === true || !!(m.profile && (m.profile.done === true || m.profile.skipped === true));
+    m.profileSkipped = !!(m.profile && m.profile.skipped === true);
+    m.profileUpdatedAt = tsOf(m.profileUpdatedAt) || (m.profile && m.profile.updatedAt) || 0;
+    m.profileSyncPending = m.profileSyncPending === true;
     return m;
   }
 
@@ -3975,6 +4045,7 @@
   function renderAll() {
     renderMember();
     renderDemoNote();
+    renderProfileUI();
     renderEntry();
     renderOptCheckin();
     applyMemberTabs();
@@ -3991,7 +4062,319 @@
     n.hidden = !!appState.linked;
   }
 
+
   // =========================================================================
+  // 6-1. 회원 기초 정보 (첫 체크인 1회성 입력 · 상단 👤 내 정보로 언제든 수정)
+  //   성별 · 나이 · 키 · 현재 체중 · 운동 목적을 회원이 직접 입력하면
+  //   pt_clients.member_profile 에 저장되어 트레이너 칼로리 계산기에 자동 반영된다.
+  // =========================================================================
+  var PROFILE_PURPOSES = ['fat_loss', 'posture', 'strength', 'fitness'];
+  var PROFILE_PURPOSE_LABELS = { fat_loss: '체지방 감량', posture: '체형교정·통증', strength: '근력·탄력', fitness: '체력·유지' };
+  var profileEditMode = false;
+  var profileBootWait = false;
+  var PROFILE_T = {
+    titleSetup: '내 기초 정보 설정', titleEdit: '내 기초 정보',
+    saveSetup: '저장하고 시작하기', saveEdit: '저장',
+    skipSetup: '건너뛰기', skipEdit: '닫기',
+    errSex: '성별을 선택해 주세요.',
+    errAge: '나이를 10~100 사이 숫자로 입력해 주세요.',
+    errHeight: '키를 100~230cm 사이 숫자로 입력해 주세요.',
+    errWeight: '현재 체중을 20~300kg 사이 숫자로 입력해 주세요.',
+    errPurpose: '운동 목적을 하나 골라 주세요.',
+    savedWeight: '기초 정보를 저장했어요 · 오늘 체중도 채워 뒀어요',
+    saved: '기초 정보를 저장했어요.',
+    skipped: '나중에 상단 👤 내 정보에서 언제든 입력할 수 있어요.',
+    cloudOk: '기초 정보를 트레이너 화면에 보냈어요.',
+    cloudPin: 'PIN을 다시 확인하면 기초 정보를 트레이너 화면에 보내요.',
+    cloudFail: '기초 정보는 이 기기에 저장됐어요. 클라우드 전송은 다시 시도할게요.'
+  };
+
+  function profilePurposeKey(v) {
+    var s = String(v === null || v === undefined ? '' : v);
+    return PROFILE_PURPOSES.indexOf(s) >= 0 ? s : '';
+  }
+  function normalizeProfile(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var sex = (raw.sex === 'm' || raw.sex === 'f') ? raw.sex : '';
+    var age = num(raw.age);
+    if (age !== null) { age = Math.round(age); if (age < 10 || age > 100) age = null; }
+    var height = num(raw.height);
+    if (height !== null) { height = round1(height); if (height < 100 || height > 230) height = null; }
+    var weight = num(raw.weight);
+    if (weight !== null) { weight = round1(weight); if (weight < 20 || weight > 300) weight = null; }
+    var purpose = profilePurposeKey(raw.purpose);
+    var done = raw.done === true;
+    var skipped = raw.skipped === true;
+    var updatedAt = tsOf(raw.updatedAt);
+    if (!done && !skipped && !sex && age === null && height === null && weight === null && !purpose) return null;
+    return { sex: sex, age: age, height: height, weight: weight, purpose: purpose, done: done, skipped: skipped, updatedAt: updatedAt };
+  }
+  function profileFieldsComplete(p) {
+    return !!(p && p.sex && p.age !== null && p.age !== undefined && p.height !== null && p.height !== undefined &&
+      p.weight !== null && p.weight !== undefined && p.purpose);
+  }
+  function latestLogWeight(m) {
+    var logs = sortedLogs(m || {});
+    for (var i = logs.length - 1; i >= 0; i--) {
+      if (num(logs[i].weight) !== null) return Number(logs[i].weight);
+    }
+    return null;
+  }
+  function profileModalOpen() {
+    var b = el('m-profile-modal');
+    return !!b && b.hidden === false;
+  }
+  function closeProfileModal() {
+    var b = el('m-profile-modal');
+    if (b) b.hidden = true;
+    showProfileError('');
+    return true;
+  }
+  function profileChipPick(hostId, attr, value) {
+    var host = el(hostId);
+    if (!host) return;
+    Array.prototype.forEach.call(host.querySelectorAll('.chip'), function (c) {
+      var on = c.getAttribute(attr) === value;
+      c.classList.toggle('selected', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function showProfileError(msg) {
+    var n = el('m-profile-error');
+    if (!n) return;
+    n.hidden = !msg;
+    n.textContent = msg || '';
+  }
+  function setProfileText(id, text) {
+    var n = el(id);
+    if (n) n.textContent = text;
+  }
+  function openProfileModal(edit) {
+    var m = curMember();
+    if (!m || demoForced) return false;
+    profileEditMode = !!edit;
+    var p = m.profile || {};
+    profileChipPick('m-profile-sex', 'data-sex', p.sex || '');
+    profileChipPick('m-profile-purpose', 'data-purpose', profilePurposeKey(p.purpose));
+    var wPrefill = num(p.weight);
+    if (wPrefill === null) wPrefill = latestLogWeight(m);
+    var a = el('m-profile-age');
+    if (a) a.value = num(p.age) !== null ? String(Math.round(p.age)) : '';
+    var h = el('m-profile-height');
+    if (h) h.value = num(p.height) !== null ? String(round1(p.height)) : '';
+    var w = el('m-profile-weight');
+    if (w) w.value = wPrefill !== null ? String(round1(wPrefill)) : '';
+    setProfileText('m-profile-title', profileEditMode ? PROFILE_T.titleEdit : PROFILE_T.titleSetup);
+    setProfileText('m-profile-save', profileEditMode ? PROFILE_T.saveEdit : PROFILE_T.saveSetup);
+    setProfileText('m-profile-skip', profileEditMode ? PROFILE_T.skipEdit : PROFILE_T.skipSetup);
+    showProfileError('');
+    var modal = el('m-profile-modal');
+    if (modal) modal.hidden = false;
+    return true;
+  }
+  function readProfileForm() {
+    var sexSel = document.querySelector('#m-profile-sex .chip.selected');
+    var purposeSel = document.querySelector('#m-profile-purpose .chip.selected');
+    return {
+      sex: sexSel ? String(sexSel.getAttribute('data-sex') || '') : '',
+      purpose: purposeSel ? String(purposeSel.getAttribute('data-purpose') || '') : '',
+      age: num(el('m-profile-age') && el('m-profile-age').value),
+      height: num(el('m-profile-height') && el('m-profile-height').value),
+      weight: num(el('m-profile-weight') && el('m-profile-weight').value)
+    };
+  }
+  function profileFormError(v) {
+    if (!v.sex) return PROFILE_T.errSex;
+    if (v.age === null || Math.round(v.age) < 10 || Math.round(v.age) > 100) return PROFILE_T.errAge;
+    if (v.height === null || v.height < 100 || v.height > 230) return PROFILE_T.errHeight;
+    if (v.weight === null || v.weight < 20 || v.weight > 300) return PROFILE_T.errWeight;
+    if (!profilePurposeKey(v.purpose)) return PROFILE_T.errPurpose;
+    return '';
+  }
+  function fillTodayWeightFromProfile(m, weight) {
+    if (!isTodaySel() || demoForced) return false;
+    if (num(draft.weight) !== null) return false;
+    var todayRec = logOf(m, todayISO());
+    if (todayRec && num(todayRec.weight) !== null) return false;
+    draft.weight = round1(weight);
+    draftDirty = true;
+    saveDraftLocal();
+    return true;
+  }
+  function syncMemberProfile(m) {
+    if (!m || demoForced || !cloudOn() || !appState || !appState.linked) {
+      return Promise.resolve({ ok: false, skipped: true, reason: 'not-linked' });
+    }
+    var p = m.profile || {};
+    var payload = p.done === true
+      ? { sex: p.sex, age: p.age, height: p.height, weight: p.weight, purpose: p.purpose, done: true }
+      : { skipped: true };
+    var body = {
+      p_cid: m.id,
+      p_token: m.checkinToken || '',
+      p_pin: pinStored(m) || '',
+      p_profile: payload
+    };
+    return cloudFetch('/rest/v1/rpc/save_member_profile', {
+      method: 'POST', headers: {}, body: JSON.stringify(body)
+    }).then(function (d) {
+      if (d && d.ok) {
+        m.profileSyncPending = false;
+        m.profileSyncedAt = Date.now();
+        var mp = d.memberProfile !== undefined ? d.memberProfile : d.member_profile;
+        if (mp && typeof mp === 'object' && p.done === true) {
+          var n = normalizeProfile(mp);
+          if (n && n.done === true && profileFieldsComplete(n)) {
+            n.updatedAt = n.updatedAt || Date.now();
+            m.profile = n;
+            m.profileUpdatedAt = n.updatedAt;
+          }
+        }
+        saveState();
+        setMemberCloudStatus(PROFILE_T.cloudOk);
+        return { ok: true, memberProfile: mp || null };
+      }
+      if (d && d.pin_required) {
+        setPinStored(m, '');
+        lockPinGate(true);
+        m.profileSyncPending = true;
+        saveState();
+        setMemberCloudStatus(PROFILE_T.cloudPin);
+        return { ok: false, reason: d.locked ? 'locked' : 'pin' };
+      }
+      m.profileSyncPending = true;
+      saveState();
+      setMemberCloudStatus(PROFILE_T.cloudFail);
+      return { ok: false, reason: (d && (d.error || d.reason)) || 'fail' };
+    }).catch(function (err) {
+      m.profileSyncPending = true;
+      saveState();
+      setMemberCloudStatus(PROFILE_T.cloudFail);
+      return { ok: false, reason: err.message };
+    });
+  }
+  function saveProfileForm() {
+    var m = curMember();
+    if (!m) return { ok: false, reason: 'no-member' };
+    var v = readProfileForm();
+    var err = profileFormError(v);
+    if (err) { showProfileError(err); return { ok: false, reason: 'invalid' }; }
+    var now = Date.now();
+    var prof = {
+      sex: v.sex, age: Math.round(v.age), height: round1(v.height), weight: round1(v.weight),
+      purpose: profilePurposeKey(v.purpose), done: true, skipped: false, updatedAt: now
+    };
+    m.profile = prof;
+    m.profileSetupDone = true;
+    m.profileSkipped = false;
+    m.profileUpdatedAt = now;
+    m.profileSyncPending = true;
+    var weightFilled = fillTodayWeightFromProfile(m, prof.weight);
+    saveState();
+    closeProfileModal();
+    renderMember();
+    renderProfileUI();
+    showToast(weightFilled ? PROFILE_T.savedWeight : PROFILE_T.saved);
+    syncMemberProfile(m);
+    return { ok: true, profile: prof, weightFilled: weightFilled };
+  }
+  function skipProfileForm() {
+    var m = curMember();
+    if (!m) return false;
+    if (profileEditMode || profileFieldsComplete(m.profile)) { closeProfileModal(); return false; }
+    var now = Date.now();
+    m.profileSetupDone = true;
+    m.profileSkipped = true;
+    var base = normalizeProfile(m.profile) || {};
+    m.profile = {
+      sex: base.sex || '', age: base.age !== undefined ? base.age : null,
+      height: base.height !== undefined ? base.height : null,
+      weight: base.weight !== undefined ? base.weight : null,
+      purpose: base.purpose || '', done: false, skipped: true, updatedAt: now
+    };
+    m.profileUpdatedAt = now;
+    m.profileSyncPending = true;
+    saveState();
+    closeProfileModal();
+    renderProfileUI();
+    showToast(PROFILE_T.skipped);
+    syncMemberProfile(m);
+    return true;
+  }
+  function onProfileDismiss() {
+    if (profileEditMode) { closeProfileModal(); return false; }
+    return skipProfileForm();
+  }
+  function onProfileBackdrop() {
+    if (profileEditMode) closeProfileModal();
+    return profileEditMode;
+  }
+  // 클라우드(member_profile) -> 로컬. 이 기기에 더 최근 저장이 있으면(전송 대기 포함) 덮지 않는다.
+  function applyMemberProfileFromCloud(m, raw) {
+    if (!m) return false;
+    var p = normalizeProfile(raw);
+    if (!p) return false;
+    var localTs = tsOf(m.profileUpdatedAt) || tsOf(m.profile && m.profile.updatedAt);
+    var serverTs = p.updatedAt || 0;
+    if (p.done === true && profileFieldsComplete(p)) {
+      if (!m.profile || m.profile.done !== true || !localTs || serverTs >= localTs) {
+        p.done = true;
+        p.skipped = false;
+        m.profile = p;
+        m.profileSetupDone = true;
+        m.profileSkipped = false;
+        m.profileUpdatedAt = serverTs || localTs || Date.now();
+        if (!localTs || serverTs >= localTs) m.profileSyncPending = false;
+      }
+      return true;
+    }
+    if (p.skipped === true && !profileFieldsComplete(m.profile)) {
+      if (!localTs || serverTs >= localTs) {
+        p.done = false;
+        p.skipped = true;
+        m.profile = p;
+        m.profileSetupDone = true;
+        m.profileSkipped = true;
+        m.profileUpdatedAt = serverTs || localTs || Date.now();
+        if (!localTs || serverTs >= localTs) m.profileSyncPending = false;
+      }
+      return true;
+    }
+    return false;
+  }
+  function profileBootFinished() {
+    if (!profileBootWait) return false;
+    profileBootWait = false;
+    return maybeOpenProfileSetup();
+  }
+  function maybeOpenProfileSetup() {
+    var m = curMember();
+    if (!m || profileModalOpen()) return false;
+    if (demoForced || m.demo === true) return false;
+    if (!appState || !appState.linked) return false;
+    if (entryMode) return false;
+    if (document.body && document.body.classList.contains('ot-open')) return false;
+    if (pinLockedNow()) return false;
+    try {
+      var sp = new URLSearchParams(String(location.search || ''));
+      if (sp.get('ot') === '1' && !sp.get('cid')) return false;
+    } catch (e) {}
+    if (m.profileSetupDone) return false;
+    if (profileFieldsComplete(m.profile)) { m.profileSetupDone = true; saveState(); return false; }
+    return openProfileModal(false);
+  }
+  function renderProfileUI() {
+    var m = curMember();
+    var btn = el('m-profile-open');
+    if (btn) {
+      var can = !!(m && appState && appState.linked && !demoForced && m.demo !== true && !pinLockedNow());
+      if (document.body && document.body.classList.contains('ot-open')) can = false;
+      btn.hidden = !can;
+    }
+    if (profileModalOpen() && (!m || demoForced || !appState || !appState.linked)) closeProfileModal();
+    return true;
+  }
+
   // 7. 10초 체크인 저장 (날짜 기준 upsert)
   // =========================================================================
   function saveCheckin(opts) {
@@ -4426,6 +4809,7 @@
     // force === true 는 ?ot=1 같은 명시적 비대면 OT 진입 — 이전에 회원 링크를 열어 linked 여도 연다
     if (appState && appState.linked && force !== true) return false;
     otForced = force === true;
+    if (profileModalOpen()) closeProfileModal();
     if (document.body) document.body.classList.add('ot-open');
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = false;
@@ -4954,6 +5338,8 @@
       merged.nextGoal = String(goalRaw === undefined || goalRaw === null ? '' : goalRaw).trim().slice(0, 120);
       m.calc = merged;
     }
+    var mpRaw = p.memberProfile !== undefined && p.memberProfile !== null ? p.memberProfile : p.member_profile;
+    if (mpRaw && typeof mpRaw === 'object') applyMemberProfileFromCloud(m, mpRaw);
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
     saveState();
@@ -5298,6 +5684,7 @@
         setPinStatus('');
         lockPinGate(false);
         applyProfile(m, d);
+        maybeOpenProfileSetup();
         if (inp) inp.value = '';
         showToast('PIN 확인 완료 · 오늘 체크인을 시작해요.');
         return { ok: true };
@@ -5330,6 +5717,7 @@
         lockPinGate(false);
         applyProfile(m, d);
         setMemberCloudStatus('트레이너가 방금 고친 목표·처방까지 불러왔어요.');
+        if (m.profileSyncPending && m.profile) syncMemberProfile(m);
         return { ok: true, profile: profileOf(d) };
       }
       if (d && d.pin_required) {
@@ -5346,7 +5734,7 @@
         return { ok: false, reason: 'not_found' };
       }
       return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
-    });
+    }).then(function (r) { profileBootFinished(); return r; });
   }
   function renderOptCheckin() {
     var m = curMember();
@@ -5368,6 +5756,25 @@
     on('m-hw-summary', 'click', function () { switchMemberTab('workout'); });
     on('m-coach-hw-link', 'click', function () { switchMemberTab('workout'); });
     woBindEvents();
+
+    // 회원 기초 정보 모달 (첫 체크인 1회성 · 👤 내 정보로 재수정)
+    on('m-profile-open', 'click', function () { openProfileModal(true); });
+    on('m-profile-close', 'click', function () { onProfileDismiss(); });
+    on('m-profile-skip', 'click', function () { onProfileDismiss(); });
+    on('m-profile-save', 'click', function () { saveProfileForm(); });
+    on('m-profile-modal', 'click', function (e) { if (e && e.target === el('m-profile-modal')) onProfileBackdrop(); });
+    ['m-profile-age', 'm-profile-height', 'm-profile-weight'].forEach(function (id) {
+      on(id, 'input', function () { showProfileError(''); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#m-profile-sex .chip'), function (b) {
+      b.addEventListener('click', function () { profileChipPick('m-profile-sex', 'data-sex', b.getAttribute('data-sex')); showProfileError(''); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#m-profile-purpose .chip'), function (b) {
+      b.addEventListener('click', function () { profileChipPick('m-profile-purpose', 'data-purpose', b.getAttribute('data-purpose')); showProfileError(''); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e && e.key === 'Escape' && profileModalOpen() && profileEditMode) closeProfileModal();
+    });
 
     // 회원 화면
     on('m-w-minus', 'click', function () {
@@ -5478,8 +5885,15 @@
     applyRoute();
     renderAll();
     initPinGate();
-    if (cloudOn() && appState.linked) setTimeout(function () { pullCloudNow(true); }, 350);
-    if (cloudOn() && appState.linked) setTimeout(function () { refreshProfile(); }, 260);
+    renderProfileUI();
+    if (cloudOn() && appState.linked) {
+      profileBootWait = true;
+      setTimeout(function () { pullCloudNow(true); }, 350);
+      setTimeout(function () { refreshProfile(); }, 260);
+      setTimeout(function () { if (profileBootWait) { profileBootWait = false; maybeOpenProfileSetup(); } }, 2500);
+    } else {
+      maybeOpenProfileSetup();
+    }
     fsInit();
     // ?ot=1 로 열면 입구 화면에서 무료 OT/상담 설문이 바로 열린다
     // (cid 가 없는 ?ot=1 은 명시적 비대면 OT 진입이라 이전에 회원 링크를 열어 linked 여도 연다)
@@ -5548,6 +5962,21 @@
     dateLabel: dateLabel,
     homeworkForDate: homeworkFor,
     savedBannerVisible: function () { var b = el('m-saved-banner'); return !!b && b.hidden === false; },
+    profile: {
+      open: function () { return openProfileModal(true); },
+      close: closeProfileModal,
+      isOpen: profileModalOpen,
+      save: saveProfileForm,
+      skip: skipProfileForm,
+      dismiss: onProfileDismiss,
+      value: function () { var m = curMember(); return m ? (m.profile || null) : null; },
+      setupDone: function () { var m = curMember(); return !!(m && m.profileSetupDone); },
+      complete: function () { var m = curMember(); return !!(m && profileFieldsComplete(m.profile)); },
+      maybeOpen: maybeOpenProfileSetup,
+      sync: function () { return syncMemberProfile(curMember()); },
+      syncMember: syncMemberProfile,
+      normalize: normalizeProfile
+    },
     refreshProfile: refreshProfile,
     unlockPin: unlockPin,
     pinLocked: pinLockedNow,

@@ -681,6 +681,10 @@
     .macro-grid { gap: 5px; }
     .macro-cell input { font-size: 14px; }
   }
+
+  /* Member basic-info card (entered in the member app) */
+  .stat.span2 { grid-column: span 2; }
+  #t-profile-card .stat b { word-break: keep-all; }
 </style>
 </head>
 <body>
@@ -851,6 +855,13 @@
         <button class="sec-btn" id="t-pt-minus" type="button">−1 Session</button>
         <button class="sec-btn" id="t-pt-plus" type="button">+1 Session</button>
       </div>
+    </div>
+
+    <!-- Basic info entered in the member app (sex·age·height·weight·purpose) — auto-fills the calorie calculator -->
+    <div class="card" id="t-profile-card">
+      <div class="card-label"><span>📝 Member Profile</span><span class="badge muted" id="t-profile-state">Not set</span></div>
+      <div class="stat-grid" id="t-profile-stats" hidden></div>
+      <div class="delta-note" id="t-profile-note" style="text-align:left"></div>
     </div>
 
     <div class="card" id="t-renewal-card" hidden>
@@ -1521,6 +1532,7 @@
       dailyLogs: [],
       workouts: { daily: [], two: [], twox2: [], three: [] },
       posture: emptyPosture(),
+      memberProfile: null,
       createdAt: Date.now()
     };
   }
@@ -1557,6 +1569,7 @@
     m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
     m.goal = (m.goal === 'cut' || m.goal === 'maintain' || m.goal === 'bulk') ? m.goal : '';
     m.calc = normalizeCalc(m.calc);
+    m.memberProfile = normalizeMemberProfile(m.memberProfile);
     m.pin = normalizePin(m.pin);
     m.prescribed = normalizePrescribed(m.prescribed);
     m.coachNote = String(m.coachNote || '');
@@ -3336,6 +3349,7 @@
     // Workout log (split, weekly plan, presets, sets)
     renderWorkouts();
     renderTrends(m);
+    renderTrainerProfile(m);
 
     renderOptTrainer(m);
     // Report
@@ -3384,7 +3398,8 @@
     setText('t-current-avatar', '🏋️');
     setText('t-current-label', 'Now managing');
     setText('t-current-name', m.name);
-    setText('t-current-summary', 'PT ' + m.ptUsed + '/' + m.ptTotal + ' (' + pct + '%) · ' + remains + ' left · Goal ' + fmtInt(m.kcal) + 'kcal');
+    var profLine = memberProfileSummary(m);
+    setText('t-current-summary', 'PT ' + m.ptUsed + '/' + m.ptTotal + ' (' + pct + '%) · ' + remains + ' left · Goal ' + fmtInt(m.kcal) + 'kcal' + (profLine ? ' · 👤 ' + profLine : ''));
     bar.setAttribute('data-state', 'member');
     bar.setAttribute('data-member-id', m.id);
   }
@@ -4129,6 +4144,142 @@
 
   function calcGoalKey(v) { return CALC_GOALS[v] ? v : ''; }
 
+  // ---------------------------------------------- Basic info entered in the member app
+  //   Sex · age · height · current weight · work purpose the member entered on first check-in (pt_clients.member_profile).
+  //   Auto-fills the selected member's calorie calculator inputs (sex·age·height·weight·purpose) and the top summary.
+  var PROFILE_PURPOSES = ['fat_loss', 'posture', 'strength', 'fitness'];
+  var PROFILE_PURPOSE_LABELS = { fat_loss: 'Fat loss', posture: 'Posture · pain', strength: 'Strength · tone', fitness: 'Fitness · maintain' };
+  var PROFILE_PURPOSE_GOALS = { fat_loss: 'cut', posture: 'maintain', strength: 'bulk', fitness: 'maintain' };
+  var PROFILE_T = {
+    sexM: 'Male', sexF: 'Female', ageUnit: ' yrs',
+    lblSex: 'Sex', lblAge: 'Age', lblHeight: 'Height', lblWeight: 'Current weight', lblPurpose: 'Work purpose',
+    badgeFromMember: 'From member', badgeNone: 'Not set', badgeSkipped: 'Skipped',
+    noteNone: 'The member has not entered their basic info yet. It will show here once they fill it in on their check-in link, and it will auto-fill the calorie calculator.',
+    noteSkipped: 'The member skipped basic info. They can fill it in anytime from 👤 My info in the check-in app.',
+    noteSaved: function (d) { return (d ? 'Saved in the member app on ' + d + ' · ' : 'From the member app · ') + 'auto-filled into the calorie calculator below (sex, age, height, weight, purpose).'; },
+    noMember: 'No member', lastPrefix: ' · last '
+  };
+  function normalizeMemberProfile(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var sex = (raw.sex === 'm' || raw.sex === 'f') ? raw.sex : '';
+    var age = num(raw.age);
+    if (age !== null) { age = Math.round(age); if (age < 10 || age > 100) age = null; }
+    var height = num(raw.height);
+    if (height !== null) { height = round1(height); if (height < 100 || height > 230) height = null; }
+    var weight = num(raw.weight);
+    if (weight !== null) { weight = round1(weight); if (weight < 20 || weight > 300) weight = null; }
+    var purpose = PROFILE_PURPOSES.indexOf(String(raw.purpose || '')) >= 0 ? String(raw.purpose) : '';
+    var done = raw.done === true;
+    var skipped = raw.skipped === true;
+    var updatedAt = tsOf(raw.updatedAt);
+    if (!done && !skipped && !sex && age === null && height === null && weight === null && !purpose) return null;
+    return { sex: sex, age: age, height: height, weight: weight, purpose: purpose, done: done, skipped: skipped, updatedAt: updatedAt };
+  }
+  function memberProfileOf(m) {
+    if (!m || !m.memberProfile || typeof m.memberProfile !== 'object') return null;
+    return normalizeMemberProfile(m.memberProfile);
+  }
+  function memberProfileHasFields(m) {
+    var p = memberProfileOf(m);
+    return !!(p && (p.sex || p.age !== null || p.height !== null || p.weight !== null || p.purpose));
+  }
+  function memberProfileSummary(m) {
+    var p = memberProfileOf(m);
+    if (!p) return '';
+    var bits = [];
+    if (p.sex) bits.push(p.sex === 'f' ? PROFILE_T.sexF : PROFILE_T.sexM);
+    if (p.age !== null) bits.push(p.age + PROFILE_T.ageUnit);
+    if (p.height !== null) bits.push(p.height + 'cm');
+    if (p.weight !== null) bits.push(p.weight + 'kg');
+    if (p.purpose) bits.push(PROFILE_PURPOSE_LABELS[p.purpose] || '');
+    return bits.join(' · ');
+  }
+  function memberProfileDateLabel(ms) {
+    var d = ms ? new Date(ms) : null;
+    if (!d || isNaN(d.getTime())) return '';
+    return (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  function renderTrainerProfile(m) {
+    var host = el('t-profile-stats');
+    var badge = el('t-profile-state');
+    var note = el('t-profile-note');
+    if (!host) return false;
+    var p = memberProfileOf(m);
+    var has = memberProfileHasFields(m);
+    host.innerHTML = '';
+    if (!has) {
+      host.hidden = true;
+      var skipped = !!(p && p.skipped === true) || !!(m && m.memberProfile && m.memberProfile.skipped === true);
+      if (badge) { badge.textContent = skipped ? PROFILE_T.badgeSkipped : PROFILE_T.badgeNone; badge.className = 'badge' + (skipped ? ' warn' : ' muted'); }
+      if (note) note.textContent = skipped ? PROFILE_T.noteSkipped : PROFILE_T.noteNone;
+      return false;
+    }
+    host.hidden = false;
+    if (badge) { badge.textContent = PROFILE_T.badgeFromMember; badge.className = 'badge'; }
+    var cell = function (label, value, field, wide) {
+      var box = document.createElement('div');
+      box.className = 'stat' + (wide ? ' span2' : '');
+      box.setAttribute('data-profile-field', field);
+      var s = document.createElement('small'); s.textContent = label; box.appendChild(s);
+      var b = document.createElement('b'); b.textContent = value; box.appendChild(b);
+      host.appendChild(box);
+    };
+    cell(PROFILE_T.lblSex, p.sex ? (p.sex === 'f' ? PROFILE_T.sexF : PROFILE_T.sexM) : '—', 'sex');
+    cell(PROFILE_T.lblAge, p.age !== null ? (p.age + PROFILE_T.ageUnit) : '—', 'age');
+    cell(PROFILE_T.lblHeight, p.height !== null ? (p.height + 'cm') : '—', 'height');
+    cell(PROFILE_T.lblWeight, p.weight !== null ? (p.weight + 'kg') : '—', 'weight');
+    cell(PROFILE_T.lblPurpose, p.purpose ? (PROFILE_PURPOSE_LABELS[p.purpose] || '—') : '—', 'purpose', true);
+    if (note) note.textContent = PROFILE_T.noteSaved(memberProfileDateLabel(p.updatedAt));
+    return true;
+  }
+  function calcLastWeightInfo(m) {
+    var logs = m ? sortedLogs(m) : [];
+    for (var i = logs.length - 1; i >= 0; i--) {
+      if (num(logs[i].weight) !== null) {
+        var l = logs[i];
+        var ts = tsOf(l.savedAt);
+        if (!ts) { var d = parseISO(String(l.date || '').slice(0, 10)); ts = d ? d.getTime() : 0; }
+        return { weight: Number(l.weight), ts: ts };
+      }
+    }
+    return null;
+  }
+  // Refill only when the member changes or the member's profile is updated
+  // (member-entered sex·age·height·weight·purpose first, then calc values / latest log weight)
+  function fillCalcInputs() {
+    var m = curMember();
+    var c = (m && m.calc) || {};
+    var mp = memberProfileOf(m);
+    calcSex = (mp && mp.sex) ? mp.sex : (c.sex === 'f' ? 'f' : 'm');
+    var purposeGoal = (mp && mp.purpose && PROFILE_PURPOSE_GOALS[mp.purpose]) ? PROFILE_PURPOSE_GOALS[mp.purpose] : '';
+    calcGoal = calcGoalKey(m && m.goal) || calcGoalKey(purposeGoal) || 'maintain';
+    var lastInfo = calcLastWeightInfo(m);
+    var last = lastInfo ? lastInfo.weight : null;
+    var profW = mp ? num(mp.weight) : null;
+    var wVal = null;
+    if (profW !== null && (!lastInfo || (mp.updatedAt || 0) >= (lastInfo.ts || 0))) wVal = profW;
+    else if (last !== null) wVal = last;
+    else { var fallbackW = num(c.weight); wVal = fallbackW !== null ? fallbackW : 70; }
+    var w = el('calc-weight');
+    if (w) w.value = String(round1(wVal));
+    var h = el('calc-height');
+    if (h) h.value = String(mp && mp.height !== null ? mp.height : (num(c.height) !== null ? c.height : 170));
+    var a = el('calc-age');
+    if (a) a.value = String(mp && mp.age !== null ? mp.age : (num(c.age) !== null ? c.age : 30));
+    var sel = el('calc-activity');
+    if (sel) sel.value = String(num(c.activity) !== null ? c.activity : 1.55);
+    var nm = el('calc-member-name');
+    if (nm) {
+      var prof = memberProfileSummary(m);
+      nm.textContent = m ? (m.name + (prof ? ' · ' + prof : (last === null ? '' : PROFILE_T.lastPrefix + round1(last) + 'kg'))) : PROFILE_T.noMember;
+    }
+  }
+  function calcInputsSignature(m) {
+    if (!m) return '';
+    var p = m.memberProfile || {};
+    return String(m.id) + '|' + String(p.updatedAt || '');
+  }
+
   // Latest logged weight of the current member (null -> default 70 kg)
   function calcLastWeight(m) {
     var logs = m ? sortedLogs(m) : [];
@@ -4197,29 +4348,7 @@
     return r;
   }
 
-  // Refill the inputs only when the member changes (weight = last log, height 170 / age 30 / activity 1.55)
-  function fillCalcInputs() {
-    var m = curMember();
-    var c = (m && m.calc) || {};
-    calcSex = c.sex === 'f' ? 'f' : 'm';
-    calcGoal = calcGoalKey(m && m.goal) || 'maintain';
-    var last = calcLastWeight(m);
-    var w = el('calc-weight');
-    if (w) {
-      var fallbackW = num(c.weight);
-      w.value = last !== null ? String(round1(last)) : (fallbackW !== null ? String(round1(fallbackW)) : '70');
-    }
-    var h = el('calc-height');
-    if (h) h.value = String(num(c.height) !== null ? c.height : 170);
-    var a = el('calc-age');
-    if (a) a.value = String(num(c.age) !== null ? c.age : 30);
-    var sel = el('calc-activity');
-    if (sel) sel.value = String(num(c.activity) !== null ? c.activity : 1.55);
-    var nm = el('calc-member-name');
-    if (nm) {
-      nm.textContent = m ? (m.name + (last === null ? '' : ' · last ' + round1(last) + 'kg')) : 'No member';
-    }
-  }
+
 
   // Goal badge on the trainer goal card (hidden while no goal is set)
   function renderCalcGoalBadge() {
@@ -4231,10 +4360,10 @@
     badge.textContent = g ? CALC_GOALS[g] : '';
   }
 
-  // Match the panel and the goal badge to the current member
+  // Match the panel and the goal badge to the current member (refill inputs when the member or their profile changes)
   function renderCalcState() {
     var m = curMember();
-    var id = m ? m.id : '';
+    var id = calcInputsSignature(m);
     if (id !== calcMemberId) {
       calcMemberId = id;
       fillCalcInputs();
@@ -4708,6 +4837,7 @@
     m.prescribed = normalizePrescribed(row.prescribed !== undefined ? row.prescribed : m.prescribed);
     if (row.coach_note !== undefined) m.coachNote = String(row.coach_note || '');
     if (row.calc && typeof row.calc === 'object') m.calc = normalizeCalc(row.calc);
+    if (row.member_profile && typeof row.member_profile === 'object') m.memberProfile = normalizeMemberProfile(row.member_profile);
     if (ts > 0) m.updatedAt = ts;
     authPushed[m.id] = clientSignature(clientRowOf(m));
   }
