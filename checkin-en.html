@@ -46,6 +46,9 @@
     --warn-soft: #ffedd5;
     --warn-ink: #9a3412;
     --danger: #dc2626;
+    --period: #e11d48;
+    --period-soft: #fde7ef;
+    --period-ink: #9f1239;
     --shadow: 0 2px 10px rgba(20, 26, 18, 0.05);
     --radius: 18px;
   }
@@ -75,6 +78,9 @@
       --warn-soft: rgba(251, 146, 60, 0.16);
       --warn-ink: #fdba74;
       --danger: #f87171;
+      --period: #fb7185;
+      --period-soft: rgba(244, 63, 94, 0.18);
+      --period-ink: #fda4af;
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
     }
   }
@@ -350,6 +356,24 @@
   .daily-day.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
   .daily-day.today .daily-day-wd { color: var(--accent-ink); }
   .daily-day:active { transform: scale(0.97); }
+
+  /* Female-only 🩸 On period one-tap toggle · workout log badge */
+  .period-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .period-toggle {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 999px; padding: 9px 14px; font-family: inherit;
+    font-size: 12.5px; font-weight: 800; line-height: 1; min-height: 40px; cursor: pointer;
+  }
+  .period-toggle.selected { background: var(--period-soft); border-color: var(--period); color: var(--period-ink); }
+  .period-toggle:active { transform: scale(0.97); }
+  .period-hint { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .period-banner {
+    background: var(--period-soft); border: 1px solid var(--period); color: var(--period-ink);
+    border-radius: 14px; padding: 11px 13px; margin-bottom: 12px;
+    font-size: 13px; font-weight: 800; line-height: 1.45;
+  }
+  .daily-day .daily-day-period { font-size: 9px; line-height: 1; }
+  .daily-day.has-period { border-color: var(--period); }
   .daily-add-row { display: flex; }
   .daily-add-row .primary-btn { flex: 1; }
   .daily-editor-head { align-items: center; }
@@ -863,6 +887,10 @@
         <button class="step-btn" id="m-w-plus" type="button" aria-label="Increase by 0.1 kg">+</button>
       </div>
       <div class="delta-note" id="m-weight-delta"></div>
+      <div class="period-row" id="m-period-row" hidden>
+        <button class="period-toggle" id="m-period-toggle" type="button" aria-pressed="false">🩸 On period</button>
+        <span class="period-hint" id="m-period-hint">For weight & condition context · Optional</span>
+      </div>
     </div>
 
     <div class="card">
@@ -1031,6 +1059,7 @@
   </section>
   <!-- ================= Workouts ================= -->
   <section id="m-panel-workout" hidden>
+    <div class="period-banner" id="m-period-banner" hidden>🩸 On period · Adjust intensity/volume to how you feel</div>
     <!-- Today’s prescription: the trainer’s session routine sits above the log for a one-tap check and record -->
     <div class="card" id="m-prescribed-card" hidden>
       <div class="card-label">
@@ -1673,7 +1702,7 @@
   // 1. State
   // =========================================================================
   var appState = null;
-  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '' };
+  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '', period: false };
   var draftDate = todayISO();
   var draftExisting = false;
   var draftDirty = false;
@@ -1763,7 +1792,7 @@
     m.prescribed = normalizePrescribed(m.prescribed);
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
     m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
-    m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); });
+    m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); l.period = l.period === true; });
     // A legacy single homework (m.homework) from an earlier day moves into that day's slot
     if (!m.homeworkByDate || typeof m.homeworkByDate !== 'object') m.homeworkByDate = {};
     if (m.homework && typeof m.homework === 'object' && m.homework.date) {
@@ -1832,6 +1861,12 @@
   function logOf(m, date) {
     for (var i = 0; i < (m.logs || []).length; i++) if (m.logs[i].date === date) return m.logs[i];
     return null;
+  }
+  // Does the record hold an actual check-in? (a day with only the 🩸 on-period mark is not an edit)
+  function isCheckinRecord(rec) {
+    if (!rec) return false;
+    return num(rec.weight) !== null || logSteps(rec) !== null || logKcal(rec) !== null ||
+      !!(rec.cond || rec.memo || rec.sleep || rec.videoUrl);
   }
   function ptPct(m) {
     if (!m || !m.ptTotal) return 0;
@@ -1934,6 +1969,7 @@
       condition: rec.cond || null,
       memo: rec.memo || null,
       video_url: safeLink(rec.videoUrl) || null,
+      period: rec.period === true,
       renewal_intent: rec.renewalIntent || m.renewalIntent || null,
       workouts: woExportWorkouts(m),
       source: rec.source === 'trainer' ? 'trainer' : 'member'
@@ -1983,7 +2019,7 @@
     if (!cloudOn() || !m) return Promise.resolve([]);
     return cloudFetch(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
       '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
       { headers: cloudHeaders(m) }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -2027,13 +2063,14 @@
         savedAt: cloudTs || Date.now(),
         videoUrl: row.video_url !== undefined && row.video_url !== null
           ? String(row.video_url) : ((exist && exist.videoUrl) || ''),
+        period: row.period !== undefined && row.period !== null ? row.period === true : !!(exist && exist.period === true),
         source: row.source || 'member',
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -2200,7 +2237,7 @@
     if (!d || typeof d !== 'object') return false;
     return ['weight', 'sleep', 'cond', 'neat', 'steps', 'kcal', 'memo', 'intent', 'videoUrl'].some(function (k) {
       return d[k] !== '' && d[k] !== null && d[k] !== undefined;
-    });
+    }) || d.period === true;
   }
   function draftNormForCompare(d) {
     function numText(v) {
@@ -2216,7 +2253,8 @@
       kcal: numText(d && d.kcal),
       memo: String((d && d.memo) || '').trim(),
       intent: normalizeIntent(d && d.intent) || '',
-      videoUrl: safeLink(d && d.videoUrl) || ''
+      videoUrl: safeLink(d && d.videoUrl) || '',
+      period: !!(d && d.period)
     };
   }
   function draftSameAsRecord(d, rec) {
@@ -2224,7 +2262,7 @@
     var saved = {
       weight: rec.weight, sleep: rec.sleep, cond: rec.cond,
       steps: logSteps(rec), kcal: logKcal(rec),
-      memo: rec.memo || '', intent: rec.renewalIntent || '', videoUrl: rec.videoUrl || ''
+      memo: rec.memo || '', intent: rec.renewalIntent || '', videoUrl: rec.videoUrl || '', period: rec.period === true
     };
     return JSON.stringify(draftNormForCompare(d)) === JSON.stringify(draftNormForCompare(saved));
   }
@@ -2253,7 +2291,7 @@
         sleep: d.sleep || '', cond: d.cond || '', neat: d.neat || '',
         steps: d.steps === null || d.steps === undefined ? '' : d.steps,
         kcal: d.kcal === null || d.kcal === undefined ? '' : d.kcal,
-        memo: d.memo || '', intent: d.intent || '', videoUrl: d.videoUrl || ''
+        memo: d.memo || '', intent: d.intent || '', videoUrl: d.videoUrl || '', period: d.period === true
       };
     } catch (e) { return null; }
   }
@@ -2292,14 +2330,14 @@
   function syncDraft(force) {
     var m = curMember();
     if (!m) {
-      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '' };
+      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '', period: false };
       draftDirty = false;
       return false;
     }
     var date = selDate();
     // Never let a cloud pull / profile refresh overwrite an unsaved draft
     if (!force && date === draftDate && memberInputBusy()) {
-      draftExisting = !!logOf(m, date);
+      draftExisting = isCheckinRecord(logOf(m, date));
       return false;
     }
     draftDate = date;
@@ -2310,7 +2348,7 @@
       var logs = sortedLogs(m).filter(function (l) { return String(l.date) <= date; });
       base = logs.length ? logs[logs.length - 1] : null;
     }
-    draftExisting = !!t;
+    draftExisting = isCheckinRecord(t);
     var baseSteps = base ? logSteps(base) : null;
     var saved = {
       weight: base && num(base.weight) !== null ? round1(base.weight) : '',
@@ -2322,7 +2360,8 @@
         : (t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : ''),
       memo: (t && t.memo) || '',
       intent: (t && t.renewalIntent) || m.renewalIntent || '',
-      videoUrl: (t && t.videoUrl) || ''
+      videoUrl: (t && t.videoUrl) || '',
+      period: !!(t && t.period === true)
     };
     // A temp draft on this device that differs from the saved record resumes where the member left off
     var temp = loadDraftLocal(m, date);
@@ -2527,12 +2566,13 @@
       var d = parseISO(date);
       var has = woDailyExists(m, date);
       var tag = has ? woDailyTagOf(m, date) : '';
+      var per = periodAllowed(m) && periodOn(m, date);
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'daily-day' + (date === cur ? ' selected' : '') + (has ? ' has-log' : '') + (date === today ? ' today' : '');
+      b.className = 'daily-day' + (date === cur ? ' selected' : '') + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (per ? ' has-period' : '');
       b.setAttribute('data-daily-date', date);
       if (date > today) b.disabled = true;
-      b.setAttribute('aria-label', woDateFull(date) + (has ? ' · ' + (tag || 'has log') : ' · no log'));
+      b.setAttribute('aria-label', woDateFull(date) + (has ? ' · ' + (tag || 'has log') : ' · no log') + (per ? ' · on period' : ''));
       b.setAttribute('aria-pressed', date === cur ? 'true' : 'false');
       var dt = document.createElement('span');
       dt.className = 'daily-day-date';
@@ -2542,6 +2582,13 @@
       wd.textContent = d ? WEEKDAY[d.getDay()] : '';
       b.appendChild(dt);
       b.appendChild(wd);
+      if (per) {
+        var pd = document.createElement('span');
+        pd.className = 'daily-day-period';
+        pd.textContent = '🩸';
+        pd.setAttribute('data-daily-period', '1');
+        b.appendChild(pd);
+      }
       if (tag) {
         var tg = document.createElement('span');
         tg.className = 'daily-day-tag';
@@ -3041,6 +3088,7 @@
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
+    renderPeriodUI(m);
     var cur = selDate();
     var has = woDailyExists(m, cur);
     var seasonKey = (m.id || '') + '|' + cur;
@@ -3740,6 +3788,94 @@
     if (box) box.hidden = true;
   }
 
+
+  // =========================================================================
+  // 6-2. Female-only 🩸 On period (one-tap toggle · per-date save · workout log & trainer sync)
+  //   · Shown only when the member is female (profile.sex === 'f' / memberProfile.sex === 'f' / calc.sex === 'f')
+  //   · Never shown in ?ot=1 mode, to male members, or when sex is not set
+  //   · Saves/clears directly on the selected date's check-in record (logs[].period) and pt_checkins.period column
+  // =========================================================================
+
+  var PERIOD_T = {
+    toastOn: '🩸 Marked as on period',
+    toastOff: '🩸 On-period mark cleared',
+    sending: 'Saving on-period mark…',
+    sentOn: 'On-period mark sent to your trainer.',
+    sentOff: 'On-period mark cleared and updated for your trainer.',
+    fail: 'Could not send the on-period mark to the cloud. It is saved on this device.'
+  };
+  function memberIsFemale(m) {
+    if (!m) return false;
+    if (m.profile && m.profile.sex === 'f') return true;
+    if (m.memberProfile && m.memberProfile.sex === 'f') return true;
+    if (m.calc && m.calc.sex === 'f') return true;
+    return false;
+  }
+  function periodAllowed(m) {
+    if (!m) return false;
+    if (document.body && document.body.classList.contains('ot-open')) return false;
+    try {
+      var sp = new URLSearchParams(String(location.search || ''));
+      if (sp.get('ot') === '1') return false;
+    } catch (e) {}
+    return memberIsFemale(m);
+  }
+  function periodOn(m, date) {
+    var rec = (m && date) ? logOf(m, date) : null;
+    return !!(rec && rec.period === true);
+  }
+  function renderPeriodUI(m) {
+    var row = el('m-period-row');
+    var btn = el('m-period-toggle');
+    var banner = el('m-period-banner');
+    var allowed = periodAllowed(m);
+    var on = allowed && periodOn(m, selDate());
+    if (row) row.hidden = !allowed;
+    if (btn) {
+      btn.classList.toggle('selected', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (banner) banner.hidden = !on;
+    return allowed;
+  }
+  function setPeriod(next) {
+    var m = curMember();
+    if (!m || !periodAllowed(m)) return false;
+    var date = selDate();
+    var on = next === undefined || next === null ? !periodOn(m, date) : !!next;
+    var rec = logOf(m, date);
+    if (!rec) {
+      if (!on) { renderMember(); return true; }
+      rec = {
+        date: date, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null,
+        memo: '', renewalIntent: '', period: true, savedAt: Date.now(), source: 'member'
+      };
+      m.logs.push(rec);
+      m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    }
+    rec.period = on;
+    rec.savedAt = Date.now();
+    if (draftDate === date) draft.period = on;
+    draftExisting = isCheckinRecord(logOf(m, date));
+    if (draftDirty) saveDraftLocal();
+    saveState();
+    renderMember();
+    woRenderList();
+    if (cloudLinked()) {
+      setMemberCloudStatus(PERIOD_T.sending);
+      cloudUpsertCheckin(m, rec).then(function (res) {
+        if (res && res.ok) {
+          if (syncLocalSavedAt(rec, res)) saveState();
+          setMemberCloudStatus(on ? PERIOD_T.sentOn : PERIOD_T.sentOff);
+        } else if (!res || !res.skipped) {
+          setMemberCloudStatus(PERIOD_T.fail);
+        }
+      }).catch(function () { setMemberCloudStatus(PERIOD_T.fail); });
+    }
+    showToast(on ? PERIOD_T.toastOn : PERIOD_T.toastOff);
+    return true;
+  }
+
   function renderMember() {
     hideSavedBanner();
     var m = curMember();
@@ -3781,6 +3917,7 @@
     }
     var vidIn = el('m-video-url');
     if (vidIn && document.activeElement !== vidIn) vidIn.value = draft.videoUrl || '';
+    renderPeriodUI(m);
     renderWeightDelta();
 
     // Chips
@@ -3832,12 +3969,14 @@
     }
     var logs = sortedLogs(m).filter(function (l) { return l.date !== draftDate && num(l.weight) !== null; });
     var prev = logs.length ? logs[logs.length - 1] : null;
+    var onPeriod = periodOn(m, draftDate) || (draftDate === selDate() && draft.period === true);
+    var periodNote = onPeriod ? ' · 🩸 During your period, water retention can cause a temporary rise' : '';
     if (prev) {
       var diff = round1(w - Number(prev.weight));
       var sign = diff > 0 ? '+' : '';
-      out.textContent = 'vs. last (' + fmt1(prev.weight) + 'kg · ' + prev.date.slice(5) + '): ' + sign + diff.toFixed(1) + 'kg';
+      out.textContent = 'vs. last (' + fmt1(prev.weight) + 'kg · ' + prev.date.slice(5) + '): ' + sign + diff.toFixed(1) + 'kg' + periodNote;
     } else {
-      out.textContent = isTodaySel() ? 'This is your first entry. Log today\u2019s weight.' : 'This is your first entry. Add the weight for ' + dateLabel() + '.';
+      out.textContent = (isTodaySel() ? 'This is your first entry. Log today\u2019s weight.' : 'This is your first entry. Add the weight for ' + dateLabel() + '.') + periodNote;
     }
   }
 
@@ -4433,7 +4572,7 @@
       showToast('Please enter calories as a number between 0 and 15,000.');
       return { ok: false, reason: 'kcal' };
     }
-    var existed = !!logOf(m, date);
+    var existed = isCheckinRecord(logOf(m, date));
     var rec = {
       date: date,
       weight: round1(w),
@@ -4445,6 +4584,7 @@
       memo: String(draft.memo || '').trim(),
       videoUrl: safeLink(draft.videoUrl),
       renewalIntent: draft.intent || m.renewalIntent || '',
+      period: draft.period === true,
       savedAt: Date.now(),
       source: 'member'
     };
@@ -5833,6 +5973,7 @@
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
     on('m-save', 'click', function () { saveCheckin({ date: selDate() }); });
+    on('m-period-toggle', 'click', function () { setPeriod(); });
     on('m-video-url', 'input', function (e) { draft.videoUrl = e.target.value; markDraftDirty(); });
     on('m-pin-unlock', 'click', function () { unlockPin(); });
     on('m-pin-input', 'input', function (e) {
@@ -6047,6 +6188,12 @@
     workoutSetVolume: woSetVolume,
     parseWorkoutVolume: woParseVolume,
     setIntent: setIntent,
+    period: {
+      allowed: function () { return periodAllowed(curMember()); },
+      on: function (date) { return periodOn(curMember(), date || selDate()); },
+      toggle: setPeriod,
+      set: setPeriod
+    },
     renewalReport: renderRenewalReport,
     renewalStats: renewalStats,
     openOt: otOpen,

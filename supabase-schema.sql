@@ -34,8 +34,8 @@
 --   · 이 프로젝트(anon key + 회원 토큰)는 트레이너 1명 전용으로 운영하세요.
 --   · service_role(비밀) 키는 절대 HTML/링크에 넣지 마세요. 이 앱은 anon 키만 씁니다.
 --   · 저장 대상은 체중·걸음수·열량·매크로·컨디션·메모·재등록 의사(renewal_intent)·
---     폼 체크 영상/사진 링크(video_url)뿐입니다. 체형평가 사진(IndexedDB)은 클라우드로
---     전송되지 않습니다.
+--     여성 회원 생리 중 표시(period, 날짜별 boolean)·폼 체크 영상/사진 링크(video_url)뿐입니다.
+--     체형평가 사진(IndexedDB)은 클라우드로 전송되지 않습니다.
 --   · public.pt_clients(회원 명부)는 로그인한 트레이너만 읽고 씁니다. 회원은 로그인 없이
 --     get_member_checkin_profile(링크 토큰 + 4자리 PIN)로 자기 프로필만 받습니다.
 --     이 함수가 돌려주는 것은 회원이 직접 입력한 기초 정보(member_profile)와
@@ -65,6 +65,7 @@ create table if not exists public.pt_checkins (
   fat          numeric(6,1),                                  -- 지방 g (라이트 모드 미입력 시 null)
   condition    text,                                          -- 컨디션 (좋음/보통/피곤)
   memo         text,                                          -- 한 줄 메모
+  period       boolean      not null default false,          -- 여성 회원 생리 중 표시 (날짜별 · 체중·컨디션 해석 참고용)
   renewal_intent text,                                       -- 재등록 의사 (will_renew | considering | until_this)
   source       text         not null default 'member',        -- member | trainer
   created_at   timestamptz  not null default now(),
@@ -76,10 +77,12 @@ create table if not exists public.pt_checkins (
 alter table public.pt_checkins add column if not exists client_token text;
 alter table public.pt_checkins add column if not exists renewal_intent text;
 alter table public.pt_checkins add column if not exists workouts jsonb;
+alter table public.pt_checkins add column if not exists period boolean not null default false;
 
 comment on table public.pt_checkins is 'MCT PRO 트레이너 웹앱 · 회원 일일 체크인 (회원 1명 × 날짜 1행, UPSERT)';
 comment on column public.pt_checkins.client_token is '회원별 체크인 비밀 토큰 · 요청 헤더 x-checkin-token 값과 일치해야 RLS 통과';
 comment on column public.pt_checkins.renewal_intent is '회원이 고른 재등록 의사 · will_renew(재등록 예정) | considering(고민 중) | until_this(이번 회차까지)';
+comment on column public.pt_checkins.period is '여성 회원 전용 🩸 생리 중 표시 (날짜별 boolean, 기본 false · 회원 체크인에서만 켜고 끔)';
 comment on column public.pt_checkins.workouts is '회원 운동일지 JSONB (daily/dailyLogs: 하루 단위 자유 일일 일지·태그·종목·세트별 무게/횟수/RPE/메모 + 레거시 two/twox2/three 분할별 기록 + homework: 오늘 숙제 완료·조절 중량 + weekDone: 이번 주 회차 완료)';
 -- 2) 인덱스 -----------------------------------------------------------------
 create index if not exists pt_checkins_client_date_idx
@@ -718,6 +721,7 @@ grant execute on function public.save_member_profile(text, text, text, jsonb) to
 select
   true                                      as ok,
   (select count(*) from public.pt_checkins) as checkin_rows,
+  (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'pt_checkins' and column_name = 'period') as checkin_period_col,
   (select count(*) from public.pt_clients)  as client_rows,
   (select relrowsecurity from pg_class where oid = 'public.pt_checkins'::regclass) as checkin_rls,
   (select relrowsecurity from pg_class where oid = 'public.pt_clients'::regclass)  as client_rls,
@@ -747,13 +751,13 @@ notify pgrst, 'reload schema';
 --    body:   [{"client_id":"3f2c9a1e-…","client_token":"4c1f…","client_name":"박준혁 회원님 (34세/남)",
 --              "log_date":"2026-12-16","weight":98.2,"steps":10250,
 --              "kcal":2600,"carbs":300,"protein":185,"fat":70,
---              "condition":"좋음","memo":"수면 7시간","renewal_intent":"will_renew","source":"member"}]
+--              "condition":"좋음","memo":"수면 7시간","period":false,"renewal_intent":"will_renew","source":"member"}]
 --    · 회원 라이트 모드(?mode=checkin)에서는 kcal·carbs·protein·fat 을 null 로 보내
 --      트레이너가 입력해 둔 값을 덮어쓰지 않습니다.
 --
 -- ② 트레이너 화면 동기화(GET)
 --    GET {SUPABASE_URL}/rest/v1/pt_checkins
---        ?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at
+--        ?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period
 --        &order=log_date.desc[&client_id=eq.<회원ID>]
 --        &limit=2000
 --    headers: apikey

@@ -33,6 +33,9 @@
     --warn-soft: #ffedd5;
     --warn-ink: #9a3412;
     --danger: #dc2626;
+    --period: #e11d48;
+    --period-soft: #fde7ef;
+    --period-ink: #9f1239;
     --shadow: 0 2px 10px rgba(20, 26, 18, 0.05);
     --radius: 18px;
   }
@@ -62,6 +65,9 @@
       --warn-soft: rgba(251, 146, 60, 0.16);
       --warn-ink: #fdba74;
       --danger: #f87171;
+      --period: #fb7185;
+      --period-soft: rgba(244, 63, 94, 0.18);
+      --period-ink: #fda4af;
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
     }
   }
@@ -174,6 +180,10 @@
   .daily-day.today .daily-day-wd { color: var(--accent-ink); }
   .daily-day.selected { border-color: var(--accent); background: var(--accent); color: #ffffff; box-shadow: 0 3px 10px rgba(22, 163, 74, 0.30); }
   .daily-day.selected .daily-day-wd, .daily-day.selected .daily-day-tag { color: #ffffff; opacity: 0.95; }
+  .daily-day.has-period { border-color: var(--period); }
+  .daily-day .daily-day-period { font-size: 9px; line-height: 1; color: var(--period); }
+  .daily-day.selected .daily-day-period { color: #ffffff; }
+  .badge.period-badge { background: var(--period-soft); color: var(--period-ink); border: 1px solid var(--period); }
   .daily-filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 5px 6px 5px 11px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
   .daily-filter-bar .daily-filter-on { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); }
   .daily-filter-bar .sec-btn { padding: 5px 10px; font-size: 11px; }
@@ -1577,6 +1587,7 @@
     m.logs.forEach(function (l) {
       l.sleep = normalizeSleep(l.sleep);
       l.cond = normalizeCond(l.cond);
+      l.period = l.period === true;
       l.neat = normalizeNeat(l.neat);
       l.renewalIntent = normalizeIntent(l.renewalIntent);
     });
@@ -1903,7 +1914,7 @@
     var request = (typeof authOn === 'function' && authOn()) ? authFetch : cloudFetch;
     return request(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
       '&order=log_date.desc&limit=2000' + filter,
       { headers: headers }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -1956,13 +1967,14 @@
         savedAt: cloudTs || Date.now(),
         videoUrl: row.video_url !== undefined && row.video_url !== null
           ? String(row.video_url) : ((exist && exist.videoUrl) || ''),
+        period: row.period !== undefined && row.period !== null ? row.period === true : !!(exist && exist.period === true),
         source: row.source || 'member',
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -2293,8 +2305,10 @@
     svg.innerHTML = '';
     var data = weightTrendData(m);
     var pts = data.pts;
+    var periodDates = data.dates.filter(function (dt) { return periodOn(m, dt); });
+    var periodSuffix = periodDates.length ? (' · 🩸 period ' + periodDates.length + 'd') : '';
     if (stats) {
-      stats.textContent = pts.length ? ('Avg ' + data.avg.toFixed(1) + 'kg · Change ' + (data.change === null ? '—' : (data.change > 0 ? '+' : '') + data.change.toFixed(1) + 'kg')) : 'No records in 7 days';
+      stats.textContent = (pts.length ? ('Avg ' + data.avg.toFixed(1) + 'kg · Change ' + (data.change === null ? '—' : (data.change > 0 ? '+' : '') + data.change.toFixed(1) + 'kg')) : 'No records in 7 days') + periodSuffix;
     }
     var xs = function (idx) { return 16 + idx * 48; };
     [18, 50, 82].forEach(function (gy) {
@@ -2307,6 +2321,12 @@
         x: xs(i).toFixed(1), y: '104', 'text-anchor': 'middle', 'font-size': '9.5',
         'font-weight': isToday ? '800' : '600', fill: isToday ? '#16a34a' : 'currentColor'
       }, d ? WEEKDAY[d.getDay()] : ''));
+      if (periodOn(m, date)) {
+        svg.appendChild(svgNode('text', {
+          x: xs(i).toFixed(1), y: '94', 'text-anchor': 'middle', 'font-size': '10',
+          fill: '#e11d48', 'data-period-date': date
+        }, '🩸'));
+      }
     });
     if (!pts.length) {
       svg.appendChild(svgNode('text', { x: '160', y: '54', 'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700', fill: 'currentColor' }, 'No weight records in the last 7 days'));
@@ -3413,6 +3433,10 @@
     for (var i = 0; i < 7; i++) out.push(todayISO(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
     return out;
   }
+  function periodOn(m, date) {
+    var rec = (m && date) ? logOf(m, date) : null;
+    return !!(rec && rec.period === true);
+  }
   function trainerDailyRecordsOn(m, date) {
     var out = [];
     ['daily', 'two', 'twox2', 'three'].forEach(function (k) {
@@ -3461,6 +3485,8 @@
     page.className = 't-daily-page';
     page.setAttribute('data-daily-date', date);
     page.setAttribute('data-daily-tag', tag);
+    var isPeriod = periodOn(m, date);
+    if (isPeriod) page.setAttribute('data-period', '1');
     var head = document.createElement('div');
     head.className = 't-daily-page-head';
     var b = document.createElement('b');
@@ -3471,6 +3497,13 @@
       tb.className = 'badge';
       tb.textContent = tag;
       head.appendChild(tb);
+    }
+    if (isPeriod) {
+      var pb = document.createElement('span');
+      pb.className = 'badge period-badge';
+      pb.textContent = '🩸 On period';
+      pb.setAttribute('data-daily-period', '1');
+      head.appendChild(pb);
     }
     var cnt = document.createElement('span');
     cnt.className = 'badge muted';
@@ -3536,17 +3569,18 @@
       var d = parseISO(date);
       var has = trainerDailyPageExists(m, date);
       var tag = has ? trainerDailyTagOf(m, date) : '';
+      var per = periodOn(m, date);
       var selected = filterDate === date;
       var isFuture = date > today;
       var cell = document.createElement('button');
       cell.type = 'button';
-      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '') + (isFuture ? ' future' : '');
+      cell.className = 'daily-day' + (has ? ' has-log' : '') + (date === today ? ' today' : '') + (selected ? ' selected' : '') + (isFuture ? ' future' : '') + (per ? ' has-period' : '');
       cell.disabled = isFuture;
       if (isFuture) cell.setAttribute('aria-disabled', 'true');
       cell.setAttribute('data-daily-date', date);
       cell.setAttribute('aria-pressed', selected ? 'true' : 'false');
       var full = trainerDailyFullLabel(date);
-      cell.setAttribute('aria-label', full + (has ? ' · ' + (tag || 'has log') : ' · ' + 'no log'));
+      cell.setAttribute('aria-label', full + (has ? ' · ' + (tag || 'has log') : ' · ' + 'no log') + (per ? ' · on period' : ''));
       var dt = document.createElement('span');
       dt.className = 'daily-day-date';
       dt.textContent = (d.getMonth() + 1) + '/' + d.getDate();
@@ -3555,6 +3589,13 @@
       wd.textContent = WEEKDAY[d.getDay()];
       cell.appendChild(dt);
       cell.appendChild(wd);
+      if (per) {
+        var pd = document.createElement('span');
+        pd.className = 'daily-day-period';
+        pd.textContent = '🩸';
+        pd.setAttribute('data-daily-period', '1');
+        cell.appendChild(pd);
+      }
       if (tag) {
         var tg = document.createElement('span');
         tg.className = 'daily-day-tag';
@@ -3627,7 +3668,7 @@
       '📋 [' + m.name + '] Weekly Weight & Diet Coaching Report',
       '━━━━━━━━━━━━━━',
       '▪ Weight: ' + (last ? fmt1(last.weight) + 'kg (' + last.date.slice(5) + ')' : 'No entry') +
-        (total === null ? '' : ' · change ' + (total > 0 ? '+' : '') + total.toFixed(1) + 'kg'),
+        (total === null ? '' : ' · change ' + (total > 0 ? '+' : '') + total.toFixed(1) + 'kg') + (last && last.period === true ? ' · 🩸 On period' : ''),
       '▪ Sleep / Condition / NEAT: ' + ((last && last.sleep) || '-') + ' / ' + ((last && last.cond) || '-') + ' / ' + ((last && last.neat) || '-'),
       '▪ Avg. steps: ' + (st === null ? 'No entry' : fmtInt(st) + ' steps'),
       '▪ Goal' + (calcGoalKey(m.goal) ? ' (' + CALC_GOALS[m.goal] + ')' : '') + ': ' + fmtInt(m.kcal) + ' kcal (C ' + m.carb + 'g · P ' + m.pro + 'g · F ' + m.fat + 'g)',
@@ -6519,6 +6560,7 @@
     savePin: savePin,
     setMemberFilter: setMemberFilter,
     nextGoal: saveNextGoal,
+    periodOn: periodOn,
     dailyFilterDate: function () { return trainerDailyFilterDate; },
     setDailyFilter: trainerDailySetFilter,
     setMainView: setMainView,
