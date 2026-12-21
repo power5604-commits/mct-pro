@@ -3735,6 +3735,7 @@
   // ---- PT 회차 직접 수정: 총 등록 · 진행 · 잔여 3칸이 서로 맞춰진다 ----
   var PT_T = {
     errTotal: '총 등록 회차는 1회 이상 숫자로 입력해 주세요.',
+    errRemain: '잔여 회차를 숫자로 입력해 주세요.',
     saved: function (used, total, remain) { return '회차를 저장했어요 · ' + used + '/' + total + '회 (잔여 ' + remain + '회)'; }
   };
   var ptEditDirty = false;
@@ -3759,9 +3760,11 @@
   // 잔여 회차를 바꾸면 진행 = max(0, 총 - 잔여), 잔여 > 총이면 총 = 잔여 · 진행 = 0
   function ptSyncFromRemain() {
     ptEditDirty = true;
+    var remainEl = el('t-pt-remain');
     var remain = ptInputNum('t-pt-remain');
     if (remain === null) return;
     remain = Math.max(0, remain);
+    if (remainEl) remainEl.value = String(remain);
     var total = ptInputNum('t-pt-total');
     var t = total === null ? 0 : Math.max(0, total);
     if (remain > t) t = remain;
@@ -3779,6 +3782,12 @@
       showToast(PT_T.errTotal);
       var te = el('t-pt-total');
       if (te && te.focus) { try { te.focus(); } catch (e) {} }
+      return false;
+    }
+    if (ptInputNum('t-pt-remain') === null) {
+      showToast(PT_T.errRemain);
+      var re = el('t-pt-remain');
+      if (re && re.focus) { try { re.focus(); } catch (e) {} }
       return false;
     }
     if (used === null) used = 0;
@@ -4390,6 +4399,7 @@
   var calcGoal = 'maintain';
   var calcSex = 'm';
   var calcMemberId = '';
+  var calcEditDirtyId = '';
 
   function calcGoalKey(v) { return CALC_GOALS[v] ? v : ''; }
 
@@ -4412,6 +4422,7 @@
   // 연락처(선택): 숫자 8~15자리만 허용, 한국 번호는 보기 좋게 하이픈을 자동으로 넣는다
   function normalizePhone(v) {
     var raw = String(v === null || v === undefined ? '' : v).trim();
+    if (!raw || !/^\+?[0-9()\-\s]{8,24}$/.test(raw)) return '';
     var digits = raw.replace(/[^0-9]/g, '');
     if (!digits || digits.length < 8 || digits.length > 15) return '';
     if (raw.charAt(0) === '+') return '+' + digits;
@@ -4652,11 +4663,33 @@
   }
 
   // 패널 + 목표 배지를 현재 회원에 맞춘다 (회원이 바뀌거나 회원 프로필이 새로 저장되면 계산기 입력값을 다시 채운다)
+  function calcInputFocused() {
+    var ae = document.activeElement;
+    if (!ae || !ae.id) return false;
+    return ae.id === 'calc-weight' || ae.id === 'calc-height' || ae.id === 'calc-age' || ae.id === 'calc-activity';
+  }
+  function calcEditingNow(m) {
+    if (calcInputFocused()) return true;
+    var mid = String((m && m.id) || '');
+    return !!mid && calcEditDirtyId === mid;
+  }
+  function onCalcInputEdit() {
+    var m = curMember();
+    calcEditDirtyId = String((m && m.id) || '');
+    renderCalc();
+  }
   function renderCalcState() {
     var m = curMember();
     var id = calcInputsSignature(m);
     if (id !== calcMemberId) {
+      if (calcEditingNow(m)) {
+        // 사용자가 계산기 입력칸에 포커스 중이거나 직접 수정한 값은 배경 동기화가 덮어쓰지 않는다
+        renderCalcGoalBadge();
+        renderCalc();
+        return;
+      }
       calcMemberId = id;
+      calcEditDirtyId = '';
       fillCalcInputs();
     }
     renderCalcGoalBadge();
@@ -4677,6 +4710,8 @@
       sex: r.sex, age: r.age, height: r.height, activity: r.activity, weight: r.weight
     }));
     saveState();
+    calcEditDirtyId = '';
+    calcMemberId = calcInputsSignature(m);
     renderTrainer();
     renderCalcGoalBadge();
     renderCalc();
@@ -4686,12 +4721,16 @@
 
   // 목적 칩 선택
   function setCalcGoal(goal) {
+    var m = curMember();
+    calcEditDirtyId = String((m && m.id) || '');
     calcGoal = calcGoalKey(goal) || 'maintain';
     return renderCalc();
   }
 
   // 성별 칩 선택
   function setCalcSex(sex) {
+    var m = curMember();
+    calcEditDirtyId = String((m && m.id) || '');
     calcSex = sex === 'f' ? 'f' : 'm';
     return renderCalc();
   }
@@ -5943,10 +5982,10 @@
     on('tab-posture', 'click', function () { switchTab('posture'); });
     on('tab-calc', 'click', function () { switchTab('calc'); });
     on('tab-workout', 'click', function () { switchTab('workout'); });
-    on('calc-weight', 'input', renderCalc);
-    on('calc-height', 'input', renderCalc);
-    on('calc-age', 'input', renderCalc);
-    on('calc-activity', 'change', renderCalc);
+    on('calc-weight', 'input', onCalcInputEdit);
+    on('calc-height', 'input', onCalcInputEdit);
+    on('calc-age', 'input', onCalcInputEdit);
+    on('calc-activity', 'change', onCalcInputEdit);
     on('calc-goal-cut', 'click', function () { setCalcGoal('cut'); });
     on('calc-goal-maintain', 'click', function () { setCalcGoal('maintain'); });
     on('calc-goal-bulk', 'click', function () { setCalcGoal('bulk'); });

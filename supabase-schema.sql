@@ -198,6 +198,7 @@ begin
 end;
 $$;
 
+revoke all on function public.checkin_header_allowed(text, text) from public;
 grant execute on function public.checkin_header_allowed(text, text) to anon, authenticated;
 
 -- select: 회원 본인 토큰(+PIN)으로만 조회
@@ -572,6 +573,7 @@ begin
 end;
 $$;
 
+revoke all on function public.get_member_checkin_profile(text, text, text) from public;
 grant execute on function public.get_member_checkin_profile(text, text, text) to anon, authenticated;
 
 -- 7-1) 회원 체크인 앱 → 기초 정보 저장 (로그인 없이 링크 토큰 + PIN)
@@ -604,6 +606,9 @@ declare
   v_purpose text;
   v_phone text;
   v_phone_raw text;
+  v_skipped boolean;
+  v_done boolean;
+  v_existing_done boolean;
   v_out jsonb;
 begin
   select * into v_row
@@ -642,8 +647,20 @@ begin
   end if;
 
   p_profile := coalesce(p_profile, '{}'::jsonb);
-  if coalesce((p_profile ->> 'skipped')::boolean, false) and not coalesce((p_profile ->> 'done')::boolean, false) then
-    if v_row.member_profile is null or not coalesce((v_row.member_profile ->> 'done')::boolean, false) then
+  if jsonb_typeof(p_profile) <> 'object' then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'profile');
+  end if;
+  if p_profile ? 'skipped' and jsonb_typeof(p_profile -> 'skipped') <> 'boolean' then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'skipped');
+  end if;
+  if p_profile ? 'done' and jsonb_typeof(p_profile -> 'done') <> 'boolean' then
+    return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'done');
+  end if;
+  v_skipped := case when jsonb_typeof(p_profile -> 'skipped') = 'boolean' then (p_profile ->> 'skipped')::boolean else false end;
+  v_done := case when jsonb_typeof(p_profile -> 'done') = 'boolean' then (p_profile ->> 'done')::boolean else false end;
+  if v_skipped and not v_done then
+    v_existing_done := case when jsonb_typeof(v_row.member_profile -> 'done') = 'boolean' then (v_row.member_profile ->> 'done')::boolean else false end;
+    if v_row.member_profile is null or not v_existing_done then
       v_out := jsonb_build_object(
         'skipped', true,
         'done', false,
@@ -699,7 +716,7 @@ begin
   v_phone_raw := btrim(coalesce(p_profile ->> 'phone', ''));
   v_phone := '';
   if v_phone_raw <> '' then
-    if v_phone_raw !~ '^[+0-9()\-\s]{8,24}$' then
+    if v_phone_raw !~ '^\+?[0-9()\-\s]{8,24}$' then
       return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'phone');
     end if;
     v_phone := regexp_replace(v_phone_raw, '[^0-9]', '', 'g');
@@ -861,9 +878,9 @@ notify pgrst, 'reload schema';
 --
 -- [선택 · 디버깅용] 토큰 제한을 잠시 풀어 열람을 허용해야 할 때만 사용하세요 (권장하지 않음)
 -- ----------------------------------------------------------------------------
--- drop policy if exists "pt_checkins token select" on public.pt_checkins;
--- drop policy if exists "pt_checkins token insert" on public.pt_checkins;
--- drop policy if exists "pt_checkins token update" on public.pt_checkins;
+-- drop policy if exists "pt_checkins_token_select" on public.pt_checkins;
+-- drop policy if exists "pt_checkins_token_insert" on public.pt_checkins;
+-- drop policy if exists "pt_checkins_token_update" on public.pt_checkins;
 -- create policy "pt_checkins open select" on public.pt_checkins for select to anon, authenticated using (true);
 -- create policy "pt_checkins open insert" on public.pt_checkins for insert to anon, authenticated with check (true);
 -- create policy "pt_checkins open update" on public.pt_checkins for update to anon, authenticated using (true) with check (true);

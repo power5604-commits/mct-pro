@@ -3811,18 +3811,21 @@
   };
   function memberIsFemale(m) {
     if (!m) return false;
-    if (m.profile && m.profile.sex === 'f') return true;
-    if (m.memberProfile && m.memberProfile.sex === 'f') return true;
-    if (m.calc && m.calc.sex === 'f') return true;
+    // An explicit sex always wins so an old fallback cannot keep the period UI after a change
+    if (m.profile && (m.profile.sex === 'm' || m.profile.sex === 'f')) return m.profile.sex === 'f';
+    if (m.memberProfile && (m.memberProfile.sex === 'm' || m.memberProfile.sex === 'f')) return m.memberProfile.sex === 'f';
+    if (m.calc && (m.calc.sex === 'm' || m.calc.sex === 'f')) return m.calc.sex === 'f';
     return false;
+  }
+  function otUrlMode() {
+    try {
+      return new URLSearchParams(String(location.search || '')).get('ot') === '1';
+    } catch (e) { return false; }
   }
   function periodAllowed(m) {
     if (!m) return false;
     if (document.body && document.body.classList.contains('ot-open')) return false;
-    try {
-      var sp = new URLSearchParams(String(location.search || ''));
-      if (sp.get('ot') === '1') return false;
-    } catch (e) {}
+    if (otUrlMode()) return false;
     return memberIsFemale(m);
   }
   function periodOn(m, date) {
@@ -3843,6 +3846,8 @@
     if (banner) banner.hidden = !on;
     return allowed;
   }
+  var periodSaveChain = Promise.resolve();
+  var periodSaveSeq = 0;
   function setPeriod(next) {
     var m = curMember();
     if (!m || !periodAllowed(m)) return false;
@@ -3867,15 +3872,23 @@
     renderMember();
     woRenderList();
     if (cloudLinked()) {
+      var seq = ++periodSaveSeq;
+      var snap = Object.assign({}, rec);
       setMemberCloudStatus(PERIOD_T.sending);
-      cloudUpsertCheckin(m, rec).then(function (res) {
-        if (res && res.ok) {
-          if (syncLocalSavedAt(rec, res)) saveState();
-          setMemberCloudStatus(on ? PERIOD_T.sentOn : PERIOD_T.sentOff);
-        } else if (!res || !res.skipped) {
-          setMemberCloudStatus(PERIOD_T.fail);
-        }
-      }).catch(function () { setMemberCloudStatus(PERIOD_T.fail); });
+      periodSaveChain = periodSaveChain.then(function () {
+        if (seq !== periodSaveSeq) return null;
+        return cloudUpsertCheckin(m, snap).then(function (res) {
+          if (seq !== periodSaveSeq) return;
+          if (res && res.ok) {
+            if (syncLocalSavedAt(rec, res)) saveState();
+            setMemberCloudStatus(snap.period ? PERIOD_T.sentOn : PERIOD_T.sentOff);
+          } else if (!res || !res.skipped) {
+            setMemberCloudStatus(PERIOD_T.fail);
+          }
+        }).catch(function () {
+          if (seq === periodSaveSeq) setMemberCloudStatus(PERIOD_T.fail);
+        });
+      });
     }
     showToast(on ? PERIOD_T.toastOn : PERIOD_T.toastOff);
     return true;
@@ -3974,7 +3987,7 @@
     }
     var logs = sortedLogs(m).filter(function (l) { return l.date !== draftDate && num(l.weight) !== null; });
     var prev = logs.length ? logs[logs.length - 1] : null;
-    var onPeriod = periodOn(m, draftDate) || (draftDate === selDate() && draft.period === true);
+    var onPeriod = periodAllowed(m) && (periodOn(m, draftDate) || (draftDate === selDate() && draft.period === true));
     var periodNote = onPeriod ? ' · 🩸 During your period, water retention can cause a temporary rise' : '';
     if (prev) {
       var diff = round1(w - Number(prev.weight));
@@ -4275,6 +4288,7 @@
   // Phone (optional): 8-15 digits only; Korean numbers get hyphens added automatically
   function normalizePhone(v) {
     var raw = String(v === null || v === undefined ? '' : v).trim();
+    if (!raw || !/^\+?[0-9()\-\s]{8,24}$/.test(raw)) return '';
     var digits = raw.replace(/[^0-9]/g, '');
     if (!digits || digits.length < 8 || digits.length > 15) return '';
     if (raw.charAt(0) === '+') return '+' + digits;
@@ -4355,7 +4369,7 @@
   }
   function openProfileModal(edit) {
     var m = curMember();
-    if (!m || demoForced) return false;
+    if (!m || demoForced || otUrlMode()) return false;
     profileEditMode = !!edit;
     var p = m.profile || {};
     profileChipPick('m-profile-sex', 'data-sex', p.sex || '');
@@ -4498,7 +4512,7 @@
       sex: base.sex || '', age: base.age !== undefined ? base.age : null,
       height: base.height !== undefined ? base.height : null,
       weight: base.weight !== undefined ? base.weight : null,
-      purpose: base.purpose || '', done: false, skipped: true, updatedAt: now
+      purpose: base.purpose || '', phone: base.phone || '', done: false, skipped: true, updatedAt: now
     };
     m.profileUpdatedAt = now;
     m.profileSyncPending = true;
@@ -4518,6 +4532,14 @@
     return profileEditMode;
   }
   // Cloud (member_profile) -> local. Keep a newer local save (including one waiting to sync).
+  function profileSameContent(a, b) {
+    var x = normalizeProfile(a);
+    var y = normalizeProfile(b);
+    if (!x || !y) return false;
+    return x.done === y.done && x.skipped === y.skipped && x.sex === y.sex &&
+      x.age === y.age && x.height === y.height && x.weight === y.weight &&
+      x.purpose === y.purpose && (x.phone || '') === (y.phone || '');
+  }
   function applyMemberProfileFromCloud(m, raw) {
     if (!m) return false;
     var p = normalizeProfile(raw);
@@ -4525,26 +4547,29 @@
     var localTs = tsOf(m.profileUpdatedAt) || tsOf(m.profile && m.profile.updatedAt);
     var serverTs = p.updatedAt || 0;
     if (p.done === true && profileFieldsComplete(p)) {
-      if (!m.profile || m.profile.done !== true || !localTs || serverTs >= localTs) {
+      // Even when the device clock runs ahead, matching server content clears the resend pending flag
+      var sameDone = !!(m.profile && m.profile.done === true) && profileSameContent(m.profile, p);
+      if (!m.profile || m.profile.done !== true || !localTs || serverTs >= localTs || sameDone) {
         p.done = true;
         p.skipped = false;
         m.profile = p;
         m.profileSetupDone = true;
         m.profileSkipped = false;
         m.profileUpdatedAt = serverTs || localTs || Date.now();
-        if (!localTs || serverTs >= localTs) m.profileSyncPending = false;
+        m.profileSyncPending = false;
       }
       return true;
     }
     if (p.skipped === true && !profileFieldsComplete(m.profile)) {
-      if (!localTs || serverTs >= localTs) {
+      var sameSkipped = !!(m.profile && m.profile.skipped === true) && profileSameContent(m.profile, p);
+      if (!localTs || serverTs >= localTs || sameSkipped) {
         p.done = false;
         p.skipped = true;
         m.profile = p;
         m.profileSetupDone = true;
         m.profileSkipped = true;
         m.profileUpdatedAt = serverTs || localTs || Date.now();
-        if (!localTs || serverTs >= localTs) m.profileSyncPending = false;
+        m.profileSyncPending = false;
       }
       return true;
     }
@@ -4563,10 +4588,7 @@
     if (entryMode) return false;
     if (document.body && document.body.classList.contains('ot-open')) return false;
     if (pinLockedNow()) return false;
-    try {
-      var sp = new URLSearchParams(String(location.search || ''));
-      if (sp.get('ot') === '1' && !sp.get('cid')) return false;
-    } catch (e) {}
+    if (otUrlMode()) return false;
     if (m.profileSetupDone) return false;
     if (profileFieldsComplete(m.profile)) { m.profileSetupDone = true; saveState(); return false; }
     return openProfileModal(false);
@@ -4574,12 +4596,12 @@
   function renderProfileUI() {
     var m = curMember();
     var btn = el('m-profile-open');
+    var otBlocked = otUrlMode() || !!(document.body && document.body.classList.contains('ot-open'));
     if (btn) {
-      var can = !!(m && appState && appState.linked && !demoForced && m.demo !== true && !pinLockedNow());
-      if (document.body && document.body.classList.contains('ot-open')) can = false;
+      var can = !!(m && appState && appState.linked && !demoForced && m.demo !== true && !pinLockedNow()) && !otBlocked;
       btn.hidden = !can;
     }
-    if (profileModalOpen() && (!m || demoForced || !appState || !appState.linked)) closeProfileModal();
+    if (profileModalOpen() && (otBlocked || !m || demoForced || !appState || !appState.linked)) closeProfileModal();
     return true;
   }
 
