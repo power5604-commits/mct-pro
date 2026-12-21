@@ -270,7 +270,7 @@
   .ot-field small { flex: 0 0 78px; color: var(--muted); font-weight: 800; font-size: 11.5px; }
   .ot-field span { flex: 1; min-width: 0; word-break: break-word; }
   .ot-field a { color: var(--accent-ink); font-weight: 800; text-decoration: none; }
-  body.ot-mode #t-member-bar, body.ot-mode #main-tabs,
+  body.ot-mode #t-member-bar, body.ot-mode #main-tabs, body.ot-mode #t-roster-card,
   body.ot-mode #v-trainer, body.ot-mode #panel-workout,
   body.ot-mode #v-posture, body.ot-mode #panel-calc { display: none !important; }
   body:not(.ot-mode) #v-ot { display: none !important; }
@@ -695,6 +695,32 @@
   /* Member basic-info card (entered in the member app) */
   .stat.span2 { grid-column: span 2; }
   #t-profile-card .stat b { word-break: keep-all; }
+  #t-profile-card .profile-phone-link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+  /* Direct PT session edit (total · completed · remaining stay in sync) */
+  .pt-edit { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .pt-edit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pt-edit-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .pt-edit-cell small { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .pt-edit-cell input { width: 100%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 10px; padding: 8px 4px; font-family: inherit; font-size: 15px; font-weight: 800; text-align: center; outline: none; }
+  .pt-edit-cell input:focus { border-color: var(--accent); }
+  #t-pt-save { width: 100%; margin-top: 8px; }
+
+  /* 📋 Contact roster */
+  .roster-list { display: flex; flex-direction: column; gap: 7px; }
+  .roster-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 10px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+  .roster-row.current { border-color: var(--accent); background: var(--accent-soft); }
+  .roster-name { justify-self: start; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 800; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .roster-row.current .roster-name { color: var(--accent-ink); }
+  .roster-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .roster-phone { display: flex; align-items: center; gap: 5px; justify-content: flex-end; min-width: 0; }
+  .roster-tel { font-size: 12.5px; font-weight: 800; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
+  .roster-tel:active { opacity: 0.7; }
+  .roster-copy { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 5px 8px; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .roster-copy:active { transform: scale(0.96); }
+  .roster-none { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .roster-meta { grid-column: 1 / -1; font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.4; word-break: keep-all; }
+  .roster-empty { padding: 4px 0; }
 </style>
 </head>
 <body>
@@ -813,6 +839,13 @@
     </div>
   </div>
 
+  <!-- 📋 Contact roster: phone · PT sessions · work purpose of every active member -->
+  <div class="card trainer-only" id="t-roster-card">
+    <div class="card-label"><span>📋 Contact Roster</span><span class="row tight" style="gap:6px;align-items:center"><span class="badge" id="t-roster-count">0 members</span><span class="badge muted" id="t-roster-phone-count">0 with phone</span></span></div>
+    <div class="roster-list" id="t-roster-list"></div>
+    <div class="delta-note" id="t-roster-note" style="text-align:left">Tap a name to switch to that member. Tap a number to call, or Copy to copy just the number.</div>
+  </div>
+
   <nav class="tabs tabs-four" id="main-tabs" role="tablist">
     <button id="tab-trainer" class="active" type="button" role="tab">PT · Macros</button>
     <button id="tab-workout" type="button" role="tab">Workouts</button>
@@ -864,6 +897,14 @@
       <div class="row" style="margin-top:10px">
         <button class="sec-btn" id="t-pt-minus" type="button">−1 Session</button>
         <button class="sec-btn" id="t-pt-plus" type="button">+1 Session</button>
+      </div>
+      <div class="pt-edit" id="t-pt-edit">
+        <div class="pt-edit-grid">
+          <label class="pt-edit-cell"><small>Total sessions</small><input id="t-pt-total" type="number" inputmode="numeric" min="1" step="1" placeholder="20" aria-label="Total sessions"></label>
+          <label class="pt-edit-cell"><small>Completed</small><input id="t-pt-used" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Completed"></label>
+          <label class="pt-edit-cell"><small>Remaining</small><input id="t-pt-remain" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Remaining"></label>
+        </div>
+        <button class="primary-btn sm" id="t-pt-save" type="button">Save sessions</button>
       </div>
     </div>
 
@@ -3324,11 +3365,18 @@
   function renderTrainer() {
     renderCurrentMemberBar();
     var m = curMember();
-    if (!m) { renderTrainerDaily(null); return; }
+    if (!m) { renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', appState.members.length + (appState.members.length === 1 ? ' member' : ' members'));
     var pct = ptPct(m);
     setText('t-pt-count', m.ptUsed + ' / ' + m.ptTotal + ' sessions');
     setText('t-pt-rem', Math.max(0, m.ptTotal - m.ptUsed) + ' sessions left');
+    if (ptEditMemberId !== m.id) { ptEditMemberId = m.id; ptEditDirty = false; }
+    // Refill when the member changes; while editing the same member, background sync never overwrites pending input
+    if (!ptEditDirty) {
+      setInputValue('t-pt-total', m.ptTotal);
+      setInputValue('t-pt-used', m.ptUsed);
+      setInputValue('t-pt-remain', Math.max(0, m.ptTotal - m.ptUsed));
+    }
     setWidth('t-pt-bar', pct);
     var badge = el('t-pt-badge');
     if (badge) {
@@ -3375,6 +3423,7 @@
     // Report
     var rep = el('t-report');
     if (rep) rep.textContent = buildReport(m);
+    renderRoster();
   }
 
   function setInputValue(id, v) {
@@ -3702,6 +3751,181 @@
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed + delta));
     saveState();
     renderTrainer();
+  }
+
+  // ---- Direct PT session edit: total · completed · remaining stay in sync ----
+  var PT_T = {
+    errTotal: 'Enter total sessions as a number of 1 or more.',
+    saved: function (used, total, remain) { return 'Sessions saved · ' + used + '/' + total + ' (' + remain + ' left)'; }
+  };
+  var ptEditDirty = false;
+  var ptEditMemberId = '';
+  function ptInputNum(id) {
+    var n = el(id);
+    if (!n) return null;
+    var v = num(String(n.value === null || n.value === undefined ? '' : n.value).replace(/,/g, '').trim());
+    return v === null ? null : Math.round(v);
+  }
+  // Changing total or completed recalculates remaining = max(0, total - completed)
+  function ptSyncFromTotalUsed() {
+    ptEditDirty = true;
+    var total = ptInputNum('t-pt-total');
+    var used = ptInputNum('t-pt-used');
+    if (total === null && used === null) return;
+    var t = total === null ? 0 : Math.max(0, total);
+    var u = used === null ? 0 : Math.max(0, used);
+    var r = el('t-pt-remain');
+    if (r) r.value = String(Math.max(0, t - u));
+  }
+  // Changing remaining sets completed = max(0, total - remaining); remaining > total raises total to remaining and sets completed = 0
+  function ptSyncFromRemain() {
+    ptEditDirty = true;
+    var remain = ptInputNum('t-pt-remain');
+    if (remain === null) return;
+    remain = Math.max(0, remain);
+    var total = ptInputNum('t-pt-total');
+    var t = total === null ? 0 : Math.max(0, total);
+    if (remain > t) t = remain;
+    var u = Math.max(0, t - remain);
+    var totalEl = el('t-pt-total'), usedEl = el('t-pt-used');
+    if (totalEl) totalEl.value = String(t);
+    if (usedEl) usedEl.value = String(u);
+  }
+  function savePtEdit() {
+    var m = curMember();
+    if (!m) return false;
+    var total = ptInputNum('t-pt-total');
+    var used = ptInputNum('t-pt-used');
+    if (total === null || total < 1) {
+      showToast(PT_T.errTotal);
+      var te = el('t-pt-total');
+      if (te && te.focus) { try { te.focus(); } catch (e) {} }
+      return false;
+    }
+    if (used === null) used = 0;
+    used = Math.max(0, Math.min(total, used));
+    m.ptTotal = total;
+    m.ptUsed = used;
+    ptEditDirty = false;
+    ptEditMemberId = m.id;
+    saveState();
+    renderTrainer();
+    showToast(PT_T.saved(used, total, Math.max(0, total - used)));
+    return true;
+  }
+
+  // ---- 📋 Contact roster: every active member at a glance ----
+  var ROSTER_T = {
+    count: function (n) { return n + (n === 1 ? ' member' : ' members'); },
+    phoneCount: function (n) { return n + ' with phone'; },
+    empty: 'No members registered yet.',
+    noPurpose: 'No purpose',
+    noPhone: 'Not set',
+    pt: function (used, total, remain) { return 'PT ' + used + '/' + total + ' · ' + remain + ' left'; },
+    copy: 'Copy',
+    copied: 'Phone copied ·',
+    copyFail: 'Copy failed — long-press to select ·',
+    selected: ' selected.',
+    selectAria: function (name) { return 'Select ' + name; },
+    copyAria: function (phone) { return 'Copy ' + phone; }
+  };
+  function activeRosterMembers() {
+    return (appState && Array.isArray(appState.members) ? appState.members : []).filter(function (m) {
+      return !!m && m.deleted !== true;
+    });
+  }
+  function rosterPhoneOf(m) {
+    var p = memberProfileOf(m);
+    return (p && p.phone) ? p.phone : '';
+  }
+  function rosterSelectMember(id) {
+    var m = findMember(id);
+    if (!m) return false;
+    // Release a focused PT field so the newly selected member's sessions fill in right away
+    var ae = document.activeElement;
+    if (ae && ae.blur && /^t-pt-(total|used|remain)$/.test(String(ae.id || ''))) { try { ae.blur(); } catch (e) {} }
+    appState.activeId = m.id;
+    ptEditDirty = false;
+    ptEditMemberId = '';
+    saveState();
+    renderAll();
+    showToast(m.name + ROSTER_T.selected);
+    return true;
+  }
+  function rosterCopyPhone(id) {
+    var m = findMember(id);
+    var phone = rosterPhoneOf(m);
+    if (!phone) return Promise.resolve(false);
+    return copyText(phone).then(function (copied) {
+      showToast(copied ? (ROSTER_T.copied + ' ' + phone) : (ROSTER_T.copyFail + ' ' + phone));
+      return copied;
+    });
+  }
+  function renderRoster() {
+    var host = el('t-roster-list');
+    if (!host) return false;
+    var list = activeRosterMembers();
+    var phoneCount = list.filter(function (m) { return !!rosterPhoneOf(m); }).length;
+    setText('t-roster-count', ROSTER_T.count(list.length));
+    setText('t-roster-phone-count', ROSTER_T.phoneCount(phoneCount));
+    host.innerHTML = '';
+    if (!list.length) {
+      var em = document.createElement('div');
+      em.className = 'roster-empty';
+      em.textContent = ROSTER_T.empty;
+      host.appendChild(em);
+      return true;
+    }
+    list.forEach(function (m) {
+      var p = memberProfileOf(m);
+      var phone = (p && p.phone) ? p.phone : '';
+      var purpose = (p && p.purpose && PROFILE_PURPOSE_LABELS[p.purpose]) ? PROFILE_PURPOSE_LABELS[p.purpose] : ROSTER_T.noPurpose;
+      var total = num(m.ptTotal);
+      var used = num(m.ptUsed);
+      var remain = Math.max(0, (total === null ? 0 : total) - (used === null ? 0 : used));
+      var row = document.createElement('div');
+      row.className = 'roster-row' + (m.id === appState.activeId ? ' current' : '');
+      row.setAttribute('data-roster-id', m.id);
+      var nameBtn = document.createElement('button');
+      nameBtn.type = 'button';
+      nameBtn.className = 'roster-name';
+      nameBtn.setAttribute('data-roster-select', m.id);
+      nameBtn.setAttribute('aria-label', ROSTER_T.selectAria(m.name));
+      nameBtn.textContent = m.name + (m.id === appState.activeId ? ' ✓' : '');
+      nameBtn.addEventListener('click', function () { rosterSelectMember(m.id); });
+      row.appendChild(nameBtn);
+      var phoneWrap = document.createElement('div');
+      phoneWrap.className = 'roster-phone';
+      phoneWrap.setAttribute('data-roster-phone', m.id);
+      if (phone) {
+        var a = document.createElement('a');
+        a.className = 'roster-tel';
+        a.href = telHrefOf(phone) || ('tel:' + phone.replace(/[^0-9+]/g, ''));
+        a.setAttribute('data-tel', m.id);
+        a.textContent = phone;
+        phoneWrap.appendChild(a);
+        var cp = document.createElement('button');
+        cp.type = 'button';
+        cp.className = 'roster-copy';
+        cp.setAttribute('data-roster-copy', m.id);
+        cp.setAttribute('aria-label', ROSTER_T.copyAria(phone));
+        cp.textContent = ROSTER_T.copy;
+        cp.addEventListener('click', function () { rosterCopyPhone(m.id); });
+        phoneWrap.appendChild(cp);
+      } else {
+        var none = document.createElement('span');
+        none.className = 'roster-none';
+        none.textContent = ROSTER_T.noPhone;
+        phoneWrap.appendChild(none);
+      }
+      row.appendChild(phoneWrap);
+      var meta = document.createElement('div');
+      meta.className = 'roster-meta';
+      meta.textContent = ROSTER_T.pt(used === null ? 0 : used, total === null ? 0 : total, remain) + ' · ' + purpose;
+      row.appendChild(meta);
+      host.appendChild(row);
+    });
+    return true;
   }
 
   function saveMacros() {
@@ -4198,8 +4422,29 @@
     noteNone: 'The member has not entered their basic info yet. It will show here once they fill it in on their check-in link, and it will auto-fill the calorie calculator.',
     noteSkipped: 'The member skipped basic info. They can fill it in anytime from 👤 My info in the check-in app.',
     noteSaved: function (d) { return (d ? 'Saved in the member app on ' + d + ' · ' : 'From the member app · ') + 'auto-filled into the calorie calculator below (sex, age, height, weight, purpose).'; },
+    lblPhone: 'Phone', phoneNone: 'Not set',
     noMember: 'No member', lastPrefix: ' · last '
   };
+  // Phone (optional): 8-15 digits only; Korean numbers get hyphens added automatically
+  function normalizePhone(v) {
+    var raw = String(v === null || v === undefined ? '' : v).trim();
+    var digits = raw.replace(/[^0-9]/g, '');
+    if (!digits || digits.length < 8 || digits.length > 15) return '';
+    if (raw.charAt(0) === '+') return '+' + digits;
+    if (digits.length === 11) return digits.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3');
+    if (digits.length === 10) {
+      if (digits.slice(0, 2) === '02') return digits.replace(/^(02)(\d{4})(\d{4})$/, '$1-$2-$3');
+      return digits.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+    }
+    if (digits.length === 9 && digits.slice(0, 2) === '02') return digits.replace(/^(02)(\d{3})(\d{4})$/, '$1-$2-$3');
+    return digits;
+  }
+  function telHrefOf(phone) {
+    var raw = String(phone === null || phone === undefined ? '' : phone).trim();
+    var digits = raw.replace(/[^0-9]/g, '');
+    if (!digits || digits.length < 8 || digits.length > 15) return '';
+    return 'tel:' + (raw.charAt(0) === '+' ? '+' : '') + digits;
+  }
   function normalizeMemberProfile(raw) {
     if (!raw || typeof raw !== 'object') return null;
     var sex = (raw.sex === 'm' || raw.sex === 'f') ? raw.sex : '';
@@ -4210,11 +4455,12 @@
     var weight = num(raw.weight);
     if (weight !== null) { weight = round1(weight); if (weight < 20 || weight > 300) weight = null; }
     var purpose = PROFILE_PURPOSES.indexOf(String(raw.purpose || '')) >= 0 ? String(raw.purpose) : '';
+    var phone = normalizePhone(raw.phone);
     var done = raw.done === true;
     var skipped = raw.skipped === true;
     var updatedAt = tsOf(raw.updatedAt);
-    if (!done && !skipped && !sex && age === null && height === null && weight === null && !purpose) return null;
-    return { sex: sex, age: age, height: height, weight: weight, purpose: purpose, done: done, skipped: skipped, updatedAt: updatedAt };
+    if (!done && !skipped && !sex && age === null && height === null && weight === null && !purpose && !phone) return null;
+    return { sex: sex, age: age, height: height, weight: weight, purpose: purpose, phone: phone, done: done, skipped: skipped, updatedAt: updatedAt };
   }
   function memberProfileOf(m) {
     if (!m || !m.memberProfile || typeof m.memberProfile !== 'object') return null;
@@ -4222,7 +4468,7 @@
   }
   function memberProfileHasFields(m) {
     var p = memberProfileOf(m);
-    return !!(p && (p.sex || p.age !== null || p.height !== null || p.weight !== null || p.purpose));
+    return !!(p && (p.sex || p.age !== null || p.height !== null || p.weight !== null || p.purpose || p.phone));
   }
   function memberProfileSummary(m) {
     var p = memberProfileOf(m);
@@ -4270,6 +4516,26 @@
     cell(PROFILE_T.lblHeight, p.height !== null ? (p.height + 'cm') : '—', 'height');
     cell(PROFILE_T.lblWeight, p.weight !== null ? (p.weight + 'kg') : '—', 'weight');
     cell(PROFILE_T.lblPurpose, p.purpose ? (PROFILE_PURPOSE_LABELS[p.purpose] || '—') : '—', 'purpose', true);
+    // Phone: tel: link when present, otherwise 'not set'
+    var pbox = document.createElement('div');
+    pbox.className = 'stat span2';
+    pbox.setAttribute('data-profile-field', 'phone');
+    var ps = document.createElement('small'); ps.textContent = PROFILE_T.lblPhone; pbox.appendChild(ps);
+    var pb = document.createElement('b');
+    var pHref = telHrefOf(p.phone);
+    if (pHref) {
+      var pa = document.createElement('a');
+      pa.className = 'profile-phone-link';
+      pa.href = pHref;
+      pa.setAttribute('data-profile-phone-link', '1');
+      pa.textContent = p.phone;
+      pb.appendChild(pa);
+    } else {
+      pb.textContent = PROFILE_T.phoneNone;
+      pb.className = 'muted';
+    }
+    pbox.appendChild(pb);
+    host.appendChild(pbox);
     if (note) note.textContent = PROFILE_T.noteSaved(memberProfileDateLabel(p.updatedAt));
     return true;
   }
@@ -5733,6 +5999,10 @@
     });
     on('t-pt-minus', 'click', function () { adjustPt(-1); });
     on('t-pt-plus', 'click', function () { adjustPt(1); });
+    on('t-pt-total', 'input', ptSyncFromTotalUsed);
+    on('t-pt-used', 'input', ptSyncFromTotalUsed);
+    on('t-pt-remain', 'input', ptSyncFromRemain);
+    on('t-pt-save', 'click', function () { savePtEdit(); });
     on('t-macro-save', 'click', saveMacros);
     on('t-daily-show-all', 'click', function () { trainerDailySetFilter(''); });
     on('t-auth-btn', 'click', authButtonClick);
@@ -6541,6 +6811,10 @@
     normalizeIntent: normalizeIntent,
     normalizeCond: normalizeCond,
     adjustPt: adjustPt,
+    savePtEdit: savePtEdit,
+    renderRoster: renderRoster,
+    rosterPhoneOf: rosterPhoneOf,
+    normalizePhone: normalizePhone,
     saveMacros: saveMacros,
     mergeWorkouts: woMergeWorkouts,
     exportWorkouts: woExportWorkouts,

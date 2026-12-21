@@ -277,7 +277,7 @@ create table if not exists public.pt_clients (
   prescribed     jsonb,                                       -- 처방 루틴 [{id, cat, text}]
   coach_note     text         default '',                     -- 주간 코칭 메모
   calc           jsonb,                                       -- 칼로리 계산기 입력값
-  member_profile jsonb,                                       -- 회원 앱에서 입력한 기초 정보 {sex, age, height, weight, purpose, done, skipped, updatedAt}
+  member_profile jsonb,                                       -- 회원 앱에서 입력한 기초 정보 {sex, age, height, weight, purpose, phone, done, skipped, updatedAt}
   deleted        boolean      not null default false,         -- 회원 삭제 표시 (되살아나지 않게)
   updated_at     timestamptz  not null default now()
 );
@@ -286,7 +286,7 @@ comment on table public.pt_clients is 'MCT PRO 트레이너 웹앱 · 회원 명
 comment on column public.pt_clients.pin is '회원별 4자리 체크인 PIN · 비어 있으면 잠금 없음';
 comment on column public.pt_clients.prescribed is '트레이너가 처방한 루틴 JSONB [{id, cat, text}]';
 comment on column public.pt_clients.deleted is '회원 삭제 표시 · true 인 행은 앱이 불러오지 않음';
-comment on column public.pt_clients.member_profile is '회원 체크인 앱에서 입력한 기초 정보 JSONB {sex, age, height, weight, purpose, done, skipped, updatedAt}';
+comment on column public.pt_clients.member_profile is '회원 체크인 앱에서 입력한 기초 정보 JSONB {sex, age, height, weight, purpose, phone, done, skipped, updatedAt}';
 comment on column public.pt_clients.calc is '트레이너 칼로리 계산기 입력값 (성별·나이·키·체중·활동량·nextGoal)';
 
 create index if not exists pt_clients_trainer_idx on public.pt_clients (trainer_uid);
@@ -575,7 +575,7 @@ $$;
 grant execute on function public.get_member_checkin_profile(text, text, text) to anon, authenticated;
 
 -- 7-1) 회원 체크인 앱 → 기초 정보 저장 (로그인 없이 링크 토큰 + PIN)
---   · 회원이 첫 체크인에서 입력한 성별·나이·키·현재 체중·운동 목적을 pt_clients.member_profile 에만 저장한다.
+--   · 회원이 첫 체크인에서 입력한 성별·나이·키·현재 체중·운동 목적·연락처(선택)를 pt_clients.member_profile 에만 저장한다.
 --   · get_member_checkin_profile 과 같은 토큰·PIN·5회 잠금 로직을 거친다(본인만 호출 가능).
 --   · 트레이너가 입력한 goal·kcal·calc·처방 등 다른 칼럼은 건드리지 않고, updated_at 만 올려
 --     트레이너 화면이 다음 동기화 때 이 회원의 member_profile 을 받아가게 한다.
@@ -602,6 +602,8 @@ declare
   v_height numeric;
   v_weight numeric;
   v_purpose text;
+  v_phone text;
+  v_phone_raw text;
   v_out jsonb;
 begin
   select * into v_row
@@ -693,12 +695,29 @@ begin
     return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'purpose');
   end if;
 
+  -- 연락처(선택): 비워도 되고, 입력하면 숫자 8~15자리만 허용한다. 저장은 숫자(국제번호는 + 포함)만 남긴다.
+  v_phone_raw := btrim(coalesce(p_profile ->> 'phone', ''));
+  v_phone := '';
+  if v_phone_raw <> '' then
+    if v_phone_raw !~ '^[+0-9()\-\s]{8,24}$' then
+      return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'phone');
+    end if;
+    v_phone := regexp_replace(v_phone_raw, '[^0-9]', '', 'g');
+    if length(v_phone) < 8 or length(v_phone) > 15 then
+      return jsonb_build_object('ok', false, 'error', 'invalid_profile', 'field', 'phone');
+    end if;
+    if left(v_phone_raw, 1) = '+' then
+      v_phone := '+' || v_phone;
+    end if;
+  end if;
+
   v_out := jsonb_build_object(
     'sex', v_sex,
     'age', v_age,
     'height', v_height,
     'weight', v_weight,
     'purpose', v_purpose,
+    'phone', v_phone,
     'done', true,
     'skipped', false,
     'updatedAt', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
@@ -784,7 +803,7 @@ notify pgrst, 'reload schema';
 --              "kcal":2000,"carb":200,"pro":140,"fat":60,"split_mode":"3",
 --              "week_plan":{...},"prescribed":[{"id":"pr-…","cat":"하체","text":"백스쿼트 70kg × 8회 × 4세트"}],
 --              "coach_note":"이번 주 하체 집중","calc":{...},
---              "member_profile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss","done":true,"skipped":false,"updatedAt":"2026-12-21T05:10:00.000Z"},
+--              "member_profile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss","phone":"01012345678","done":true,"skipped":false,"updatedAt":"2026-12-21T05:10:00.000Z"},
 --              "deleted":false,"updated_at":"2026-12-21T05:10:00.000Z"}]
 --    GET {SUPABASE_URL}/rest/v1/pt_clients?select=*&deleted=eq.false&order=updated_at.asc
 --    · 회원 삭제는 행을 지우지 않고 deleted:true 로 upsert 합니다 (다른 기기에서 되살아나지 않게).
@@ -804,9 +823,10 @@ notify pgrst, 'reload schema';
 --    POST {SUPABASE_URL}/rest/v1/rpc/save_member_profile
 --    headers: apikey:{PUBLISHABLE_KEY}
 --    body:   {"p_cid":"3f2c9a1e-…","p_token":"4c1f…","p_pin":"1234",
---             "p_profile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss","done":true}}
---    응답:   {"ok":true,"memberProfile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss",
+--             "p_profile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss","phone":"010-1234-5678","done":true}}
+--    응답:   {"ok":true,"memberProfile":{"sex":"f","age":29,"height":163,"weight":54.5,"purpose":"fat_loss","phone":"01012345678",
 --                                      "done":true,"skipped":false,"updatedAt":"2026-12-21T05:10:00.000Z"}}
+--    · phone 은 선택 — 빈 값 허용, 입력 시 숫자 8~15자리(서버가 숫자만 남겨 저장 · 예 010-1234-5678 → 01012345678).
 --            {"ok":false,"pin_required":true}                  ← PIN 필요 / 불일치 (5회 실패 시 locked:true · 5분 잠금)
 --            {"ok":false,"error":"not_found"}                  ← 링크 토큰 불일치 · 삭제된 회원
 --            {"ok":false,"error":"invalid_profile","field":"age"}   ← 값 범위 오류

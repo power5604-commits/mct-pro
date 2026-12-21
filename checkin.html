@@ -725,6 +725,9 @@
   .profile-actions .sec-btn { flex: 0 0 96px; min-height: 46px; font-size: 13px; font-weight: 800; }
   .profile-actions .primary-btn { flex: 1; margin-top: 0; padding: 13px 10px; font-size: 14px; }
   .profile-error { margin-top: 10px; }
+  .profile-phone { margin-top: 2px; }
+  .profile-phone input { width: 100%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 12px; padding: 11px 12px; font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.01em; outline: none; min-width: 0; }
+  .profile-phone input:focus { border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -1154,6 +1157,8 @@
       <button class="chip" type="button" data-purpose="strength" aria-pressed="false">근력·탄력</button>
       <button class="chip" type="button" data-purpose="fitness" aria-pressed="false">체력·유지</button>
     </div>
+    <div class="sub-title"><span>연락처 (선택)</span><span class="hint">비워도 돼요 · PT 일정·안내 연락에만 써요</span></div>
+    <div class="profile-phone"><input id="m-profile-phone" type="tel" inputmode="tel" maxlength="20" placeholder="예: 010-1234-5678" aria-label="연락처 (선택)" autocomplete="tel"></div>
     <div class="cloud-status warn profile-error" id="m-profile-error" role="alert" hidden></div>
     <div class="profile-actions">
       <button class="sec-btn" id="m-profile-skip" type="button">건너뛰기</button>
@@ -4220,6 +4225,7 @@
     errHeight: '키를 100~230cm 사이 숫자로 입력해 주세요.',
     errWeight: '현재 체중을 20~300kg 사이 숫자로 입력해 주세요.',
     errPurpose: '운동 목적을 하나 골라 주세요.',
+    errPhone: '연락처는 숫자 8~15자리로 입력해 주세요. (예: 010-1234-5678)',
     savedWeight: '기초 정보를 저장했어요 · 오늘 체중도 채워 뒀어요',
     saved: '기초 정보를 저장했어요.',
     skipped: '나중에 상단 👤 내 정보에서 언제든 입력할 수 있어요.',
@@ -4232,6 +4238,30 @@
     var s = String(v === null || v === undefined ? '' : v);
     return PROFILE_PURPOSES.indexOf(s) >= 0 ? s : '';
   }
+  // 연락처(선택): 숫자 8~15자리만 허용, 한국 번호는 보기 좋게 하이픈을 자동으로 넣는다
+  function normalizePhone(v) {
+    var raw = String(v === null || v === undefined ? '' : v).trim();
+    var digits = raw.replace(/[^0-9]/g, '');
+    if (!digits || digits.length < 8 || digits.length > 15) return '';
+    if (raw.charAt(0) === '+') return '+' + digits;
+    if (digits.length === 11) return digits.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3');
+    if (digits.length === 10) {
+      if (digits.slice(0, 2) === '02') return digits.replace(/^(02)(\d{4})(\d{4})$/, '$1-$2-$3');
+      return digits.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+    }
+    if (digits.length === 9 && digits.slice(0, 2) === '02') return digits.replace(/^(02)(\d{3})(\d{4})$/, '$1-$2-$3');
+    return digits;
+  }
+  function formatPhoneInput(n) {
+    if (!n) return;
+    var raw = String(n.value || '').trim();
+    var digits = raw.replace(/[^0-9]/g, '');
+    if (!digits || raw.charAt(0) === '+') return;
+    if (digits.length === 11 || digits.length === 10 || (digits.length === 9 && digits.slice(0, 2) === '02')) {
+      var f = normalizePhone(digits);
+      if (f && f !== raw) n.value = f;
+    }
+  }
   function normalizeProfile(raw) {
     if (!raw || typeof raw !== 'object') return null;
     var sex = (raw.sex === 'm' || raw.sex === 'f') ? raw.sex : '';
@@ -4242,11 +4272,12 @@
     var weight = num(raw.weight);
     if (weight !== null) { weight = round1(weight); if (weight < 20 || weight > 300) weight = null; }
     var purpose = profilePurposeKey(raw.purpose);
+    var phone = normalizePhone(raw.phone);
     var done = raw.done === true;
     var skipped = raw.skipped === true;
     var updatedAt = tsOf(raw.updatedAt);
-    if (!done && !skipped && !sex && age === null && height === null && weight === null && !purpose) return null;
-    return { sex: sex, age: age, height: height, weight: weight, purpose: purpose, done: done, skipped: skipped, updatedAt: updatedAt };
+    if (!done && !skipped && !sex && age === null && height === null && weight === null && !purpose && !phone) return null;
+    return { sex: sex, age: age, height: height, weight: weight, purpose: purpose, phone: phone, done: done, skipped: skipped, updatedAt: updatedAt };
   }
   function profileFieldsComplete(p) {
     return !!(p && p.sex && p.age !== null && p.age !== undefined && p.height !== null && p.height !== undefined &&
@@ -4303,6 +4334,8 @@
     if (h) h.value = num(p.height) !== null ? String(round1(p.height)) : '';
     var w = el('m-profile-weight');
     if (w) w.value = wPrefill !== null ? String(round1(wPrefill)) : '';
+    var ph = el('m-profile-phone');
+    if (ph) ph.value = normalizePhone(p.phone) || '';
     setProfileText('m-profile-title', profileEditMode ? PROFILE_T.titleEdit : PROFILE_T.titleSetup);
     setProfileText('m-profile-save', profileEditMode ? PROFILE_T.saveEdit : PROFILE_T.saveSetup);
     setProfileText('m-profile-skip', profileEditMode ? PROFILE_T.skipEdit : PROFILE_T.skipSetup);
@@ -4319,7 +4352,8 @@
       purpose: purposeSel ? String(purposeSel.getAttribute('data-purpose') || '') : '',
       age: num(el('m-profile-age') && el('m-profile-age').value),
       height: num(el('m-profile-height') && el('m-profile-height').value),
-      weight: num(el('m-profile-weight') && el('m-profile-weight').value)
+      weight: num(el('m-profile-weight') && el('m-profile-weight').value),
+      phone: String((el('m-profile-phone') && el('m-profile-phone').value) || '').trim()
     };
   }
   function profileFormError(v) {
@@ -4328,6 +4362,7 @@
     if (v.height === null || v.height < 100 || v.height > 230) return PROFILE_T.errHeight;
     if (v.weight === null || v.weight < 20 || v.weight > 300) return PROFILE_T.errWeight;
     if (!profilePurposeKey(v.purpose)) return PROFILE_T.errPurpose;
+    if (v.phone && !normalizePhone(v.phone)) return PROFILE_T.errPhone;
     return '';
   }
   function fillTodayWeightFromProfile(m, weight) {
@@ -4346,7 +4381,7 @@
     }
     var p = m.profile || {};
     var payload = p.done === true
-      ? { sex: p.sex, age: p.age, height: p.height, weight: p.weight, purpose: p.purpose, done: true }
+      ? { sex: p.sex, age: p.age, height: p.height, weight: p.weight, purpose: p.purpose, phone: p.phone || '', done: true }
       : { skipped: true };
     var body = {
       p_cid: m.id,
@@ -4401,7 +4436,7 @@
     var now = Date.now();
     var prof = {
       sex: v.sex, age: Math.round(v.age), height: round1(v.height), weight: round1(v.weight),
-      purpose: profilePurposeKey(v.purpose), done: true, skipped: false, updatedAt: now
+      purpose: profilePurposeKey(v.purpose), phone: normalizePhone(v.phone), done: true, skipped: false, updatedAt: now
     };
     m.profile = prof;
     m.profileSetupDone = true;
@@ -5906,6 +5941,10 @@
     ['m-profile-age', 'm-profile-height', 'm-profile-weight'].forEach(function (id) {
       on(id, 'input', function () { showProfileError(''); });
     });
+    on('m-profile-phone', 'input', function (e) {
+      showProfileError('');
+      formatPhoneInput(e && e.target);
+    });
     Array.prototype.forEach.call(document.querySelectorAll('#m-profile-sex .chip'), function (b) {
       b.addEventListener('click', function () { profileChipPick('m-profile-sex', 'data-sex', b.getAttribute('data-sex')); showProfileError(''); });
     });
@@ -6116,7 +6155,8 @@
       maybeOpen: maybeOpenProfileSetup,
       sync: function () { return syncMemberProfile(curMember()); },
       syncMember: syncMemberProfile,
-      normalize: normalizeProfile
+      normalize: normalizeProfile,
+      normalizePhone: normalizePhone
     },
     refreshProfile: refreshProfile,
     unlockPin: unlockPin,
