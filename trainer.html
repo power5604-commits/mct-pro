@@ -276,6 +276,11 @@
   .ot-field small { flex: 0 0 78px; color: var(--muted); font-weight: 800; font-size: 11.5px; }
   .ot-field span { flex: 1; min-width: 0; word-break: break-word; }
   .ot-field a { color: var(--accent-ink); font-weight: 800; text-decoration: none; }
+  /* OT 현장 전용 세션(ot-session.html) 진입 버튼 — 회원 명단 없이 오늘 OT 손님만 본다 */
+  .ot-session-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ot-session-bar .primary-btn { width: auto; flex: 0 0 auto; margin-top: 0; padding: 11px 16px; font-size: 13px; border-radius: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+  .ot-session-bar .hint { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  a.sec-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
   /* 상단 3탭(관리 회원 | 🆕 OT 예약 | ⚙️ 등록·백업) — 본문 영역은 한 번에 하나만 보여 준다 */
   body.ot-mode #t-member-bar, body.ot-mode #main-tabs, body.ot-mode #v-setup,
   body.ot-mode #v-trainer, body.ot-mode #panel-workout,
@@ -839,6 +844,10 @@
 
   <!-- ================= OT 예약 ================= -->
   <section id="v-ot">
+    <div class="ot-session-bar">
+      <a class="primary-btn sm" id="t-ot-walkin" href="ot-session.html">🎯 워크인 OT 시작</a>
+      <span class="hint">현장에서 바로 OT 진행 · 회원 명단은 보이지 않아요</span>
+    </div>
     <div class="card">
       <div class="card-label"><span>🆕 OT · 상담 예약 신청자</span><button class="sec-btn" id="t-ot-refresh" type="button">새로고침</button></div>
       <div class="ot-pills" id="t-ot-pills"></div>
@@ -850,6 +859,7 @@
       <div class="row wrap" style="margin-top:10px">
         <button class="sec-btn" id="t-ot-cal" type="button">📅 구글 캘린더에 추가</button>
         <button class="sec-btn" id="t-ot-convert" type="button">✅ 정식 회원으로 전환</button>
+        <a class="sec-btn" id="t-ot-session" href="ot-session.html">🎯 OT 진행</a>
       </div>
       <div class="delta-note" id="t-ot-cal-hint" style="text-align:left;color:#b45309;font-weight:700" hidden></div>
       <div class="row wrap" style="margin-top:8px">
@@ -6929,6 +6939,10 @@
   function otQuery(path, opts) {
     return (typeof authOn === 'function' && authOn()) ? authFetch(path, opts) : cloudFetch(path, opts);
   }
+  // 현장 OT 전용 페이지 주소 (예약 신청 ?inq=<id>, 워크인은 인자 없이)
+  function otSessionUrl(id) {
+    return 'ot-session.html' + (id ? '?inq=' + encodeURIComponent(String(id)) : '');
+  }
   function otFind(id) {
     var list = otState.list || [];
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
@@ -7058,6 +7072,8 @@
   }
   function otRenderDetail(row) {
     setText('t-ot-name', row.name || '—');
+    var sess = el('t-ot-session');
+    if (sess) sess.setAttribute('href', otSessionUrl(row.id));
     var badge = el('t-ot-badge');
     if (badge) {
       badge.textContent = otStatusOf(row);
@@ -7471,6 +7487,7 @@
       calendarUrl: otCalendarUrl,
       calendarPlan: otCalendarPlan,
       reconvertTarget: function () { return otReconvertId; },
+      sessionUrl: otSessionUrl,
       convert: otConvert,
       toggleDone: otToggleDone,
       remove: otDelete,

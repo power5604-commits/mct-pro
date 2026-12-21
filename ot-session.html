@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101310" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>MCT OT 현장 진단 · MCT GYM 신촌점</title>
+<style>
+  :root {
+    --bg: #f6f7f5;
+    --surface: #ffffff;
+    --surface-2: #eef1ec;
+    --ink: #171a16;
+    --muted: #667063;
+    --line: #dfe4dc;
+    --accent: #16a34a;
+    --accent-2: #15803d;
+    --accent-soft: #dcfce7;
+    --accent-ink: #14532d;
+    --good: #16a34a;
+    --good-soft: #dcfce7;
+    --good-ink: #14532d;
+    --warn: #ea580c;
+    --warn-soft: #ffedd5;
+    --warn-ink: #9a3412;
+    --bad: #dc2626;
+    --bad-soft: #fee2e2;
+    --bad-ink: #991b1b;
+    --shadow: 0 2px 10px rgba(20, 26, 18, 0.05);
+    --shadow-lg: 0 14px 34px -12px rgba(21, 128, 61, 0.45);
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101310;
+      --surface: #181c18;
+      --surface-2: #222822;
+      --ink: #eef2ec;
+      --muted: #9aa596;
+      --line: #2b332a;
+      --accent: #22c55e;
+      --accent-2: #16a34a;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-ink: #86efac;
+      --good: #22c55e;
+      --good-soft: rgba(34, 197, 94, 0.16);
+      --good-ink: #86efac;
+      --warn: #fb923c;
+      --warn-soft: rgba(251, 146, 60, 0.16);
+      --warn-ink: #fdba74;
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.18);
+      --bad-ink: #fca5a5;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 14px 34px -12px rgba(0, 0, 0, 0.6);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    line-height: 1.45; -webkit-text-size-adjust: 100%;
+  }
+  button { font-family: inherit; color: inherit; cursor: pointer; }
+  input, textarea { font-family: inherit; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px calc(44px + env(safe-area-inset-bottom)); }
+
+  /* ---------- header ---------- */
+  .ot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none;
+    background: linear-gradient(135deg, #22c55e, #16a34a); color: #ffffff;
+    font-weight: 900; font-size: 16px; letter-spacing: -0.04em;
+    box-shadow: 0 8px 18px -8px rgba(34, 197, 94, 0.55);
+  }
+  .brand-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .brand-copy small { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); white-space: nowrap; }
+  .brand-copy h1 { margin: 0; font-size: 17.5px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+  .head-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .auth-chip {
+    display: inline-flex; align-items: center; height: 32px; padding: 0 9px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+    font-size: 10.5px; font-weight: 800; white-space: nowrap;
+  }
+  .auth-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .top-link {
+    display: inline-flex; align-items: center; height: 32px; padding: 0 9px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: 11px; font-weight: 800; text-decoration: none; white-space: nowrap;
+  }
+
+  .privacy-strip {
+    display: flex; gap: 6px; align-items: flex-start;
+    background: var(--accent-soft); color: var(--accent-ink);
+    border-radius: 12px; padding: 8px 10px; margin-bottom: 10px;
+    font-size: 11.5px; font-weight: 700; line-height: 1.4;
+  }
+
+  /* ---------- step bar ---------- */
+  .stepbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+  .step-btn {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--surface); text-align: left; min-height: 52px;
+  }
+  .step-btn .step-num { font-size: 9.5px; font-weight: 900; letter-spacing: 0.08em; color: var(--muted); }
+  .step-btn .step-name { font-size: 12px; font-weight: 800; white-space: nowrap; letter-spacing: -0.01em; }
+  .step-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; box-shadow: 0 8px 18px -10px rgba(22, 163, 74, 0.7); }
+  .step-btn.active .step-num { color: rgba(255, 255, 255, 0.85); }
+  .step-btn.reached:not(.active) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .step-btn:disabled { opacity: 0.55; cursor: default; }
+
+  /* ---------- inquiry banner ---------- */
+  .inquiry-banner {
+    background: var(--surface); border: 1px solid var(--accent); border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 10px; font-size: 12px; line-height: 1.55;
+  }
+  .inquiry-banner .inq-head { font-weight: 900; font-size: 12.5px; color: var(--accent-ink); margin-bottom: 3px; }
+  .inquiry-banner p { margin: 2px 0; color: var(--ink); word-break: break-word; }
+  .inquiry-banner p b { color: var(--muted); font-weight: 800; margin-right: 4px; }
+  .inquiry-banner p.inq-warn { color: var(--warn-ink); font-weight: 800; }
+
+  /* ---------- cards & fields ---------- */
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .card-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; margin-bottom: 10px; }
+  .badge {
+    display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 8px;
+    font-size: 10.5px; font-weight: 800; background: var(--surface-2); color: var(--muted); white-space: nowrap;
+  }
+  .badge.accent { background: var(--accent-soft); color: var(--accent-ink); }
+  .field { margin-bottom: 10px; }
+  .field label, .label, .field-label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 5px; }
+  .field label em, .label em { font-style: normal; color: var(--bad); }
+  .field small, .field-label small { font-weight: 700; color: var(--muted); opacity: 0.85; margin-left: 2px; }
+  .input {
+    width: 100%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; padding: 11px 12px; font-size: 16px; font-weight: 700;
+    outline: none; min-height: 48px; min-width: 0;
+  }
+  .input::placeholder { color: var(--muted); opacity: 0.65; font-size: 13.5px; font-weight: 600; }
+  .input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15); }
+  .textarea { min-height: 88px; resize: vertical; line-height: 1.5; font-weight: 600; font-size: 16px; }
+  .unit-wrap { position: relative; }
+  .unit-wrap .input { padding-right: 30px; }
+  .unit-wrap .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11.5px; font-weight: 800; color: var(--muted); pointer-events: none; }
+  .field-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .field-grid-3 .field { margin-bottom: 0; }
+  .pill-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pick-btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; min-height: 50px; font-size: 15px; font-weight: 800;
+  }
+  .pick-btn.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); }
+  .goal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .goal-btn {
+    display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); border-radius: 14px; padding: 10px 10px; min-height: 54px;
+    font-size: 13.5px; font-weight: 800; text-align: left;
+  }
+  .goal-btn .goal-emoji { font-size: 18px; line-height: 1; flex: none; }
+  .goal-btn .goal-name { min-width: 0; white-space: nowrap; }
+  .goal-btn.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  /* ---------- live Mifflin-St Jeor card ---------- */
+  .calc-live {
+    position: sticky; bottom: 10px; z-index: 5;
+    background: linear-gradient(135deg, #16a34a, #15803d); color: #ffffff;
+    border-radius: 18px; padding: 11px 14px 10px; margin: 0 0 10px;
+    box-shadow: var(--shadow-lg);
+  }
+  .calc-live-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .calc-live-label { font-size: 11.5px; font-weight: 800; opacity: 0.92; white-space: nowrap; }
+  .calc-live-top strong { font-size: 21px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+  .calc-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 7px; }
+  .calc-macros .macro {
+    display: flex; align-items: baseline; justify-content: center; gap: 4px;
+    background: rgba(255, 255, 255, 0.16); border-radius: 10px; padding: 5px 4px;
+    font-size: 11.5px; white-space: nowrap;
+  }
+  .calc-macros .macro i { font-style: normal; opacity: 0.85; font-weight: 700; }
+  .calc-macros .macro b { font-weight: 900; font-size: 13px; }
+  .calc-detail { margin: 6px 0 0; font-size: 10.5px; font-weight: 600; opacity: 0.88; line-height: 1.4; }
+
+  /* ---------- buttons ---------- */
+  .primary-btn {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px;
+    border: 0; border-radius: 16px; background: var(--accent); color: #ffffff;
+    font-size: 15.5px; font-weight: 900; letter-spacing: -0.01em; padding: 12px 14px;
+    box-shadow: 0 10px 22px -12px rgba(22, 163, 74, 0.8);
+  }
+  .primary-btn:active { opacity: 0.9; transform: scale(0.995); }
+  .primary-btn:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; cursor: default; }
+  .ghost-btn {
+    display: flex; align-items: center; justify-content: center; min-height: 54px;
+    border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink);
+    font-size: 14px; font-weight: 800; padding: 12px 14px; white-space: nowrap;
+  }
+  .copy-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 54px;
+    border: 2px solid var(--accent); border-radius: 16px; background: var(--surface); color: var(--accent-ink);
+    font-size: 15.5px; font-weight: 900; margin-bottom: 8px;
+  }
+  .copy-btn:active { background: var(--accent-soft); }
+  .convert-btn { margin-bottom: 6px; }
+  .step-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 4px; }
+  .step-actions .ghost-btn { padding: 12px 14px; }
+
+  /* ---------- step 2 : check cards ---------- */
+  .check-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding: 0 2px; }
+  .check-top-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .check-top-copy strong { font-size: 15px; font-weight: 900; }
+  .check-top-copy span { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .mini-btn {
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    border-radius: 999px; padding: 8px 11px; font-size: 11.5px; font-weight: 800; white-space: nowrap; flex: none;
+  }
+  .check-list { display: grid; gap: 9px; margin-bottom: 12px; }
+  .check-card {
+    background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line);
+    border-radius: 16px; padding: 11px 12px 10px; box-shadow: var(--shadow);
+  }
+  .check-card[data-status="good"] { border-left-color: var(--good); }
+  .check-card[data-status="warn"] { border-left-color: var(--warn); }
+  .check-card[data-status="bad"] { border-left-color: var(--bad); }
+  .check-head { display: flex; align-items: center; gap: 7px; }
+  .check-num { width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 900; display: grid; place-items: center; flex: none; }
+  .check-head h3 { margin: 0; font-size: 14.5px; font-weight: 900; letter-spacing: -0.01em; }
+  .check-cue { margin: 2px 0 8px; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .status-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .st-pill {
+    min-height: 46px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 12px; font-size: 12px; font-weight: 800; padding: 0 4px;
+    white-space: nowrap; letter-spacing: -0.02em;
+  }
+  .st-pill.st-good.selected { background: var(--good-soft); border-color: var(--good); color: var(--good-ink); box-shadow: inset 0 0 0 1px var(--good); }
+  .st-pill.st-warn.selected { background: var(--warn-soft); border-color: var(--warn); color: var(--warn-ink); box-shadow: inset 0 0 0 1px var(--warn); }
+  .st-pill.st-bad.selected { background: var(--bad-soft); border-color: var(--bad); color: var(--bad-ink); box-shadow: inset 0 0 0 1px var(--bad); }
+  .note-input {
+    width: 100%; margin-top: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    border-radius: 10px; padding: 9px 10px; font-size: 16px; font-weight: 600; outline: none; min-height: 42px;
+  }
+  .note-input::placeholder { font-size: 12px; color: var(--muted); opacity: 0.78; font-weight: 600; }
+  .note-input:focus { border-color: var(--accent); background: var(--surface); }
+
+  /* ---------- step 3 : diagnostic sheet ---------- */
+  .diag-card {
+    position: relative; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+    padding: 16px 14px 12px; box-shadow: var(--shadow); margin-bottom: 10px;
+  }
+  .diag-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, #22c55e, #16a34a); }
+  .diag-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .diag-kicker { display: block; font-size: 10.5px; font-weight: 900; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 2px; }
+  .diag-head h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+  .diag-date { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; padding-top: 4px; }
+  .diag-who { padding-bottom: 11px; border-bottom: 1px dashed var(--line); margin-bottom: 11px; }
+  .diag-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .diag-name-row strong { font-size: 21px; font-weight: 900; letter-spacing: -0.02em; }
+  .goal-badge { display: inline-flex; align-items: center; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); padding: 4px 10px; font-size: 11.5px; font-weight: 900; }
+  .diag-meta { margin-top: 3px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .diag-nutri { display: grid; grid-template-columns: 1.05fr 1fr; gap: 8px; margin-bottom: 13px; }
+  .diag-kcal { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 14px; padding: 9px 11px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .diag-kcal small { font-size: 10.5px; font-weight: 800; color: var(--accent-ink); opacity: 0.85; }
+  .diag-kcal strong { font-size: 19px; font-weight: 900; color: var(--accent-ink); letter-spacing: -0.02em; white-space: nowrap; }
+  .diag-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .diag-macros span { background: var(--surface-2); border-radius: 12px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+  .diag-macros small { font-size: 10px; font-weight: 800; color: var(--muted); }
+  .diag-macros b { font-size: 13px; font-weight: 900; white-space: nowrap; }
+  .diag-section { margin-bottom: 12px; }
+  .diag-section h3 { margin: 0 0 7px; font-size: 13px; font-weight: 900; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .diag-section h3 small { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .diag-status { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+  .diag-status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface-2); border: 1px solid transparent; border-radius: 11px; padding: 8px 10px; }
+  .diag-status-row.is-priority { border-color: var(--accent); }
+  .diag-status-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .diag-status-name { font-size: 12.5px; font-weight: 800; line-height: 1.35; }
+  .diag-status-note { font-size: 11px; font-weight: 600; color: var(--muted); word-break: break-word; }
+  .st-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 900; white-space: nowrap; flex: none; }
+  .st-badge.st-good { background: var(--good-soft); color: var(--good-ink); }
+  .st-badge.st-warn { background: var(--warn-soft); color: var(--warn-ink); }
+  .st-badge.st-bad { background: var(--bad-soft); color: var(--bad-ink); }
+  .st-badge.st-none { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+  .prio-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .prio-chip {
+    display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--muted); border-radius: 999px; padding: 8px 11px; font-size: 12px; font-weight: 800; white-space: nowrap;
+  }
+  .prio-chip.selected { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .prio-chip.selected.st-warn { background: var(--warn); border-color: var(--warn); color: #ffffff; }
+  .prio-chip.selected.st-bad { background: var(--bad); border-color: var(--bad); color: #ffffff; }
+  .prio-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; counter-reset: prio; }
+  .prio-list li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 900; }
+  .prio-list li::before {
+    counter-increment: prio; content: counter(prio);
+    width: 21px; height: 21px; border-radius: 50%; background: var(--accent); color: #ffffff;
+    font-size: 11px; font-weight: 900; display: grid; place-items: center; flex: none;
+  }
+  .prio-empty { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.5; }
+  .diag-memo { margin: 0; background: var(--surface-2); border-radius: 12px; padding: 9px 11px; font-size: 12.5px; font-weight: 600; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .diag-footer { margin-top: 13px; padding-top: 10px; border-top: 1px dashed var(--line); text-align: center; font-size: 11.5px; font-weight: 900; color: var(--muted); letter-spacing: 0.01em; }
+
+  /* ---------- convert status ---------- */
+  .convert-state { margin: 6px 2px 0; font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.5; }
+  .convert-state a { color: var(--accent-ink); font-weight: 900; text-decoration: underline; }
+  .convert-note {
+    margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; line-height: 1.5;
+    background: var(--warn-soft); color: var(--warn-ink); border: 1px solid rgba(234, 88, 12, 0.35);
+  }
+  .convert-note a { color: inherit; font-weight: 900; text-decoration: underline; }
+  .convert-result {
+    background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 16px;
+    padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .convert-result strong { font-size: 14.5px; font-weight: 900; color: var(--accent-ink); }
+  .convert-result small { font-size: 11.5px; font-weight: 700; color: var(--accent-ink); opacity: 0.9; line-height: 1.5; }
+  .convert-result a { font-size: 12.5px; font-weight: 900; color: var(--accent-ink); text-decoration: underline; margin-top: 2px; }
+  #step3-back { margin-top: 10px; width: 100%; }
+
+  .page-foot { margin-top: 16px; text-align: center; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 100; max-width: calc(100vw - 32px);
+    background: #171a16; color: #ffffff; border-radius: 999px; padding: 11px 18px;
+    font-size: 12.5px; font-weight: 800; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    text-align: center; pointer-events: none;
+  }
+  @media (prefers-color-scheme: dark) { .toast { background: #eef2ec; color: #171a16; } }
+
+  /* ---------- tablet (iPad 768px+) ---------- */
+  @media (min-width: 700px) {
+    .wrap { max-width: 820px; padding: 22px 26px 56px; }
+    .brand-mark { width: 42px; height: 42px; font-size: 18px; border-radius: 13px; }
+    .brand-copy small { font-size: 11.5px; }
+    .brand-copy h1 { font-size: 21px; }
+    .auth-chip, .top-link { height: 36px; padding: 0 13px; font-size: 12px; }
+    .privacy-strip { font-size: 12.5px; padding: 9px 12px; }
+    .step-btn { min-height: 60px; padding: 10px 13px; }
+    .step-btn .step-num { font-size: 10.5px; }
+    .step-btn .step-name { font-size: 14px; }
+    .card { padding: 18px; }
+    .card-label { font-size: 14.5px; }
+    .field label, .label, .field-label { font-size: 13px; }
+    .goal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .goal-btn { font-size: 14.5px; min-height: 60px; }
+    .pick-btn { min-height: 54px; font-size: 16px; }
+    .calc-live { padding: 13px 18px 12px; }
+    .calc-live-top strong { font-size: 25px; }
+    .calc-live-label { font-size: 13px; }
+    .calc-macros .macro { font-size: 13px; padding: 7px 4px; }
+    .calc-macros .macro b { font-size: 15px; }
+    .calc-detail { font-size: 12px; }
+    .check-top-copy strong { font-size: 17px; }
+    .check-top-copy span { font-size: 12px; }
+    .mini-btn { font-size: 13px; padding: 9px 14px; }
+    .check-card {
+      display: grid; grid-template-columns: minmax(0, 1fr) 350px;
+      grid-template-areas: "head status" "cue status" "note status";
+      column-gap: 16px; align-items: center; padding: 13px 15px;
+    }
+    .check-head { grid-area: head; }
+    .check-cue { grid-area: cue; margin-bottom: 0; font-size: 12px; }
+    .status-row { grid-area: status; }
+    .note-input { grid-area: note; }
+    .check-head h3 { font-size: 16px; }
+    .st-pill { min-height: 50px; font-size: 13.5px; }
+    .diag-card { padding: 22px 22px 16px; }
+    .diag-head h2 { font-size: 24px; }
+    .diag-name-row strong { font-size: 24px; }
+    .diag-kcal strong { font-size: 23px; }
+    .diag-macros b { font-size: 15px; }
+    .diag-status-name { font-size: 14px; }
+    .diag-status-note { font-size: 12.5px; }
+    .st-badge { font-size: 12.5px; padding: 5px 11px; }
+    .prio-chip { font-size: 13px; padding: 9px 13px; }
+    .prio-list li { font-size: 15px; }
+    .diag-memo { font-size: 14px; }
+    .diag-footer { font-size: 13px; }
+    .copy-btn, .primary-btn, .ghost-btn { font-size: 16px; min-height: 58px; }
+    .convert-state, .convert-note { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="ot-head">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <div class="brand-copy">
+        <small>MCT GYM 신촌점 · OT</small>
+        <h1>OT 현장 진단</h1>
+      </div>
+    </div>
+    <div class="head-right">
+      <span class="auth-chip" id="auth-chip">🔒 로그인 전</span>
+      <a class="top-link" id="to-trainer" href="trainer.html">트레이너</a>
+    </div>
+  </header>
+
+  <div class="privacy-strip" id="privacy-strip">🙈 회원 명단·다른 회원 정보는 이 화면에 표시되지 않아요. 오늘 OT 손님 정보만 입력됩니다.</div>
+
+  <nav class="stepbar" id="stepbar" aria-label="OT 진행 단계">
+    <button type="button" class="step-btn active" id="step-btn-1" data-step="1" aria-current="step"><span class="step-num">STEP 1</span><span class="step-name">기본·목표</span></button>
+    <button type="button" class="step-btn" id="step-btn-2" data-step="2" disabled><span class="step-num">STEP 2</span><span class="step-name">체형·동작 체크</span></button>
+    <button type="button" class="step-btn" id="step-btn-3" data-step="3" disabled><span class="step-num">STEP 3</span><span class="step-name">진단 요약</span></button>
+  </nav>
+
+  <div class="inquiry-banner" id="inquiry-banner" hidden></div>
+
+  <main>
+    <!-- ================= STEP 1 : 기본 · 목표 ================= -->
+    <section class="panel" id="step-1" data-step="1" aria-label="① 기본·목표">
+      <div class="card">
+        <div class="card-label"><span>① 기본 · 목표</span><span class="badge accent" id="inq-badge" hidden>🎯 예약 정보 불러옴</span></div>
+        <div class="field">
+          <label for="ot-name">이름 <em>*</em></label>
+          <input id="ot-name" class="input" type="text" maxlength="20" placeholder="예: 김서연" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="ot-phone">연락처 <small>선택</small></label>
+          <input id="ot-phone" class="input" type="tel" inputmode="tel" maxlength="17" placeholder="010-1234-5678" autocomplete="off">
+        </div>
+        <div class="field">
+          <span class="label" id="lbl-sex">성별 <em>*</em></span>
+          <div class="pill-2" role="group" aria-labelledby="lbl-sex">
+            <button type="button" class="pick-btn" id="sex-m" data-sex="m" aria-pressed="false">남</button>
+            <button type="button" class="pick-btn" id="sex-f" data-sex="f" aria-pressed="false">여</button>
+          </div>
+        </div>
+        <div class="field-grid-3">
+          <div class="field">
+            <label for="ot-age">나이 <em>*</em></label>
+            <div class="unit-wrap"><input id="ot-age" class="input" type="text" inputmode="numeric" maxlength="3" placeholder="28" autocomplete="off"><span class="unit">세</span></div>
+          </div>
+          <div class="field">
+            <label for="ot-height">키 <em>*</em></label>
+            <div class="unit-wrap"><input id="ot-height" class="input" type="text" inputmode="decimal" maxlength="5" placeholder="165" autocomplete="off"><span class="unit">cm</span></div>
+          </div>
+          <div class="field">
+            <label for="ot-weight">현재 체중 <em>*</em></label>
+            <div class="unit-wrap"><input id="ot-weight" class="input" type="text" inputmode="decimal" maxlength="5" placeholder="58.5" autocomplete="off"><span class="unit">kg</span></div>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <span class="label" id="lbl-goal">운동 목표 <em>*</em></span>
+          <div class="goal-grid" role="group" aria-labelledby="lbl-goal">
+            <button type="button" class="goal-btn" id="goal-diet" data-goal="diet" aria-pressed="false"><span class="goal-emoji" aria-hidden="true">🔥</span><span class="goal-name">체지방 감량</span></button>
+            <button type="button" class="goal-btn" id="goal-muscle" data-goal="muscle" aria-pressed="false"><span class="goal-emoji" aria-hidden="true">💪</span><span class="goal-name">근비대·체력</span></button>
+            <button type="button" class="goal-btn" id="goal-posture" data-goal="posture" aria-pressed="false"><span class="goal-emoji" aria-hidden="true">🧘</span><span class="goal-name">통증·체형 교정</span></button>
+            <button type="button" class="goal-btn" id="goal-bodyprofile" data-goal="bodyprofile" aria-pressed="false"><span class="goal-emoji" aria-hidden="true">📸</span><span class="goal-name">바디프로필</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-live" id="calc-card" role="status" aria-live="polite">
+        <div class="calc-live-top">
+          <span class="calc-live-label">🔥 목표 칼로리</span>
+          <strong id="calc-target">—</strong>
+        </div>
+        <div class="calc-macros">
+          <span class="macro"><i>단백질</i><b id="calc-pro">—</b></span>
+          <span class="macro"><i>탄수</i><b id="calc-carb">—</b></span>
+          <span class="macro"><i>지방</i><b id="calc-fat">—</b></span>
+        </div>
+        <div class="calc-detail" id="calc-detail">성별·나이·키·체중을 입력하면 Mifflin-St Jeor로 자동 계산돼요.</div>
+      </div>
+
+      <button type="button" class="primary-btn" id="to-step-2">다음 · 체형·동작 체크 →</button>
+    </section>
+
+    <!-- ================= STEP 2 : 체형 · 동작 체크 ================= -->
+    <section class="panel" id="step-2" data-step="2" aria-label="② 체형·동작 체크" hidden>
+      <div class="check-top">
+        <div class="check-top-copy">
+          <strong>② 체형 · 동작 체크</strong>
+          <span>각 항목을 한 번씩 탭하세요 · 메모는 선택이에요</span>
+        </div>
+        <button type="button" class="mini-btn" id="all-good">✅ 전체 양호</button>
+      </div>
+      <div class="check-list" id="check-list"></div>
+      <div class="card">
+        <label class="field-label" for="coach-note">💬 종합 코칭 메모 <small>선택</small></label>
+        <textarea id="coach-note" class="input textarea" maxlength="300" rows="3" placeholder="오늘 OT에서 전달할 핵심 포인트 · 다음에 이어갈 과제"></textarea>
+      </div>
+      <div class="step-actions">
+        <button type="button" class="ghost-btn" id="to-step-1">← 이전</button>
+        <button type="button" class="primary-btn" id="to-step-3">다음 · 진단 요약 →</button>
+      </div>
+    </section>
+
+    <!-- ================= STEP 3 : 진단 요약 · 마무리 ================= -->
+    <section class="panel" id="step-3" data-step="3" aria-label="③ 진단 요약·마무리" hidden>
+      <article class="diag-card" id="diag-card">
+        <div class="diag-head">
+          <div>
+            <span class="diag-kicker">MCT GYM 신촌점 · OT</span>
+            <h2>오늘의 OT 진단표</h2>
+          </div>
+          <span class="diag-date" id="diag-date"></span>
+        </div>
+        <div class="diag-who">
+          <div class="diag-name-row"><strong id="diag-name">—</strong><span class="goal-badge" id="diag-goal">—</span></div>
+          <div class="diag-meta" id="diag-meta"></div>
+        </div>
+        <div class="diag-nutri">
+          <div class="diag-kcal"><small>목표 칼로리</small><strong id="diag-kcal">—</strong></div>
+          <div class="diag-macros">
+            <span><small>단백질</small><b id="diag-pro">—</b></span>
+            <span><small>탄수</small><b id="diag-carb">—</b></span>
+            <span><small>지방</small><b id="diag-fat">—</b></span>
+          </div>
+        </div>
+        <div class="diag-section">
+          <h3>📊 체형 · 동작 체크</h3>
+          <ul class="diag-status" id="diag-status"></ul>
+        </div>
+        <div class="diag-section">
+          <h3>🎯 우선 교정 포인트 <small>탭해서 선택 · 해제</small></h3>
+          <div class="prio-chips" id="prio-chips"></div>
+          <ol class="prio-list" id="prio-list"></ol>
+          <p class="prio-empty" id="prio-empty" hidden></p>
+        </div>
+        <div class="diag-section" id="diag-memo-wrap" hidden>
+          <h3>💬 코칭 메모</h3>
+          <p class="diag-memo" id="diag-memo"></p>
+        </div>
+        <div class="diag-footer">MCT GYM 신촌점 · 송보민 트레이너</div>
+      </article>
+
+      <div class="convert-result" id="convert-result" hidden></div>
+
+      <button type="button" class="copy-btn" id="copy-summary">📋 카톡용 요약 복사</button>
+      <button type="button" class="primary-btn convert-btn" id="convert-btn">✅ 정식 회원으로 전환</button>
+      <p class="convert-state" id="convert-state"></p>
+      <p class="convert-note" id="convert-note" hidden></p>
+      <button type="button" class="ghost-btn" id="step3-back">← 체형 체크로 돌아가기</button>
+    </section>
+  </main>
+
+  <div class="page-foot">MCT PRO · OT 현장 전용 화면 · 회원 명단 미표시</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // =========================================================================
+  // 0. Helpers
+  // =========================================================================
+  function el(id) { return document.getElementById(id); }
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function num(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).replace(/,/g, '').trim();
+    if (!s) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  function round1(v) { return Math.round(Number(v) * 10) / 10; }
+  function fmtInt(n) {
+    var v = Math.round(Number(n));
+    if (!isFinite(v)) return '0';
+    return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  var WEEK_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  function fmtDateDot(d) { return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()); }
+  function fmtDateFull(d) { return fmtDateDot(d) + ' (' + WEEK_KO[d.getDay()] + ')'; }
+  function setText(id, text) { var n = el(id); if (n) n.textContent = text; return n; }
+
+  function uuidV4() {
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    } catch (e) {}
+    var bytes = new Uint8Array(16);
+    var ok = false;
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
+        crypto.getRandomValues(bytes); ok = true;
+      }
+    } catch (e) {}
+    if (!ok) { for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256); }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    var hex = '';
+    for (var j = 0; j < 16; j++) hex += ('0' + bytes[j].toString(16)).slice(-2);
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+  }
+  function newToken() { return uuidV4().replace(/-/g, ''); }
+
+  // 연락처(선택): 숫자 8~15자리, 한국 번호는 보기 좋게 하이픈(트레이너 페이지와 같은 규칙)
+  function normalizePhone(v) {
+    var raw = String(v === null || v === undefined ? '' : v).trim();
+    if (!raw || !/^\+?[0-9()\-\s]{8,24}$/.test(raw)) return '';
+    var digits = raw.replace(/[^0-9]/g, '');
+    if (!digits || digits.length < 8 || digits.length > 15) return '';
+    if (raw.charAt(0) === '+') return '+' + digits;
+    if (digits.length === 11) return digits.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3');
+    if (digits.length === 10) {
+      if (digits.slice(0, 2) === '02') return digits.replace(/^(02)(\d{4})(\d{4})$/, '$1-$2-$3');
+      return digits.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+    }
+    if (digits.length === 9 && digits.slice(0, 2) === '02') return digits.replace(/^(02)(\d{3})(\d{4})$/, '$1-$2-$3');
+    return digits;
+  }
+  function formatPhoneInput(node) {
+    if (!node) return;
+    var raw = String(node.value || '').trim();
+    var digits = raw.replace(/[^0-9]/g, '');
+    if (!digits || raw.charAt(0) === '+') return;
+    if (digits.length === 11 || digits.length === 10 || (digits.length === 9 && digits.slice(0, 2) === '02')) {
+      var f = normalizePhone(digits);
+      if (f && f !== raw) node.value = f;
+    }
+  }
+  function phoneDigits(v) { return String(v === null || v === undefined ? '' : v).replace(/[^0-9]/g, ''); }
+
+  function queryParam(name) {
+    var q = String((typeof location !== 'undefined' && location.search) || '').replace(/^\?/, '');
+    if (!q) return '';
+    var parts = q.split('&');
+    for (var i = 0; i < parts.length; i++) {
+      var kv = parts[i].split('=');
+      var k = kv[0] || '';
+      try { k = decodeURIComponent(k); } catch (e) {}
+      if (k === name) {
+        var v = kv.slice(1).join('=');
+        try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) {}
+        return v;
+      }
+    }
+    return '';
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = el('toast'); if (!t) return;
+    t.textContent = msg; t.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; toastTimer = null; }, 2600);
+  }
+
+  // =========================================================================
+  // 1. Constants (trainer.html 과 같은 키·기본 Supabase·계산식)
+  // =========================================================================
+  var DEFAULT_SB = { url: 'https://mygdlijzebbyjbkthrcc.supabase.co', key: 'sb_publishable_qkAa8_hK2jMUwuFu2RZWoA_W-cmbNvh' };
+  var CLOUD_KEY = 'mct_pickle_cloud_v1';
+  var AUTH_KEY = 'mct_trainer_auth_v1';
+  var OT_TABLE = 'pt_ot_inquiries';
+  var CLIENT_TABLE = 'pt_clients';
+  var ACTIVITY = 1.55; // 트레이너 OT 전환(otMacros)과 같은 활동량 계수(주 3~5회)
+  var UID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  var STATUS = {
+    good: { label: '✅ 양호', short: '양호', icon: '✅', note: '양호' },
+    warn: { label: '⚠️ 주의', short: '주의', icon: '⚠️', note: '주의' },
+    bad: { label: '🔴 교정 필요', short: '교정 필요', icon: '🔴', note: '교정' }
+  };
+  var STATUS_KEYS = ['good', 'warn', 'bad'];
+
+  var ITEMS = [
+    { id: 'neck', title: '거북목 (경추 정렬)', short: '거북목', cue: '귀가 어깨뼈 위에 오는지 · 측면에서 확인', noteHint: '예: 턱이 앞으로 나옴' },
+    { id: 'shoulder', title: '라운드숄더 (견갑 전인)', short: '라운드숄더', cue: '어깨가 앞으로 말리며 등이 굽는지', noteHint: '예: 오른쪽 어깨가 더 말림' },
+    { id: 'thoracic', title: '흉추·어깨 가동성', short: '흉추·어깨', cue: '팔을 벽에 붙여 올릴 때 흉추가 펴지는지', noteHint: '예: 팔 올릴 때 허리가 꺾임' },
+    { id: 'pelvis', title: '골반·요추 정렬', short: '골반·요추', cue: '골반 전방 경사 · 좌우 기울기', noteHint: '예: 전방 경사 · 허리 과신전' },
+    { id: 'ankle', title: '발목·스쿼트 패턴', short: '발목·스쿼트', cue: '발목 배굴 · 무릎이 발끝 방향으로 가는지', noteHint: '예: 발목 배굴 제한 · 무릎 안쪽' }
+  ];
+
+  var GOALS = [
+    { id: 'diet', label: '체지방 감량', emoji: '🔥', key: 'cut', purpose: 'fat_loss', adjust: -400, adjustText: '유지 −400 kcal' },
+    { id: 'muscle', label: '근비대·체력', emoji: '💪', key: 'bulk', purpose: 'strength', adjust: 300, adjustText: '유지 +300 kcal' },
+    { id: 'posture', label: '통증·체형 교정', emoji: '🧘', key: 'maintain', purpose: 'posture', adjust: 0, adjustText: '유지 칼로리' },
+    { id: 'bodyprofile', label: '바디프로필', emoji: '📸', key: 'cut', purpose: 'fat_loss', adjust: -400, adjustText: '유지 −400 kcal' }
+  ];
+
+  var INQ_GOAL_LABELS = { diet: '다이어트', posture: '체형교정', strength: '근력·체력', other: '기타' };
+  var INQ_TIME_LABELS = { morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말' };
+
+  function itemById(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i]; return null; }
+  function goalDef(id) { for (var i = 0; i < GOALS.length; i++) if (GOALS[i].id === id) return GOALS[i]; return null; }
+  function itemTitle(id) { var it = itemById(id); return it ? it.title : id; }
+
+  // =========================================================================
+  // 2. State (트레이너 회원 명단 로컬 저장소는 읽지도 쓰지도 않는다 — 손님 정보 누수 방지)
+  // =========================================================================
+  var form = { name: '', phone: '', phoneRaw: '', sex: '', age: '', height: '', weight: '', goal: '' };
+  var checks = {};
+  ITEMS.forEach(function (it) { checks[it.id] = { status: '', note: '' }; });
+  var coachNote = '';
+  var state = {
+    step: 1,
+    maxStep: 1,
+    priority: [],
+    prioritySig: '',
+    converting: false,
+    convertedClientId: '',
+    inqId: '',
+    inq: null,
+    inqAlreadyConverted: false,
+    inqLoadNote: ''
+  };
+
+  // =========================================================================
+  // 3. Cloud / trainer auth (trainer.html 과 같은 키·401 갱신 흐름)
+  // =========================================================================
+  var cloudCfg = { url: '', key: '' };
+  var authSession = null;
+  var authRefreshPromise = null;
+
+  function normalizeCloudUrl(raw) {
+    var u = String(raw || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    u = u.replace(/\/+$/, '');
+    u = u.replace(/\/rest\/v1$/i, '');
+    return u;
+  }
+  function loadCloudConfig() {
+    var raw = null;
+    try { raw = localStorage.getItem(CLOUD_KEY); } catch (e) {}
+    var parsed = null;
+    if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
+    if (parsed) {
+      // 저장된 설정(비운 경우 포함)이 있으면 그 값이 우선 — trainer.html 과 같은 규칙
+      cloudCfg = { url: normalizeCloudUrl(parsed.url), key: String(parsed.key || '').trim() };
+      return cloudCfg;
+    }
+    cloudCfg = { url: DEFAULT_SB.url, key: DEFAULT_SB.key };
+    return cloudCfg;
+  }
+  function cloudOn() { return !!(cloudCfg.url && cloudCfg.key); }
+
+  function authLoad() {
+    var raw = null;
+    try { raw = localStorage.getItem(AUTH_KEY); } catch (e) {}
+    authSession = null;
+    if (raw) { try { authSession = JSON.parse(raw); } catch (e) { authSession = null; } }
+    if (!authSession || !authSession.access_token) authSession = null;
+    return authSession;
+  }
+  function authStore(s) {
+    authSession = s || null;
+    try {
+      if (authSession) localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+      else localStorage.removeItem(AUTH_KEY);
+    } catch (e) {}
+    return authSession;
+  }
+  function authOn() { return !!(authSession && authSession.access_token); }
+  function authEmail() { return String((authSession && authSession.email) || ''); }
+
+  function authTokenRequest(path, body) {
+    var init = {
+      method: 'POST',
+      headers: { 'apikey': String(cloudCfg.key || ''), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    };
+    return fetch(cloudCfg.url + path, init).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+  function authRefresh() {
+    if (!authSession || !authSession.refresh_token) return Promise.reject(new Error('no-refresh-token'));
+    if (authRefreshPromise) return authRefreshPromise;
+    var prev = authSession;
+    var rt = prev.refresh_token;
+    var p = authTokenRequest('/auth/v1/token?grant_type=refresh_token', { refresh_token: rt }).then(function (res) {
+      var d = res.data || {};
+      if (!res.ok || !d.access_token) throw new Error(d.error_description || d.msg || d.error || 'refresh failed');
+      authStore({
+        access_token: d.access_token,
+        refresh_token: d.refresh_token || rt,
+        user_id: (d.user && d.user.id) || prev.user_id,
+        email: (d.user && d.user.email) || prev.email,
+        expires_at: Date.now() + (Number(d.expires_in) || 3600) * 1000
+      });
+      return authSession;
+    });
+    authRefreshPromise = p.then(function (s) { authRefreshPromise = null; return s; }, function (err) { authRefreshPromise = null; throw err; });
+    return authRefreshPromise;
+  }
+  function authFetch(path, opts) {
+    var o = opts || {};
+    var retried = !!o.retried;
+    var headers = Object.assign({
+      'apikey': String(cloudCfg.key || ''),
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    }, o.headers || {});
+    var usedToken = authOn() ? authSession.access_token : '';
+    if (usedToken) headers['Authorization'] = 'Bearer ' + usedToken;
+    var init = { method: o.method || 'GET', headers: headers };
+    if (o.body !== undefined) init.body = o.body;
+    return fetch(cloudCfg.url + path, init).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
+        // 만료된 access token(401)은 refresh_token 으로 한 번 갱신해 다시 보낸다
+        if (res.status === 401 && !retried && authSession && authSession.refresh_token) {
+          var wait = (authSession.access_token !== usedToken) ? Promise.resolve(authSession) : authRefresh();
+          return wait.then(function () {
+            return authFetch(path, Object.assign({}, o, { retried: true }));
+          });
+        }
+        if (!res.ok) {
+          var msg = (data && (data.message || data.msg || data.error_description || data.hint || data.error || data.details)) || (res.status + ' ' + res.statusText);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  function renderAuthChip() {
+    var chip = el('auth-chip');
+    if (chip) {
+      if (authOn()) {
+        chip.textContent = '✅ 로그인됨';
+        chip.className = 'auth-chip on';
+        chip.title = authEmail();
+      } else {
+        chip.textContent = '🔒 로그인 전';
+        chip.className = 'auth-chip';
+        chip.title = '';
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. Mifflin-St Jeor (trainer.html 계산기·otMacros 와 같은 식)
+  // =========================================================================
+  function calcAll() {
+    var sex = form.sex === 'f' ? 'f' : (form.sex === 'm' ? 'm' : '');
+    var age = num(form.age), height = num(form.height), weight = num(form.weight);
+    var g = goalDef(form.goal);
+    var out = {
+      ready: false, hasBody: false, invalid: false,
+      sex: sex, age: age, height: height, weight: weight,
+      goal: form.goal, goalKey: g ? g.key : '', goalLabel: g ? g.label : '', activity: ACTIVITY
+    };
+    if (!sex || age === null || height === null || weight === null) return out;
+    if (age < 10 || age > 100 || height < 100 || height > 230 || weight < 20 || weight > 300) { out.invalid = true; return out; }
+    var bmr = 10 * weight + 6.25 * height - 5 * age + (sex === 'f' ? -161 : 5);
+    var tdee = Math.round(bmr * ACTIVITY);
+    out.hasBody = true;
+    out.bmr = Math.round(bmr);
+    out.tdee = tdee;
+    if (!g) return out;
+    var key = g.key;
+    var target = key === 'cut' ? Math.max(1200, tdee - 400) : (key === 'bulk' ? tdee + 300 : tdee);
+    var pro = Math.round(weight * (key === 'cut' ? 2.0 : 1.8));
+    var fat = Math.round(Math.max(weight * 0.7, (target * 0.25) / 9));
+    var carb = Math.round(Math.max(50, (target - pro * 4 - fat * 9) / 4));
+    out.ready = true;
+    out.target = target; out.pro = pro; out.carb = carb; out.fat = fat;
+    return out;
+  }
+
+  function renderCalc() {
+    var r = calcAll();
+    var card = el('calc-card');
+    if (r.ready) {
+      setText('calc-target', fmtInt(r.target) + ' kcal');
+      setText('calc-pro', fmtInt(r.pro) + 'g');
+      setText('calc-carb', fmtInt(r.carb) + 'g');
+      setText('calc-fat', fmtInt(r.fat) + 'g');
+      setText('calc-detail', '기초대사량 ' + fmtInt(r.bmr) + ' · 유지 ' + fmtInt(r.tdee) + ' kcal · ' +
+        (r.goalKey === 'cut' ? '감량 −400' : (r.goalKey === 'bulk' ? '증량 +300' : '유지')) +
+        ' (활동량 1.55 기준 · Mifflin-St Jeor)');
+      if (card) card.classList.add('ready');
+    } else if (r.invalid) {
+      setText('calc-target', '—'); setText('calc-pro', '—'); setText('calc-carb', '—'); setText('calc-fat', '—');
+      setText('calc-detail', '입력값을 확인해 주세요 (나이 10~100세 · 키 100~230cm · 체중 20~300kg).');
+      if (card) card.classList.remove('ready');
+    } else if (r.hasBody) {
+      setText('calc-target', '—'); setText('calc-pro', '—'); setText('calc-carb', '—'); setText('calc-fat', '—');
+      setText('calc-detail', '기초대사량 ' + fmtInt(r.bmr) + ' · 유지 ' + fmtInt(r.tdee) + ' kcal — 운동 목표를 선택하면 목표 칼로리와 탄단지가 나와요.');
+      if (card) card.classList.remove('ready');
+    } else {
+      setText('calc-target', '—'); setText('calc-pro', '—'); setText('calc-carb', '—'); setText('calc-fat', '—');
+      setText('calc-detail', '성별·나이·키·체중을 입력하면 Mifflin-St Jeor로 자동 계산돼요.');
+      if (card) card.classList.remove('ready');
+    }
+    return r;
+  }
+
+  // =========================================================================
+  // 5. Step 1 : form & picks
+  // =========================================================================
+  function readForm() {
+    form.name = String((el('ot-name') && el('ot-name').value) || '').trim().slice(0, 20);
+    form.phoneRaw = String((el('ot-phone') && el('ot-phone').value) || '').trim();
+    form.phone = form.phoneRaw ? normalizePhone(form.phoneRaw) : '';
+    form.age = String((el('ot-age') && el('ot-age').value) || '').trim();
+    form.height = String((el('ot-height') && el('ot-height').value) || '').trim();
+    form.weight = String((el('ot-weight') && el('ot-weight').value) || '').trim();
+    return form;
+  }
+  function renderPicks() {
+    ['m', 'f'].forEach(function (v) {
+      var b = el('sex-' + v);
+      if (!b) return;
+      var on = form.sex === v;
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    GOALS.forEach(function (g) {
+      var b = el('goal-' + g.id);
+      if (!b) return;
+      var on = form.goal === g.id;
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function renderForm() {
+    var n = el('ot-name'); if (n && n.value !== form.name) n.value = form.name;
+    var p = el('ot-phone'); if (p && p.value !== form.phone) p.value = form.phone;
+    var a = el('ot-age'); if (a && String(a.value) !== String(form.age)) a.value = form.age;
+    var h = el('ot-height'); if (h && String(h.value) !== String(form.height)) h.value = form.height;
+    var w = el('ot-weight'); if (w && String(w.value) !== String(form.weight)) w.value = form.weight;
+    renderPicks();
+  }
+  function setSex(v) {
+    if (v !== 'm' && v !== 'f') return form.sex;
+    form.sex = v;
+    renderPicks(); renderCalc();
+    return form.sex;
+  }
+  function setGoal(id) {
+    if (!goalDef(id)) return form.goal;
+    form.goal = id;
+    renderPicks(); renderCalc();
+    return form.goal;
+  }
+
+  function validateStep1() {
+    readForm();
+    if (!form.name) { showToast('손님 이름을 입력해 주세요.'); try { el('ot-name').focus(); } catch (e) {} return { ok: false, reason: 'name' }; }
+    if (form.phoneRaw && !form.phone) { showToast('연락처를 확인해 주세요 (숫자 8~15자리, 비우면 생략).'); try { el('ot-phone').focus(); } catch (e) {} return { ok: false, reason: 'phone' }; }
+    if (form.sex !== 'm' && form.sex !== 'f') { showToast('성별을 선택해 주세요.'); return { ok: false, reason: 'sex' }; }
+    var age = num(form.age);
+    if (age === null || age < 10 || age > 100) { showToast('나이를 입력해 주세요 (10~100세).'); try { el('ot-age').focus(); } catch (e) {} return { ok: false, reason: 'age' }; }
+    var h = num(form.height);
+    if (h === null || h < 100 || h > 230) { showToast('키를 입력해 주세요 (100~230cm).'); try { el('ot-height').focus(); } catch (e) {} return { ok: false, reason: 'height' }; }
+    var w = num(form.weight);
+    if (w === null || w < 20 || w > 300) { showToast('체중을 입력해 주세요 (20~300kg).'); try { el('ot-weight').focus(); } catch (e) {} return { ok: false, reason: 'weight' }; }
+    if (!goalDef(form.goal)) { showToast('운동 목표를 선택해 주세요.'); return { ok: false, reason: 'goal' }; }
+    return { ok: true };
+  }
+
+  // =========================================================================
+  // 6. Step navigation
+  // =========================================================================
+  function statusSignature() {
+    return ITEMS.map(function (it) { return it.id + ':' + (checks[it.id].status || '-'); }).join('|');
+  }
+  function goStep(n) {
+    n = Math.max(1, Math.min(3, Number(n) || 1));
+    if (n > state.maxStep) return false;
+    if (n === 3) {
+      readNotes();
+      var sig = statusSignature();
+      if (state.prioritySig !== sig) { state.priority = autoPriority(); state.prioritySig = sig; }
+    }
+    state.step = n;
+    applyStep();
+    return true;
+  }
+  function applyStep() {
+    for (var i = 1; i <= 3; i++) {
+      var p = el('step-' + i); if (p) p.hidden = state.step !== i;
+      var b = el('step-btn-' + i);
+      if (b) {
+        b.classList.toggle('active', state.step === i);
+        b.classList.toggle('reached', i <= state.maxStep && i !== state.step);
+        if (state.step === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+        b.disabled = i > state.maxStep;
+      }
+    }
+    if (state.step === 3) { renderSummary(); renderConvertState(); }
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function next1() {
+    var v = validateStep1();
+    if (!v.ok) return false;
+    state.maxStep = Math.max(state.maxStep, 2);
+    goStep(2);
+    return true;
+  }
+  function next3() {
+    readNotes();
+    state.maxStep = Math.max(state.maxStep, 3);
+    goStep(3);
+    return true;
+  }
+
+  // =========================================================================
+  // 7. Step 2 : 체형 · 동작 체크 5항목
+  // =========================================================================
+  function renderCheckItems() {
+    var host = el('check-list'); if (!host) return;
+    host.innerHTML = '';
+    ITEMS.forEach(function (it, idx) {
+      var card = document.createElement('article');
+      card.className = 'check-card';
+      card.setAttribute('data-item', it.id);
+      card.setAttribute('data-status', 'none');
+
+      var head = document.createElement('div');
+      head.className = 'check-head';
+      var n = document.createElement('span');
+      n.className = 'check-num'; n.textContent = String(idx + 1);
+      var h3 = document.createElement('h3'); h3.textContent = it.title;
+      head.appendChild(n); head.appendChild(h3);
+      card.appendChild(head);
+
+      var cue = document.createElement('p');
+      cue.className = 'check-cue'; cue.textContent = it.cue;
+      card.appendChild(cue);
+
+      var row = document.createElement('div');
+      row.className = 'status-row';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', it.title + ' 평가');
+      STATUS_KEYS.forEach(function (st) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'st-pill st-' + st;
+        b.setAttribute('data-item', it.id);
+        b.setAttribute('data-status', st);
+        b.setAttribute('aria-pressed', 'false');
+        b.textContent = STATUS[st].label;
+        b.addEventListener('click', function () { setStatus(it.id, st); });
+        row.appendChild(b);
+      });
+      card.appendChild(row);
+
+      var note = document.createElement('input');
+      note.type = 'text';
+      note.className = 'note-input';
+      note.id = 'note-' + it.id;
+      note.maxLength = 60;
+      note.setAttribute('autocomplete', 'off');
+      note.placeholder = '한 줄 메모 (선택) · ' + it.noteHint;
+      note.addEventListener('input', function () { checks[it.id].note = note.value.slice(0, 60); });
+      card.appendChild(note);
+
+      host.appendChild(card);
+    });
+  }
+  function syncCheckUI(id) {
+    var host = el('check-list'); if (!host) return;
+    var btns = host.querySelectorAll('.st-pill[data-item="' + id + '"]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-status') === checks[id].status;
+      btns[i].classList.toggle('selected', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var card = host.querySelector('.check-card[data-item="' + id + '"]');
+    if (card) card.setAttribute('data-status', checks[id].status || 'none');
+  }
+  function setStatus(id, st) {
+    if (!checks[id] || STATUS_KEYS.indexOf(st) < 0) return '';
+    // 같은 약을 한 번 더 누르면 선택 해제
+    checks[id].status = checks[id].status === st ? '' : st;
+    syncCheckUI(id);
+    return checks[id].status;
+  }
+  function setAllGood() {
+    ITEMS.forEach(function (it) { checks[it.id].status = 'good'; syncCheckUI(it.id); });
+    showToast('전체 양호로 채웠어요. 다른 항목은 탭해서 바꿀 수 있어요.');
+    return true;
+  }
+  function readNotes() {
+    ITEMS.forEach(function (it) {
+      var n = el('note-' + it.id);
+      if (n) checks[it.id].note = String(n.value || '').trim().slice(0, 60);
+    });
+    var cn = el('coach-note');
+    if (cn) coachNote = String(cn.value || '').trim().slice(0, 300);
+    return coachNote;
+  }
+  function coachNoteText() { return String(coachNote || '').trim(); }
+
+  // =========================================================================
+  // 8. Step 3 : 우선 교정 포인트 & 진단표
+  // =========================================================================
+  function priorityOrder() {
+    // 🔴 교정 필요 → ⚠️ 주의 순, 같은 상태면 항목 순서
+    var out = [];
+    ['bad', 'warn'].forEach(function (st) {
+      ITEMS.forEach(function (it) { if (checks[it.id].status === st) out.push(it.id); });
+    });
+    return out;
+  }
+  function autoPriority() {
+    // 🔴 은 모두 선택, 모자라면 ⚠️ 를 앞에서부터 최대 3개까지 자동 선택
+    var out = [];
+    ITEMS.forEach(function (it) { if (checks[it.id].status === 'bad') out.push(it.id); });
+    ITEMS.forEach(function (it) { if (checks[it.id].status === 'warn' && out.length < 3) out.push(it.id); });
+    return out;
+  }
+  function selectedPriority() {
+    var cand = priorityOrder();
+    return cand.filter(function (id) { return state.priority.indexOf(id) >= 0; });
+  }
+  function togglePriority(id) {
+    if (priorityOrder().indexOf(id) < 0) return selectedPriority();
+    var at = state.priority.indexOf(id);
+    if (at >= 0) state.priority.splice(at, 1); else state.priority.push(id);
+    renderSummary();
+    return selectedPriority();
+  }
+  function setPriority(ids) {
+    var cand = priorityOrder();
+    state.priority = (Array.isArray(ids) ? ids : []).filter(function (id) { return cand.indexOf(id) >= 0; });
+    renderSummary();
+    return selectedPriority();
+  }
+
+  function renderSummary() {
+    readForm();
+    var r = calcAll();
+    var g = goalDef(form.goal);
+    var now = new Date();
+    setText('diag-date', fmtDateFull(now));
+    setText('diag-name', form.name ? form.name : '손님');
+    setText('diag-goal', g ? (g.emoji + ' ' + g.label) : '목표 미선택');
+    var meta = [];
+    if (form.sex === 'f') meta.push('여'); else if (form.sex === 'm') meta.push('남');
+    if (num(form.age) !== null) meta.push(Math.round(num(form.age)) + '세');
+    if (num(form.height) !== null) meta.push(round1(num(form.height)) + 'cm');
+    if (num(form.weight) !== null) meta.push(round1(num(form.weight)) + 'kg');
+    setText('diag-meta', meta.join(' · '));
+    setText('diag-kcal', r.ready ? fmtInt(r.target) + ' kcal' : '—');
+    setText('diag-pro', r.ready ? fmtInt(r.pro) + 'g' : '—');
+    setText('diag-carb', r.ready ? fmtInt(r.carb) + 'g' : '—');
+    setText('diag-fat', r.ready ? fmtInt(r.fat) + 'g' : '—');
+
+    var sel = selectedPriority();
+    var statusHost = el('diag-status');
+    if (statusHost) {
+      statusHost.innerHTML = '';
+      ITEMS.forEach(function (it) {
+        var c = checks[it.id];
+        var li = document.createElement('li');
+        li.className = 'diag-status-row' + (sel.indexOf(it.id) >= 0 ? ' is-priority' : '');
+        li.setAttribute('data-item', it.id);
+        var main = document.createElement('div');
+        main.className = 'diag-status-main';
+        var nm = document.createElement('span');
+        nm.className = 'diag-status-name';
+        nm.textContent = (sel.indexOf(it.id) >= 0 ? '🎯 ' : '') + it.title;
+        main.appendChild(nm);
+        var noteTxt = String(c.note || '').trim();
+        if (noteTxt) {
+          var ns = document.createElement('small');
+          ns.className = 'diag-status-note';
+          ns.textContent = noteTxt;
+          main.appendChild(ns);
+        }
+        li.appendChild(main);
+        var badge = document.createElement('span');
+        badge.className = 'st-badge ' + (c.status ? 'st-' + c.status : 'st-none');
+        badge.textContent = c.status ? (STATUS[c.status].icon + ' ' + STATUS[c.status].short) : '➖ 미측정';
+        li.appendChild(badge);
+        statusHost.appendChild(li);
+      });
+    }
+
+    var cand = priorityOrder();
+    var chipsHost = el('prio-chips');
+    if (chipsHost) {
+      chipsHost.innerHTML = '';
+      chipsHost.hidden = cand.length === 0;
+      cand.forEach(function (id) {
+        var it = itemById(id);
+        var st = checks[id].status;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'prio-chip st-' + st;
+        var on = state.priority.indexOf(id) >= 0;
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.setAttribute('data-prio', id);
+        b.textContent = (on ? '✓ ' : '') + STATUS[st].icon + ' ' + it.short;
+        b.addEventListener('click', function () { togglePriority(id); });
+        chipsHost.appendChild(b);
+      });
+    }
+    var listHost = el('prio-list');
+    if (listHost) {
+      listHost.innerHTML = '';
+      listHost.hidden = sel.length === 0;
+      sel.forEach(function (id) {
+        var li = document.createElement('li');
+        li.setAttribute('data-prio', id);
+        li.textContent = itemTitle(id);
+        listHost.appendChild(li);
+      });
+    }
+    var empty = el('prio-empty');
+    if (empty) {
+      if (cand.length === 0) {
+        empty.hidden = false;
+        empty.textContent = '✅ 모두 양호 — 특별한 교정 포인트가 없어요. 지금 패턴을 유지해요!';
+      } else if (sel.length === 0) {
+        empty.hidden = false;
+        empty.textContent = '선택된 우선 교정 포인트가 없어요. 위 칩을 탭해서 골라 주세요.';
+      } else {
+        empty.hidden = true;
+        empty.textContent = '';
+      }
+    }
+
+    var memo = coachNoteText();
+    var memoWrap = el('diag-memo-wrap');
+    if (memoWrap) memoWrap.hidden = !memo;
+    setText('diag-memo', memo);
+    return r;
+  }
+
+  // =========================================================================
+  // 9. 카톡용 요약 텍스트 · 복사
+  // =========================================================================
+  function buildSummaryText() {
+    readForm(); readNotes();
+    var r = calcAll();
+    var g = goalDef(form.goal);
+    var lines = [];
+    lines.push('📋 오늘의 OT 진단표 · MCT GYM 신촌점');
+    lines.push('📅 ' + fmtDateFull(new Date()));
+    var meta = [];
+    if (form.sex === 'f') meta.push('여'); else if (form.sex === 'm') meta.push('남');
+    if (num(form.age) !== null) meta.push(Math.round(num(form.age)) + '세');
+    if (num(form.height) !== null) meta.push(round1(num(form.height)) + 'cm');
+    if (num(form.weight) !== null) meta.push(round1(num(form.weight)) + 'kg');
+    lines.push('👤 ' + (form.name ? form.name + ' 님' : '손님') + (meta.length ? ' (' + meta.join(' · ') + ')' : ''));
+    if (g) lines.push('🎯 목표: ' + g.label);
+    lines.push('');
+    lines.push('🔥 하루 목표');
+    if (r.ready) {
+      lines.push('· 칼로리 ' + fmtInt(r.target) + ' kcal');
+      lines.push('· 탄수화물 ' + r.carb + 'g · 단백질 ' + r.pro + 'g · 지방 ' + r.fat + 'g');
+    } else {
+      lines.push('· 계산 정보가 부족해요');
+    }
+    lines.push('');
+    lines.push('📊 체형·동작 체크');
+    ITEMS.forEach(function (it, i) {
+      var c = checks[it.id];
+      var stTxt = c.status ? (STATUS[c.status].icon + ' ' + STATUS[c.status].short) : '➖ 미측정';
+      var noteTxt = String(c.note || '').trim();
+      lines.push((i + 1) + '. ' + it.title + ' — ' + stTxt + (noteTxt ? ' · ' + noteTxt : ''));
+    });
+    lines.push('');
+    var sel = selectedPriority();
+    if (sel.length) {
+      lines.push('🎯 우선 교정 포인트');
+      sel.forEach(function (id, i) { lines.push((i + 1) + ') ' + itemTitle(id)); });
+    } else if (priorityOrder().length === 0) {
+      lines.push('🎯 우선 교정 포인트: 없음 (현재 패턴 양호 👍)');
+    }
+    var memo = coachNoteText();
+    if (memo) {
+      lines.push('');
+      lines.push('💬 코칭 메모');
+      lines.push(memo);
+    }
+    lines.push('');
+    lines.push('— MCT GYM 신촌점 · 송보민 트레이너');
+    return lines.join('\n');
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function copySummary() {
+    var text = buildSummaryText();
+    function done(ok) {
+      showToast(ok ? '📋 카톡용 요약을 복사했어요. 카톡에 붙여넣기 하세요.' : '복사하지 못했어요. 요약을 길게 눌러 직접 복사해 주세요.');
+      return ok;
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        return navigator.clipboard.writeText(text).then(function () { return done(true); }, function () { return done(fallbackCopy(text)); });
+      }
+    } catch (e) {}
+    return Promise.resolve(done(fallbackCopy(text)));
+  }
+
+  // =========================================================================
+  // 10. 정식 회원 전환 (pt_clients 새 행 + pt_ot_inquiries converted)
+  // =========================================================================
+  function purposeOf(goalId) {
+    var g = goalDef(goalId);
+    return g ? g.purpose : '';
+  }
+  function buildCoachNote() {
+    readForm(); readNotes();
+    var r = calcAll();
+    var g = goalDef(form.goal);
+    var lines = [];
+    lines.push('[OT 현장 진단 ' + fmtDateDot(new Date()) + ']');
+    lines.push('목표: ' + (g ? g.label : '미선택') + (r.ready ? (' · ' + fmtInt(r.target) + 'kcal (탄 ' + r.carb + 'g/단 ' + r.pro + 'g/지 ' + r.fat + 'g)') : ''));
+    var bits = ITEMS.map(function (it) {
+      var st = checks[it.id].status;
+      return it.short + ' ' + (st ? STATUS[st].note : '미측정');
+    });
+    lines.push('체형: ' + bits.join(' · '));
+    var sel = selectedPriority();
+    if (sel.length) lines.push('우선 교정: ' + sel.map(itemTitle).join(', '));
+    var itemNotes = ITEMS.filter(function (it) { return String(checks[it.id].note || '').trim(); })
+      .map(function (it) { return it.short + ' - ' + String(checks[it.id].note || '').trim(); });
+    if (itemNotes.length) lines.push('항목 메모: ' + itemNotes.join(' / '));
+    var memo = coachNoteText();
+    if (memo) lines.push('코칭 메모: ' + memo);
+    return lines.join('\n').slice(0, 1000);
+  }
+  function buildClientRow(memberId) {
+    readForm(); readNotes();
+    var r = calcAll();
+    var g = goalDef(form.goal);
+    var nowIso = new Date().toISOString();
+    var age = num(form.age), height = num(form.height), weight = num(form.weight);
+    var row = {
+      id: memberId,
+      name: form.name || 'OT 손님',
+      checkin_token: newToken(),
+      pin: null,
+      pt_used: 0,
+      pt_total: 20,
+      renewal_intent: '',
+      goal: g ? g.key : '',
+      kcal: r.ready ? r.target : 1750,
+      carb: r.ready ? r.carb : 180,
+      pro: r.ready ? r.pro : 130,
+      fat: r.ready ? r.fat : 55,
+      split_mode: '3',
+      week_plan: null,
+      prescribed: [],
+      coach_note: buildCoachNote(),
+      calc: {
+        sex: form.sex === 'f' ? 'f' : 'm',
+        age: age === null ? 30 : Math.max(10, Math.min(100, Math.round(age))),
+        height: height === null ? 170 : Math.max(100, Math.min(230, Math.round(height))),
+        activity: ACTIVITY,
+        weight: (weight !== null && weight > 0) ? round1(weight) : null,
+        nextGoal: '',
+        nextContract: null
+      },
+      member_profile: {
+        sex: form.sex === 'f' ? 'f' : 'm',
+        age: age === null ? null : Math.round(age),
+        height: height === null ? null : round1(height),
+        weight: weight === null ? null : round1(weight),
+        purpose: purposeOf(form.goal),
+        phone: form.phone || '',
+        done: true,
+        skipped: false,
+        updatedAt: nowIso
+      },
+      deleted: false,
+      updated_at: nowIso
+    };
+    var uid = String((authSession && authSession.user_id) || '');
+    if (UID_RE.test(uid)) row.trainer_uid = uid;
+    return row;
+  }
+
+  function setConvertNote(html, kind) {
+    var n = el('convert-note'); if (!n) return;
+    if (!html) { n.hidden = true; n.innerHTML = ''; return; }
+    n.hidden = false;
+    n.className = 'convert-note' + (kind ? ' ' + kind : '');
+    n.innerHTML = html; // 우리가 만든 문구만 — 서버 오류 메시지는 esc() 처리해서 넘긴다
+  }
+  function renderConvertState() {
+    var btn = el('convert-btn');
+    var st = el('convert-state');
+    var res = el('convert-result');
+    if (st) {
+      if (!cloudOn()) {
+        st.textContent = '☁️ 클라우드 설정이 비어 있어 지금은 요약 복사만 돼요.';
+      } else if (authOn()) {
+        st.textContent = '🔐 트레이너 로그인됨 (' + authEmail() + ') · 전환하면 관리 회원으로 저장돼요.';
+      } else {
+        st.innerHTML = '🔒 로그인 전이에요. 요약 복사는 바로 되고, 정식 회원 전환은 <a href="trainer.html">trainer.html</a>에서 로그인한 뒤 저장돼요.';
+      }
+    }
+    if (!btn) return;
+    if (state.convertedClientId) {
+      btn.disabled = true;
+      btn.textContent = '✅ 전환 완료';
+      if (res) {
+        res.hidden = false;
+        res.innerHTML = '';
+        var t = document.createElement('strong');
+        t.textContent = '✅ ' + (form.name || '손님') + ' 님이 정식 회원으로 등록됐어요.';
+        var s = document.createElement('small');
+        s.textContent = '체크인 링크 발급과 PIN 설정은 trainer.html의 ⚙️ 등록·백업 / 관리 회원에서 이어서 할 수 있어요.';
+        var a = document.createElement('a');
+        a.href = 'trainer.html';
+        a.textContent = 'trainer.html 관리 회원 열기 →';
+        res.appendChild(t); res.appendChild(s); res.appendChild(a);
+      }
+      setConvertNote('', '');
+      return;
+    }
+    if (res) res.hidden = true;
+    if (state.inqAlreadyConverted) {
+      btn.disabled = true;
+      btn.textContent = '✅ 이미 전환된 신청';
+      return;
+    }
+    btn.disabled = !!state.converting;
+    btn.textContent = state.converting ? '저장 중…' : '✅ 정식 회원으로 전환';
+  }
+
+  function convertToMember() {
+    readForm(); readNotes();
+    authLoad(); loadCloudConfig(); renderAuthChip();
+    if (state.converting) return Promise.resolve({ ok: false, reason: 'busy' });
+    if (state.convertedClientId) {
+      showToast('이미 정식 회원으로 전환됐어요.');
+      return Promise.resolve({ ok: true, existing: true, id: state.convertedClientId });
+    }
+    if (state.inqAlreadyConverted) {
+      setConvertNote('이미 정식 회원으로 전환된 OT 신청이에요. trainer.html의 <a href="trainer.html">관리 회원</a>에서 이어서 관리해 주세요.', '');
+      return Promise.resolve({ ok: false, reason: 'already-converted' });
+    }
+    if (!form.name || !calcAll().ready) {
+      var v = validateStep1();
+      if (!v.ok) return Promise.resolve({ ok: false, reason: v.reason });
+    }
+    if (!cloudOn()) {
+      setConvertNote('☁️ 클라우드 설정이 없어 지금은 정식 회원으로 저장할 수 없어요. trainer.html의 ⚙️ 등록·백업에서 클라우드 설정을 확인해 주세요. 요약 복사는 지금도 돼요.', '');
+      showToast('클라우드 설정 후에 정식 회원으로 전환할 수 있어요.');
+      return Promise.resolve({ ok: false, reason: 'no-cloud' });
+    }
+    if (!authOn()) {
+      setConvertNote('🔐 정식 회원 전환은 트레이너 로그인 후에 저장돼요. <a href="trainer.html">trainer.html</a>에서 로그인한 뒤 이 화면을 새로고침하고 다시 눌러 주세요. 요약 복사는 지금도 돼요.', '');
+      showToast('트레이너 로그인 후에 정식 회원으로 전환할 수 있어요.');
+      return Promise.resolve({ ok: false, reason: 'signed-out' });
+    }
+
+    state.converting = true;
+    setConvertNote('', '');
+    renderConvertState();
+    var memberId = uuidV4();
+    var row = buildClientRow(memberId);
+    var nowIso = row.updated_at;
+    var useInq = !!(state.inqId && state.inq);
+    var prevInq = state.inq ? { status: state.inq.status || 'new', converted_client_id: state.inq.converted_client_id || null } : null;
+
+    var step = Promise.resolve({ ok: true });
+    if (useInq) {
+      // 신청 행을 먼저 '전환됨'으로 잠근다 (두 곳에서 동시에 눌러도 회원이 두 번 만들어지지 않게)
+      step = authFetch('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(state.inqId), {
+        method: 'PATCH',
+        headers: { 'Prefer': 'return=representation' },
+        body: JSON.stringify({ status: 'converted', converted_client_id: memberId, updated_at: nowIso })
+      }).then(function (data) {
+        var got = Array.isArray(data) ? data[0] : (data && typeof data === 'object' ? data : null);
+        if (!got || !got.id) throw new Error('OT 예약 신청을 찾지 못했어요.');
+        return { ok: true };
+      });
+    }
+    return step.then(function () {
+      return authFetch('/rest/v1/' + CLIENT_TABLE + '?on_conflict=id', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([row])
+      });
+    }).then(function () {
+      state.converting = false;
+      state.convertedClientId = memberId;
+      state.convertedRow = row;
+      if (useInq && state.inq) { state.inq.status = 'converted'; state.inq.converted_client_id = memberId; }
+      renderConvertState();
+      showToast('✅ ' + (form.name || '손님') + ' 님을 정식 회원으로 전환했어요.');
+      return { ok: true, id: memberId, row: row };
+    }).catch(function (err) {
+      // 신청 행만 전환됨으로 바뀌고 회원 저장이 실패한 경우 → 신청 상태를 원래대로 되돌린다(최선 노력)
+      var rollback = useInq
+        ? authFetch('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(state.inqId), {
+            method: 'PATCH',
+            headers: { 'Prefer': 'return=minimal' },
+            body: JSON.stringify({ status: prevInq.status, converted_client_id: prevInq.converted_client_id, updated_at: new Date().toISOString() })
+          }).catch(function () {})
+        : Promise.resolve();
+      return rollback.then(function () {
+        state.converting = false;
+        renderConvertState();
+        var msg = (err && err.message) ? err.message : '알 수 없는 오류';
+        if (/failed to fetch|network/i.test(msg)) msg = '네트워크 연결을 확인해 주세요.';
+        setConvertNote('⚠️ 전환하지 못했어요 (' + esc(msg) + '). 잠시 뒤 다시 눌러 주세요.', '');
+        showToast('전환 실패 · ' + msg);
+        return { ok: false, reason: msg };
+      });
+    });
+  }
+
+  // =========================================================================
+  // 11. ?inq=<id> 예약 신청 정보 불러오기 (로그인한 트레이너만)
+  // =========================================================================
+  function inqTimeLabel(v) {
+    var s = String(v || '').trim();
+    if (!s) return '';
+    var seen = {}, out = [];
+    s.split(',').forEach(function (x) {
+      x = String(x).trim();
+      if (!x) return;
+      var label = INQ_TIME_LABELS[x] || x;
+      if (seen[label]) return;
+      seen[label] = true;
+      out.push(label);
+    });
+    return out.join(', ');
+  }
+  function renderInquiryBanner() {
+    var b = el('inquiry-banner'); if (!b) return;
+    if (!state.inqId) { b.hidden = true; return; }
+    b.hidden = false;
+    b.innerHTML = '';
+    var head = document.createElement('div');
+    head.className = 'inq-head';
+    if (state.inq) head.textContent = '🎯 OT 예약 신청 정보를 불러왔어요 · 신청일 ' + (String(state.inq.created_at || '').slice(0, 10) || '—');
+    else head.textContent = state.inqLoadNote || '🎯 OT 예약 신청 정보를 불러오는 중…';
+    b.appendChild(head);
+    function addLine(label, value, cls) {
+      if (!value) return;
+      var p = document.createElement('p');
+      if (cls) p.className = cls;
+      var bEl = document.createElement('b'); bEl.textContent = label;
+      p.appendChild(bEl);
+      p.appendChild(document.createTextNode(String(value)));
+      b.appendChild(p);
+    }
+    if (state.inq) {
+      var row = state.inq;
+      var meta = [];
+      if (row.name) meta.push(String(row.name));
+      if (row.sex === 'f') meta.push('여'); else if (row.sex === 'm') meta.push('남');
+      if (num(row.height) !== null) meta.push(round1(num(row.height)) + 'cm');
+      if (num(row.weight) !== null) meta.push(round1(num(row.weight)) + 'kg');
+      if (row.goal) meta.push(INQ_GOAL_LABELS[row.goal] || row.goal);
+      addLine('신청 내용', meta.join(' · '));
+      var when = [row.preferred_days, inqTimeLabel(row.preferred_time)].filter(Boolean).join(' · ');
+      addLine('희망 일정', when);
+      addLine('고민 메모', row.memo);
+      if (state.inqAlreadyConverted) addLine('안내', '이미 정식 회원으로 전환된 신청이에요.', 'inq-warn');
+    } else if (state.inqLoadNote) {
+      addLine('안내', state.inqLoadNote);
+    }
+  }
+  function applyInquiry(row) {
+    if (!row) return;
+    if (row.name) form.name = String(row.name).trim().slice(0, 20);
+    var ph = normalizePhone(row.phone || '');
+    if (ph) { form.phone = ph; form.phoneRaw = ph; }
+    if (row.sex === 'm' || row.sex === 'f') form.sex = row.sex;
+    var h = num(row.height);
+    if (h !== null && h >= 100 && h <= 230) form.height = String(round1(h));
+    var w = num(row.weight);
+    if (w !== null && w >= 20 && w <= 300) form.weight = String(round1(w));
+    var gm = { diet: 'diet', posture: 'posture', strength: 'muscle' };
+    if (row.goal && gm[row.goal]) form.goal = gm[row.goal];
+    renderForm();
+    renderCalc();
+    var badge = el('inq-badge');
+    if (badge) badge.hidden = false;
+  }
+  function loadInquiry() {
+    var id = String(queryParam('inq') || '').trim().slice(0, 80);
+    state.inqId = id;
+    renderInquiryBanner();
+    if (!id) return Promise.resolve({ ok: false, reason: 'no-inq' });
+    authLoad(); loadCloudConfig(); renderAuthChip();
+    if (!cloudOn() || !authOn()) {
+      state.inqLoadNote = '예약 정보 자동 불러오기는 트레이너 로그인 후에 돼요. 지금은 현장 입력으로 바로 진행하세요.';
+      renderInquiryBanner();
+      return Promise.resolve({ ok: false, reason: 'signed-out' });
+    }
+    state.inqLoadNote = '';
+    renderInquiryBanner();
+    return authFetch('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(id) + '&select=*&limit=1')
+      .then(function (rows) {
+        var row = Array.isArray(rows) ? rows[0] : (rows && rows.id ? rows : null);
+        if (!row) {
+          state.inqLoadNote = '예약 정보를 찾지 못했어요. 워크인으로 바로 진행할 수 있어요.';
+          renderInquiryBanner();
+          showToast('예약 정보를 찾지 못했어요. 워크인으로 진행하세요.');
+          return { ok: false, reason: 'not-found' };
+        }
+        state.inq = row;
+        state.inqAlreadyConverted = (String(row.status || '') === 'converted' && !!row.converted_client_id);
+        applyInquiry(row);
+        renderInquiryBanner();
+        if (state.inqAlreadyConverted) renderConvertState();
+        return { ok: true, row: row };
+      })
+      .catch(function (err) {
+        state.inqLoadNote = '예약 정보를 불러오지 못했어요 (' + err.message + '). 워크인으로 바로 진행할 수 있어요.';
+        renderInquiryBanner();
+        showToast('예약 정보를 불러오지 못했어요. 현장 입력으로 진행하세요.');
+        return { ok: false, reason: err.message };
+      });
+  }
+
+  // =========================================================================
+  // 12. Events · init
+  // =========================================================================
+  function onFieldInput() {
+    readForm();
+    renderCalc();
+  }
+  function bindEvents() {
+    ['ot-name', 'ot-age', 'ot-height', 'ot-weight'].forEach(function (id) {
+      var n = el(id);
+      if (n) n.addEventListener('input', onFieldInput);
+    });
+    var phone = el('ot-phone');
+    if (phone) {
+      phone.addEventListener('input', function () { formatPhoneInput(phone); onFieldInput(); });
+      phone.addEventListener('blur', function () { formatPhoneInput(phone); onFieldInput(); });
+    }
+    ['m', 'f'].forEach(function (v) {
+      var b = el('sex-' + v);
+      if (b) b.addEventListener('click', function () { setSex(v); });
+    });
+    GOALS.forEach(function (g) {
+      var b = el('goal-' + g.id);
+      if (b) b.addEventListener('click', function () { setGoal(g.id); });
+    });
+    ['1', '2', '3'].forEach(function (n) {
+      var b = el('step-btn-' + n);
+      if (b) b.addEventListener('click', function () { goStep(Number(n)); });
+    });
+    if (el('to-step-2')) el('to-step-2').addEventListener('click', next1);
+    if (el('to-step-1')) el('to-step-1').addEventListener('click', function () { goStep(1); });
+    if (el('to-step-3')) el('to-step-3').addEventListener('click', next3);
+    if (el('step3-back')) el('step3-back').addEventListener('click', function () { goStep(2); });
+    if (el('all-good')) el('all-good').addEventListener('click', setAllGood);
+    var cn = el('coach-note');
+    if (cn) cn.addEventListener('input', function () { coachNote = String(cn.value || '').slice(0, 300); });
+    if (el('copy-summary')) el('copy-summary').addEventListener('click', copySummary);
+    if (el('convert-btn')) el('convert-btn').addEventListener('click', convertToMember);
+    // trainer.html 다른 탭에서 로그인하고 돌아온 경우 로그인 상태를 다시 읽는다
+    window.addEventListener('focus', function () {
+      authLoad(); loadCloudConfig(); renderAuthChip(); renderConvertState();
+    });
+  }
+
+  function init() {
+    loadCloudConfig();
+    authLoad();
+    renderAuthChip();
+    renderCheckItems();
+    ITEMS.forEach(function (it) { syncCheckUI(it.id); });
+    bindEvents();
+    renderForm();
+    renderCalc();
+    applyStep();
+    renderConvertState();
+    loadInquiry();
+  }
+
+  // 테스트·검증용 공개 API (다른 페이지에서는 쓰지 않음)
+  window.MCT_OT = {
+    state: function () { return state; },
+    form: function () { return form; },
+    checks: function () { return checks; },
+    calc: calcAll,
+    goals: function () { return GOALS.slice(); },
+    items: function () { return ITEMS.slice(); },
+    goStep: goStep,
+    next1: next1,
+    next3: next3,
+    validateStep1: validateStep1,
+    setSex: setSex,
+    setGoal: setGoal,
+    setStatus: setStatus,
+    setAllGood: setAllGood,
+    setPriority: setPriority,
+    priority: selectedPriority,
+    priorityCandidates: priorityOrder,
+    autoPriority: autoPriority,
+    summaryText: buildSummaryText,
+    coachNote: buildCoachNote,
+    copy: copySummary,
+    convert: convertToMember,
+    buildClientRow: buildClientRow,
+    loadInquiry: loadInquiry,
+    inquiry: function () { return state.inq; },
+    auth: {
+      on: authOn,
+      email: authEmail,
+      session: function () { return authSession; },
+      refresh: authRefresh,
+      fetch: authFetch
+    },
+    cloud: {
+      config: function () { return cloudCfg; },
+      on: cloudOn
+    },
+    render: function () { renderCalc(); renderConvertState(); if (state.step === 3) renderSummary(); }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
