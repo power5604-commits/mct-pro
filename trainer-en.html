@@ -3386,7 +3386,8 @@
   // (The pt_clients upsert has no workouts column, so trainer entries never reached the member.)
   var woCloudTimer = null;
   var woCloudChain = Promise.resolve();
-  var woCloudQueued = false;
+  // Per-member pending queue: while member A's push is in flight, member B's push waits on its own slot and is never dropped.
+  var pendingMemberIds = {};
   function woCloudReady() {
     return !!(cloudOn() && typeof authOn === 'function' && authOn());
   }
@@ -3432,7 +3433,8 @@
       '&workouts=not.is.null&order=updated_at.desc&limit=3')
       .then(function (rows) {
         var target = findMember(memberId) || m;
-        (Array.isArray(rows) ? rows : []).forEach(function (row) {
+        // rows arrive newest-first (updated_at.desc): reverse so we merge oldest snapshot -> newest snapshot
+        (Array.isArray(rows) ? rows.slice().reverse() : []).forEach(function (row) {
           if (row && row.workouts) woMergeCloudWorkouts(target, row.workouts);
         });
         // Only the columns needed here: weight/steps/kcal/PIN etc. of an existing row stay untouched on conflict.
@@ -3452,14 +3454,16 @@
   }
   function woCloudPushQueued(m) {
     if (!woCloudReady() || !m || !m.id) return Promise.resolve({ ok: false, reason: 'signed-out' });
-    if (woCloudQueued) return woCloudChain;
-    woCloudQueued = true;
     var memberId = m.id;
-    woCloudChain = woCloudChain.then(function () {
-      woCloudQueued = false;
+    // Per-member queue: coalesce only the same member's pending request; a different member's request is queued and always sent.
+    if (Object.prototype.hasOwnProperty.call(pendingMemberIds, memberId)) return pendingMemberIds[memberId];
+    var run = woCloudChain.then(function () {
+      delete pendingMemberIds[memberId];
       return woCloudPush(findMember(memberId) || m, {});
     });
-    return woCloudChain;
+    pendingMemberIds[memberId] = run;
+    woCloudChain = run.then(function () { return null; }, function () { return null; });
+    return run;
   }
   function woCloudPushSoon() {
     var m = curMember();
@@ -3494,13 +3498,18 @@
       return Promise.resolve({ ok: false, reason: cloudOn() ? 'signed-out' : 'not-configured' });
     }
     woSetWorkoutStatus('Saving to the cloud…', '');
+    var id = m.id;
     return woCloudPushQueued(m).then(function (res) {
-      if (res && res.ok) {
+      var ok = !!(res && res.ok);
+      var why = (res && res.reason) || 'error';
+      // If the trainer switched members before this finished, never show the previous member's saved/failed text on the new member's screen.
+      var c = curMember();
+      if (!c || c.id !== id) return ok ? { ok: true } : { ok: false, reason: why };
+      if (ok) {
         woSetWorkoutStatus('Saved ✓ · shows on the member screen right away.', 'ok');
         showToast('Workout log saved ✓');
         return { ok: true };
       }
-      var why = (res && res.reason) || 'error';
       woSetWorkoutStatus('Save failed · ' + why + ' — press 💾 Save Workout Log again in a moment.', 'warn');
       showToast('Workout log save failed · please try again');
       return { ok: false, reason: why };
@@ -4566,6 +4575,8 @@
   var calcSex = 'm';
   var calcMemberId = '';
   var calcEditDirtyId = '';
+  // Member id currently loaded in the calculator inputs — when the member changes, always refill regardless of focus/edits
+  var calcInputMemberId = '';
 
   function calcGoalKey(v) { return CALC_GOALS[v] ? v : ''; }
 
@@ -4725,8 +4736,9 @@
     var last = lastInfo ? lastInfo.weight : null;
     var profW = mp ? num(mp.weight) : null;
     var wVal = null;
-    if (profW !== null && (!lastInfo || (mp.updatedAt || 0) >= (lastInfo.ts || 0))) wVal = profW;
-    else if (last !== null) wVal = last;
+    // Latest check-in weight -> (when there is no check-in log) member_profile.weight -> stored calculator weight -> 70kg default
+    if (last !== null) wVal = last;
+    else if (profW !== null) wVal = profW;
     else { var fallbackW = num(c.weight); wVal = fallbackW !== null ? fallbackW : 70; }
     var w = el('calc-weight');
     if (w) w.value = String(round1(wVal));
@@ -4848,13 +4860,18 @@
     var m = curMember();
     var id = calcInputsSignature(m);
     if (id !== calcMemberId) {
-      if (calcEditingNow(m)) {
+      var mid = String((m && m.id) || '');
+      // When the member changed (different from the member loaded in the inputs), always refill from the new member,
+      // even if a field still has focus or an edit flag. Only background refreshes of the same member keep a typed value.
+      var sameMember = !!mid && calcInputMemberId === mid;
+      if (sameMember && calcEditingNow(m)) {
         // Never overwrite a field the trainer is focused on or has manually edited during background sync
         renderCalcGoalBadge();
         renderCalc();
         return;
       }
       calcMemberId = id;
+      calcInputMemberId = mid;
       calcEditDirtyId = '';
       fillCalcInputs();
     }
@@ -4878,6 +4895,7 @@
     saveState();
     calcEditDirtyId = '';
     calcMemberId = calcInputsSignature(m);
+    calcInputMemberId = String(m.id || '');
     renderTrainer();
     renderCalcGoalBadge();
     renderCalc();

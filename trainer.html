@@ -3352,7 +3352,8 @@
   // (pt_clients upsert 에는 workouts 컬럼이 없어 회원 화면에 전달되지 않던 버그 수정)
   var woCloudTimer = null;
   var woCloudChain = Promise.resolve();
-  var woCloudQueued = false;
+  // 회원별 대기 큐: 회원 A 저장이 진행 중이어도 회원 B의 push는 자기 자리에서 대기해 유실되지 않는다.
+  var pendingMemberIds = {};
   function woCloudReady() {
     return !!(cloudOn() && typeof authOn === 'function' && authOn());
   }
@@ -3398,7 +3399,8 @@
       '&workouts=not.is.null&order=updated_at.desc&limit=3')
       .then(function (rows) {
         var target = findMember(memberId) || m;
-        (Array.isArray(rows) ? rows : []).forEach(function (row) {
+        // rows 는 updated_at.desc(최신 → 오래된) 순이므로 뒤집어 오래된 스냅샷 → 최신 스냅샷 순으로 병합한다.
+        (Array.isArray(rows) ? rows.slice().reverse() : []).forEach(function (row) {
           if (row && row.workouts) woMergeCloudWorkouts(target, row.workouts);
         });
         // Only the columns needed here: weight/steps/kcal/PIN etc. of an existing row stay untouched on conflict.
@@ -3418,14 +3420,16 @@
   }
   function woCloudPushQueued(m) {
     if (!woCloudReady() || !m || !m.id) return Promise.resolve({ ok: false, reason: 'signed-out' });
-    if (woCloudQueued) return woCloudChain;
-    woCloudQueued = true;
     var memberId = m.id;
-    woCloudChain = woCloudChain.then(function () {
-      woCloudQueued = false;
+    // memberId별 대기열: 같은 회원의 대기 중 요청만 합치고, 다른 회원의 요청은 각각 이어서 반드시 보낸다.
+    if (Object.prototype.hasOwnProperty.call(pendingMemberIds, memberId)) return pendingMemberIds[memberId];
+    var run = woCloudChain.then(function () {
+      delete pendingMemberIds[memberId];
       return woCloudPush(findMember(memberId) || m, {});
     });
-    return woCloudChain;
+    pendingMemberIds[memberId] = run;
+    woCloudChain = run.then(function () { return null; }, function () { return null; });
+    return run;
   }
   function woCloudPushSoon() {
     var m = curMember();
@@ -3460,13 +3464,18 @@
       return Promise.resolve({ ok: false, reason: cloudOn() ? 'signed-out' : 'not-configured' });
     }
     woSetWorkoutStatus('클라우드에 저장하는 중…', '');
+    var id = m.id;
     return woCloudPushQueued(m).then(function (res) {
-      if (res && res.ok) {
+      var ok = !!(res && res.ok);
+      var why = (res && res.reason) || 'error';
+      // 저장이 끝나기 전에 다른 회원으로 전환했으면, 이전 회원의 「저장됨 ✓」·오류 문구를 새 회원 화면에 띄우지 않는다.
+      var c = curMember();
+      if (!c || c.id !== id) return ok ? { ok: true } : { ok: false, reason: why };
+      if (ok) {
         woSetWorkoutStatus('저장됨 ✓ 회원 화면에 바로 보여요.', 'ok');
         showToast('운동일지 저장됨 ✓');
         return { ok: true };
       }
-      var why = (res && res.reason) || 'error';
       woSetWorkoutStatus('저장 실패 · ' + why + ' — 잠시 후 💾 운동일지 저장을 다시 눌러 주세요.', 'warn');
       showToast('운동일지 저장 실패 · 다시 시도해 주세요');
       return { ok: false, reason: why };
@@ -4533,6 +4542,8 @@
   var calcSex = 'm';
   var calcMemberId = '';
   var calcEditDirtyId = '';
+  // 지금 계산기 입력칸에 담겨 있는 회원 ID — 회원이 바뀌면 포커스·편집 보호와 무관하게 새 회원 값으로 다시 채운다
+  var calcInputMemberId = '';
 
   function calcGoalKey(v) { return CALC_GOALS[v] ? v : ''; }
 
@@ -4692,8 +4703,9 @@
     var last = lastInfo ? lastInfo.weight : null;
     var profW = mp ? num(mp.weight) : null;
     var wVal = null;
-    if (profW !== null && (!lastInfo || (mp.updatedAt || 0) >= (lastInfo.ts || 0))) wVal = profW;
-    else if (last !== null) wVal = last;
+    // 최신 체크인 체중 → (체크인 기록이 없으면) member_profile.weight → 저장된 계산기 체중 → 기본 70kg
+    if (last !== null) wVal = last;
+    else if (profW !== null) wVal = profW;
     else { var fallbackW = num(c.weight); wVal = fallbackW !== null ? fallbackW : 70; }
     var w = el('calc-weight');
     if (w) w.value = String(round1(wVal));
@@ -4815,13 +4827,18 @@
     var m = curMember();
     var id = calcInputsSignature(m);
     if (id !== calcMemberId) {
-      if (calcEditingNow(m)) {
+      var mid = String((m && m.id) || '');
+      // 회원이 바뀌었으면(입력칸에 담긴 회원 ID와 다르면) 포커스·편집 여부와 상관없이 새 회원 값으로 반드시 다시 채운다.
+      // 같은 회원 안의 배경 갱신(프로필 updatedAt 변경 등)만 타이핑 중인 입력을 보호한다.
+      var sameMember = !!mid && calcInputMemberId === mid;
+      if (sameMember && calcEditingNow(m)) {
         // 사용자가 계산기 입력칸에 포커스 중이거나 직접 수정한 값은 배경 동기화가 덮어쓰지 않는다
         renderCalcGoalBadge();
         renderCalc();
         return;
       }
       calcMemberId = id;
+      calcInputMemberId = mid;
       calcEditDirtyId = '';
       fillCalcInputs();
     }
@@ -4845,6 +4862,7 @@
     saveState();
     calcEditDirtyId = '';
     calcMemberId = calcInputsSignature(m);
+    calcInputMemberId = String(m.id || '');
     renderTrainer();
     renderCalcGoalBadge();
     renderCalc();
