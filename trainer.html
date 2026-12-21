@@ -474,6 +474,8 @@
   .set-actions { display: flex; gap: 6px; margin-top: 7px; }
   .set-actions .sec-btn { padding: 7px 10px; font-size: 11.5px; }
   .workout-memo-input { margin-top: 7px; padding: 9px 10px; font-size: 12.5px; }
+  .workout-save-wrap { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 6px; }
+  .workout-save-wrap .primary-btn { width: 100%; }
   .tabs.tabs-four { grid-template-columns: repeat(4, 1fr); }
   .tabs.tabs-four button { padding: 10px 2px; font-size: 11.5px; }
   .tabs.tabs-two { grid-template-columns: repeat(2, 1fr); }
@@ -1043,6 +1045,10 @@
       <div class="row" style="margin-top:7px">
         <select class="input-box sm" id="t-workout-rpe" aria-label="RPE" style="flex:0 0 96px"><option value="">RPE</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option><option value="5.5">5.5</option><option value="6">6</option><option value="6.5">6.5</option><option value="7">7</option><option value="7.5">7.5</option><option value="8">8</option><option value="8.5">8.5</option><option value="9">9</option><option value="9.5">9.5</option><option value="10">10</option></select>
         <input class="input-box" id="t-workout-memo" type="text" placeholder="메모 (예: 자세, 컨디션)" maxlength="80" aria-label="메모 (예: 자세, 컨디션)">
+      </div>
+      <div class="workout-save-wrap" id="t-workout-save-wrap">
+        <button class="primary-btn" id="t-workout-save" type="button">💾 운동일지 저장</button>
+        <div class="cloud-status" id="t-workout-status" hidden></div>
       </div>
       <div class="delta-note" style="text-align:left">종목 칩을 누르면 입력칸에 채워져요. 무게·횟수·세트·RPE를 넣고 추가하면 카드에서 세트별로 수정할 수 있어요.</div>
     </div>
@@ -1964,7 +1970,7 @@
       } else if (row.client_name && m.name === '체크인 회원') {
         m.name = row.client_name;
       }
-      if (row.workouts) woMergeWorkouts(m, row.workouts);
+      if (row.workouts) woMergeCloudWorkouts(m, row.workouts);
       var date = String(row.log_date).slice(0, 10);
       var cloudTs = tsOf(row.updated_at);
       var exist = logOf(m, date);
@@ -3292,6 +3298,7 @@
       var inp = woEl('workout-input');
       if (woAddWorkout(inp ? inp.value : '', woReadFields())) woClearFields();
     });
+    on(WO_PREFIX + '-workout-save', 'click', function () { woSaveLogNow(); });
     var ct = woEl('cat-tabs');
     if (ct) {
       ct.addEventListener('click', function (e) {
@@ -3337,8 +3344,134 @@
   }
 
   WO_REFRESH = function () { renderTrainer(); };
-  WO_PERSIST = function () { saveState(); };
+  WO_PERSIST = function () { saveState(); woCloudPushSoon(); };
   WO_VOLUME_HOOK = function (m) { renderTrends(m); };
+
+  // -------------------------------------------------- 운동일지 클라우드 저장 (pt_checkins.workouts)
+  // 트레이너가 적은 운동일지는 pt_checkins.workouts 에 저장돼야 회원 체크인 화면에 보인다.
+  // (pt_clients upsert 에는 workouts 컬럼이 없어 회원 화면에 전달되지 않던 버그 수정)
+  var woCloudTimer = null;
+  var woCloudChain = Promise.resolve();
+  var woCloudQueued = false;
+  function woCloudReady() {
+    return !!(cloudOn() && typeof authOn === 'function' && authOn());
+  }
+  function woSetWorkoutStatus(text, kind) {
+    var s = woEl('workout-status');
+    if (!s) return;
+    s.hidden = !text;
+    s.textContent = text || '';
+    s.className = 'cloud-status' + (kind ? ' ' + kind : '');
+  }
+  // 회원의 최신 클라우드 스냅샷을 먼저 합쳐서 트레이너 저장이 회원 기록을 덮지 않게 한다.
+  // 스냅샷에 아예 없는 트레이너 로컬 기록(아직 클라우드에 못 올린 것)은 지우지 않고 남긴다.
+  function woMergeCloudWorkouts(m, remote) {
+    if (!m || !remote || typeof remote !== 'object') return;
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    var localById = {};
+    WO_KEYS.forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (w && w.id && w.deleted !== true) localById[w.id] = { key: k, rec: w };
+      });
+    });
+    woMergeWorkouts(m, remote);
+    var remoteIds = {};
+    WO_KEYS.forEach(function (k) {
+      (Array.isArray(remote[k]) ? remote[k] : []).forEach(function (rw) { if (rw && rw.id) remoteIds[rw.id] = true; });
+    });
+    Object.keys(localById).forEach(function (id) {
+      if (remoteIds[id]) return;
+      var keep = localById[id];
+      var arr = m.workouts[keep.key] || (m.workouts[keep.key] = []);
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return;
+      arr.push(keep.rec);
+    });
+  }
+  function woCloudPush(m, opts) {
+    if (!woCloudReady()) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    if (!m || !m.id) return Promise.resolve({ ok: false, reason: 'no-member' });
+    var o = opts || {};
+    var day = String(o.date || todayISO()).slice(0, 10);
+    var memberId = m.id;
+    return authFetch('/rest/v1/' + CLOUD_TABLE +
+      '?select=log_date,workouts,updated_at&client_id=eq.' + encodeURIComponent(memberId) +
+      '&workouts=not.is.null&order=updated_at.desc&limit=3')
+      .then(function (rows) {
+        var target = findMember(memberId) || m;
+        (Array.isArray(rows) ? rows : []).forEach(function (row) {
+          if (row && row.workouts) woMergeCloudWorkouts(target, row.workouts);
+        });
+        // Only the columns needed here: weight/steps/kcal/PIN etc. of an existing row stay untouched on conflict.
+        var rowOut = { client_id: target.id, log_date: day, workouts: woExportWorkouts(target) };
+        var token = String(target.checkinToken || '');
+        if (token) rowOut.client_token = token;
+        if (target.name) rowOut.client_name = target.name;
+        return authFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify([rowOut])
+        }).then(function () { return { ok: true, date: day }; });
+      })
+      .catch(function (err) {
+        return { ok: false, reason: (err && err.message) || String(err || 'error') };
+      });
+  }
+  function woCloudPushQueued(m) {
+    if (!woCloudReady() || !m || !m.id) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    if (woCloudQueued) return woCloudChain;
+    woCloudQueued = true;
+    var memberId = m.id;
+    woCloudChain = woCloudChain.then(function () {
+      woCloudQueued = false;
+      return woCloudPush(findMember(memberId) || m, {});
+    });
+    return woCloudChain;
+  }
+  function woCloudPushSoon() {
+    var m = curMember();
+    if (!m || !woCloudReady()) return;
+    if (woCloudTimer) clearTimeout(woCloudTimer);
+    woCloudTimer = setTimeout(function () {
+      woCloudTimer = null;
+      var target = curMember();
+      if (!target) return;
+      var id = target.id;
+      woSetWorkoutStatus('클라우드에 자동 저장하는 중…', '');
+      woCloudPushQueued(target).then(function (res) {
+        var c = curMember();
+        if (!c || c.id !== id) return;
+        if (res && res.ok) woSetWorkoutStatus('저장됨 ✓', 'ok');
+        else if (res && res.reason && res.reason !== 'signed-out') woSetWorkoutStatus('클라우드 저장 실패 · 💾 운동일지 저장을 다시 눌러 주세요', 'warn');
+      });
+    }, 700);
+  }
+  // 명시적 「💾 운동일지 저장」: 누르면 즉시 pt_checkins 로 올리고 「저장됨 ✓」를 보여 준다.
+  function woSaveLogNow() {
+    var m = curMember();
+    if (!m) return Promise.resolve({ ok: false, reason: 'no-member' });
+    saveState();
+    if (woCloudTimer) { clearTimeout(woCloudTimer); woCloudTimer = null; }
+    if (!woCloudReady()) {
+      var msg = cloudOn()
+        ? '🔐 트레이너 로그인 후 클라우드에 저장할 수 있어요. 지금은 이 기기에만 저장됐어요.'
+        : '☁ 클라우드 설정이 없어 이 기기에만 저장됐어요.';
+      woSetWorkoutStatus(msg, 'warn');
+      showToast(msg);
+      return Promise.resolve({ ok: false, reason: cloudOn() ? 'signed-out' : 'not-configured' });
+    }
+    woSetWorkoutStatus('클라우드에 저장하는 중…', '');
+    return woCloudPushQueued(m).then(function (res) {
+      if (res && res.ok) {
+        woSetWorkoutStatus('저장됨 ✓ 회원 화면에 바로 보여요.', 'ok');
+        showToast('운동일지 저장됨 ✓');
+        return { ok: true };
+      }
+      var why = (res && res.reason) || 'error';
+      woSetWorkoutStatus('저장 실패 · ' + why + ' — 잠시 후 💾 운동일지 저장을 다시 눌러 주세요.', 'warn');
+      showToast('운동일지 저장 실패 · 다시 시도해 주세요');
+      return { ok: false, reason: why };
+    });
+  }
 
   function renderTrainer() {
     renderCurrentMemberBar();
@@ -6899,6 +7032,8 @@
       row: clientRowOf
     },
     addWorkout: addWorkout,
+    saveWorkoutLog: woSaveLogNow,
+    pushWorkoutCloud: woCloudPush,
     addWorkoutSet: woAddSet,
     removeWorkoutSet: woRemoveSet,
     workoutSetVolume: woSetVolume,

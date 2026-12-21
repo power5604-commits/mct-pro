@@ -474,6 +474,8 @@
   .set-actions { display: flex; gap: 6px; margin-top: 7px; }
   .set-actions .sec-btn { padding: 7px 10px; font-size: 11.5px; }
   .workout-memo-input { margin-top: 7px; padding: 9px 10px; font-size: 12.5px; }
+  .workout-save-wrap { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 6px; }
+  .workout-save-wrap .primary-btn { width: 100%; }
   .tabs.tabs-four { grid-template-columns: repeat(4, 1fr); }
   .tabs.tabs-four button { padding: 10px 2px; font-size: 11.5px; }
   .tabs.tabs-two { grid-template-columns: repeat(2, 1fr); }
@@ -1043,6 +1045,10 @@
       <div class="row" style="margin-top:7px">
         <select class="input-box sm" id="t-workout-rpe" aria-label="RPE" style="flex:0 0 96px"><option value="">RPE</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option><option value="5.5">5.5</option><option value="6">6</option><option value="6.5">6.5</option><option value="7">7</option><option value="7.5">7.5</option><option value="8">8</option><option value="8.5">8.5</option><option value="9">9</option><option value="9.5">9.5</option><option value="10">10</option></select>
         <input class="input-box" id="t-workout-memo" type="text" placeholder="Memo (e.g. form, how it felt)" maxlength="80" aria-label="Memo (e.g. form, how it felt)">
+      </div>
+      <div class="workout-save-wrap" id="t-workout-save-wrap">
+        <button class="primary-btn" id="t-workout-save" type="button">💾 Save Workout Log</button>
+        <div class="cloud-status" id="t-workout-status" hidden></div>
       </div>
       <div class="delta-note" style="text-align:left">Tap an exercise chip to fill the name. Enter weight, reps, RPE · sets and add — then edit each set on the card.</div>
     </div>
@@ -1998,7 +2004,7 @@
       } else if (row.client_name && m.name === 'Check-in Member') {
         m.name = row.client_name;
       }
-      if (row.workouts) woMergeWorkouts(m, row.workouts);
+      if (row.workouts) woMergeCloudWorkouts(m, row.workouts);
       var date = String(row.log_date).slice(0, 10);
       var cloudTs = tsOf(row.updated_at);
       var exist = logOf(m, date);
@@ -3326,6 +3332,7 @@
       var inp = woEl('workout-input');
       if (woAddWorkout(inp ? inp.value : '', woReadFields())) woClearFields();
     });
+    on(WO_PREFIX + '-workout-save', 'click', function () { woSaveLogNow(); });
     var ct = woEl('cat-tabs');
     if (ct) {
       ct.addEventListener('click', function (e) {
@@ -3371,8 +3378,134 @@
   }
 
   WO_REFRESH = function () { renderTrainer(); };
-  WO_PERSIST = function () { saveState(); };
+  WO_PERSIST = function () { saveState(); woCloudPushSoon(); };
   WO_VOLUME_HOOK = function (m) { renderTrends(m); };
+
+  // -------------------------------------------------- Workout log cloud save (pt_checkins.workouts)
+  // A workout written by the trainer must be stored in pt_checkins.workouts to show on the member's check-in screen.
+  // (The pt_clients upsert has no workouts column, so trainer entries never reached the member.)
+  var woCloudTimer = null;
+  var woCloudChain = Promise.resolve();
+  var woCloudQueued = false;
+  function woCloudReady() {
+    return !!(cloudOn() && typeof authOn === 'function' && authOn());
+  }
+  function woSetWorkoutStatus(text, kind) {
+    var s = woEl('workout-status');
+    if (!s) return;
+    s.hidden = !text;
+    s.textContent = text || '';
+    s.className = 'cloud-status' + (kind ? ' ' + kind : '');
+  }
+  // Merge the member's newest cloud snapshot first so a trainer save never drops member records.
+  // Trainer-local records the snapshot has never seen are kept (not treated as deleted).
+  function woMergeCloudWorkouts(m, remote) {
+    if (!m || !remote || typeof remote !== 'object') return;
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    var localById = {};
+    WO_KEYS.forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (w && w.id && w.deleted !== true) localById[w.id] = { key: k, rec: w };
+      });
+    });
+    woMergeWorkouts(m, remote);
+    var remoteIds = {};
+    WO_KEYS.forEach(function (k) {
+      (Array.isArray(remote[k]) ? remote[k] : []).forEach(function (rw) { if (rw && rw.id) remoteIds[rw.id] = true; });
+    });
+    Object.keys(localById).forEach(function (id) {
+      if (remoteIds[id]) return;
+      var keep = localById[id];
+      var arr = m.workouts[keep.key] || (m.workouts[keep.key] = []);
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return;
+      arr.push(keep.rec);
+    });
+  }
+  function woCloudPush(m, opts) {
+    if (!woCloudReady()) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    if (!m || !m.id) return Promise.resolve({ ok: false, reason: 'no-member' });
+    var o = opts || {};
+    var day = String(o.date || todayISO()).slice(0, 10);
+    var memberId = m.id;
+    return authFetch('/rest/v1/' + CLOUD_TABLE +
+      '?select=log_date,workouts,updated_at&client_id=eq.' + encodeURIComponent(memberId) +
+      '&workouts=not.is.null&order=updated_at.desc&limit=3')
+      .then(function (rows) {
+        var target = findMember(memberId) || m;
+        (Array.isArray(rows) ? rows : []).forEach(function (row) {
+          if (row && row.workouts) woMergeCloudWorkouts(target, row.workouts);
+        });
+        // Only the columns needed here: weight/steps/kcal/PIN etc. of an existing row stay untouched on conflict.
+        var rowOut = { client_id: target.id, log_date: day, workouts: woExportWorkouts(target) };
+        var token = String(target.checkinToken || '');
+        if (token) rowOut.client_token = token;
+        if (target.name) rowOut.client_name = target.name;
+        return authFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify([rowOut])
+        }).then(function () { return { ok: true, date: day }; });
+      })
+      .catch(function (err) {
+        return { ok: false, reason: (err && err.message) || String(err || 'error') };
+      });
+  }
+  function woCloudPushQueued(m) {
+    if (!woCloudReady() || !m || !m.id) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    if (woCloudQueued) return woCloudChain;
+    woCloudQueued = true;
+    var memberId = m.id;
+    woCloudChain = woCloudChain.then(function () {
+      woCloudQueued = false;
+      return woCloudPush(findMember(memberId) || m, {});
+    });
+    return woCloudChain;
+  }
+  function woCloudPushSoon() {
+    var m = curMember();
+    if (!m || !woCloudReady()) return;
+    if (woCloudTimer) clearTimeout(woCloudTimer);
+    woCloudTimer = setTimeout(function () {
+      woCloudTimer = null;
+      var target = curMember();
+      if (!target) return;
+      var id = target.id;
+      woSetWorkoutStatus('Auto-saving to the cloud…', '');
+      woCloudPushQueued(target).then(function (res) {
+        var c = curMember();
+        if (!c || c.id !== id) return;
+        if (res && res.ok) woSetWorkoutStatus('Saved ✓', 'ok');
+        else if (res && res.reason && res.reason !== 'signed-out') woSetWorkoutStatus('Cloud save failed · press 💾 Save Workout Log to retry', 'warn');
+      });
+    }, 700);
+  }
+  // Explicit "Save Workout Log": pushes to pt_checkins right away and shows "Saved ✓".
+  function woSaveLogNow() {
+    var m = curMember();
+    if (!m) return Promise.resolve({ ok: false, reason: 'no-member' });
+    saveState();
+    if (woCloudTimer) { clearTimeout(woCloudTimer); woCloudTimer = null; }
+    if (!woCloudReady()) {
+      var msg = cloudOn()
+        ? '🔐 Sign in as trainer to save to the cloud. Saved on this device only.'
+        : '☁ Cloud is not set up — saved on this device only.';
+      woSetWorkoutStatus(msg, 'warn');
+      showToast(msg);
+      return Promise.resolve({ ok: false, reason: cloudOn() ? 'signed-out' : 'not-configured' });
+    }
+    woSetWorkoutStatus('Saving to the cloud…', '');
+    return woCloudPushQueued(m).then(function (res) {
+      if (res && res.ok) {
+        woSetWorkoutStatus('Saved ✓ · shows on the member screen right away.', 'ok');
+        showToast('Workout log saved ✓');
+        return { ok: true };
+      }
+      var why = (res && res.reason) || 'error';
+      woSetWorkoutStatus('Save failed · ' + why + ' — press 💾 Save Workout Log again in a moment.', 'warn');
+      showToast('Workout log save failed · please try again');
+      return { ok: false, reason: why };
+    });
+  }
 
   function renderTrainer() {
     renderCurrentMemberBar();
@@ -6932,6 +7065,8 @@
       row: clientRowOf
     },
     addWorkout: addWorkout,
+    saveWorkoutLog: woSaveLogNow,
+    pushWorkoutCloud: woCloudPush,
     addWorkoutSet: woAddSet,
     removeWorkoutSet: woRemoveSet,
     workoutSetVolume: woSetVolume,
