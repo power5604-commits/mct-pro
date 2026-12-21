@@ -213,6 +213,15 @@
   .save-img-btn { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
   .save-img-btn:active { background: #bbf7d0; }
   .save-img-btn:disabled { opacity: 0.6; cursor: default; }
+  .share-fallback {
+    margin: 0 0 10px; padding: 12px 12px 11px; border-radius: 16px;
+    background: var(--accent-soft); border: 1px solid var(--accent);
+  }
+  .share-fallback-msg { margin: 0 2px 9px; font-size: 12px; font-weight: 800; color: var(--accent-ink); line-height: 1.5; }
+  .share-fallback-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .share-fallback-actions .copy-btn,
+  .share-fallback-actions .ghost-btn { margin-bottom: 0; min-height: 50px; font-size: 14px; padding: 8px 10px; }
+  .share-fallback-actions .copy-btn { background: var(--accent); border-color: var(--accent); color: #ffffff; }
   .convert-btn { margin-bottom: 6px; }
   .step-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 4px; }
   .step-actions .ghost-btn { padding: 12px 14px; }
@@ -633,6 +642,13 @@
 
       <button type="button" class="copy-btn" id="copy-summary">📋 카톡용 요약 복사</button>
       <button type="button" class="copy-btn save-img-btn" id="save-image-btn">🖼️ 진단표 이미지 저장 / 공유</button>
+      <div class="share-fallback" id="share-fallback" hidden>
+        <p class="share-fallback-msg" id="share-fallback-msg">공유 시트를 바로 열지 못했어요. 아래 버튼을 한 번 더 탭해 주세요.</p>
+        <div class="share-fallback-actions">
+          <button type="button" class="copy-btn" id="share-sheet-btn">📤 공유 시트 열기</button>
+          <button type="button" class="ghost-btn" id="save-file-btn">💾 파일로 저장</button>
+        </div>
+      </div>
       <button type="button" class="primary-btn convert-btn" id="convert-btn">✅ 정식 회원으로 전환</button>
       <p class="convert-state" id="convert-state"></p>
       <p class="convert-note" id="convert-note" hidden></p>
@@ -817,6 +833,11 @@
   var photoState = {};
   var photoSlotTokens = {};
   PHOTO_GROUPS.forEach(function (g) { g.slots.forEach(function (s) { photoState[s.id] = null; }); });
+  // 진단표 PNG 프리렌더 캐시 — 사용자가 버튼을 탭한 첫 틱에 navigator.share()를 바로 호출하려면 File이 미리 있어야 한다
+  var diagPngCache = null;      // { key, blob, file, fileName, width, height }
+  var diagPngSeq = 0;
+  var diagPrerenderTimer = null;
+  var pendingShareEntry = null; // 공유 시트가 제스처 만료(NotAllowedError)로 거절됐을 때 1탭 재시도용으로 보관
   var state = {
     step: 1,
     maxStep: 1,
@@ -1059,12 +1080,16 @@
     if (v !== 'm' && v !== 'f') return form.sex;
     form.sex = v;
     renderPicks(); renderCalc();
+    invalidateDiagPng();
+    if (state.step === 3) scheduleDiagPrerender();
     return form.sex;
   }
   function setGoal(id) {
     if (!goalDef(id)) return form.goal;
     form.goal = id;
     renderPicks(); renderCalc();
+    invalidateDiagPng();
+    if (state.step === 3) scheduleDiagPrerender();
     return form.goal;
   }
 
@@ -1177,7 +1202,11 @@
       note.maxLength = 60;
       note.setAttribute('autocomplete', 'off');
       note.placeholder = '한 줄 메모 (선택) · ' + it.noteHint;
-      note.addEventListener('input', function () { checks[it.id].note = note.value.slice(0, 60); });
+      note.addEventListener('input', function () {
+        checks[it.id].note = note.value.slice(0, 60);
+        invalidateDiagPng();
+        if (state.step === 3) scheduleDiagPrerender();
+      });
       card.appendChild(note);
 
       host.appendChild(card);
@@ -1199,10 +1228,14 @@
     // 같은 약을 한 번 더 누르면 선택 해제
     checks[id].status = checks[id].status === st ? '' : st;
     syncCheckUI(id);
+    invalidateDiagPng();
+    if (state.step === 3) scheduleDiagPrerender();
     return checks[id].status;
   }
   function setAllGood() {
     ITEMS.forEach(function (it) { checks[it.id].status = 'good'; syncCheckUI(it.id); });
+    invalidateDiagPng();
+    if (state.step === 3) scheduleDiagPrerender();
     showToast('전체 양호로 채웠어요. 다른 항목은 탭해서 바꿀 수 있어요.');
     return true;
   }
@@ -1389,6 +1422,7 @@
       });
     }
     return srcPromise.then(function (img) {
+      var cv = null;
       try {
         var w = img.naturalWidth || img.width || 0;
         var h = img.naturalHeight || img.height || 0;
@@ -1396,7 +1430,7 @@
         var scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(w, h));
         var cw = Math.max(1, Math.round(w * scale));
         var ch = Math.max(1, Math.round(h * scale));
-        var cv = document.createElement('canvas');
+        cv = document.createElement('canvas');
         cv.width = cw; cv.height = ch;
         var ctx = cv.getContext('2d');
         if (!ctx) throw new Error('no-canvas');
@@ -1405,17 +1439,28 @@
         ctx.drawImage(img, 0, 0, cw, ch);
         var dataUrl = cv.toDataURL('image/jpeg', PHOTO_JPEG_QUALITY);
         if (!/^data:image\//i.test(String(dataUrl || ''))) throw new Error('encode-failed');
-        return { dataUrl: dataUrl, width: cw, height: ch, srcWidth: w, srcHeight: h, name: String(file.name || '').slice(0, 80) };
+        // 디코딩된 HTMLImageElement를 같이 돌려줘 photoState에 캐시한다 (진단표 PNG를 다시 디코딩 없이 그린다)
+        return { dataUrl: dataUrl, width: cw, height: ch, srcWidth: w, srcHeight: h, name: String(file.name || '').slice(0, 80), img: img };
       } finally {
+        // 임시 압축 캔버스 백킹스토어를 바로 반환한다 (구형 iPhone 피크 메모리 보호)
+        if (cv) { try { cv.width = 0; cv.height = 0; } catch (e) {} }
         if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
       }
+    }, function (err) {
+      // 디코딩 실패 시에도 object URL을 즉시 해제한다
+      if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
+      throw err;
     });
   }
   function onPhotoPick(slotId, input) {
     if (!photoSlotDef(slotId)) return Promise.resolve({ ok: false, reason: 'bad-slot' });
     var file = input && input.files && input.files[0];
     if (!file) return Promise.resolve({ ok: false, reason: 'no-file' });
-    if (!/^image\//i.test(file.type || '')) {
+    var ftype = String(file.type || '');
+    var fname = String(file.name || '');
+    // file.type이 비어 있는 환경(HEIC 등 일부 모바일 파일 선택기)은 확장자로 허용하고, 실제 이미지 여부는 디코딩으로 최종 판단한다
+    var looksImage = ftype ? /^image\//i.test(ftype) : /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(fname);
+    if (!looksImage) {
       showToast('이미지 파일만 첨부할 수 있어요.');
       try { input.value = ''; } catch (e) {}
       return Promise.resolve({ ok: false, reason: 'not-image' });
@@ -1434,16 +1479,18 @@
       setPhotoBusy(slotId, false);
       syncPhotoSlot(slotId);
       try { input.value = ''; } catch (e) {}
+      invalidateDiagPng();
       if (state.step === 3) renderSummary();
       showToast('📸 ' + res.width + '×' + res.height + ' 사진을 첨부했어요.');
       return { ok: true, photo: res };
     }).catch(function (err) {
+      // 오래된 선택의 실패가 최신 선택의 입력·토스트를 덮어쓰지 않도록 토큰 가드 안에서만 처리한다
       if (photoSlotTokens[slotId] === token) {
         setPhotoBusy(slotId, false);
         syncPhotoSlot(slotId);
+        try { input.value = ''; } catch (e) {}
+        showToast('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.');
       }
-      try { input.value = ''; } catch (e) {}
-      showToast('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.');
       return { ok: false, reason: (err && err.message) || 'failed' };
     });
   }
@@ -1453,6 +1500,7 @@
     photoState[slotId] = null;
     setPhotoBusy(slotId, false);
     syncPhotoSlot(slotId);
+    invalidateDiagPng();
     if (state.step === 3) renderSummary();
     showToast('사진을 삭제했어요.');
     return true;
@@ -1465,11 +1513,13 @@
       dataUrl: String(dataUrl),
       width: (meta && meta.width) || 0,
       height: (meta && meta.height) || 0,
-      name: (meta && meta.name) || ''
+      name: (meta && meta.name) || '',
+      img: (meta && meta.img) || null
     };
     photoSlotTokens[slotId] = (photoSlotTokens[slotId] || 0) + 1;
     setPhotoBusy(slotId, false);
     syncPhotoSlot(slotId);
+    invalidateDiagPng();
     if (state.step === 3) renderSummary();
     return true;
   }
@@ -1538,12 +1588,14 @@
     if (priorityOrder().indexOf(id) < 0) return selectedPriority();
     var at = state.priority.indexOf(id);
     if (at >= 0) state.priority.splice(at, 1); else state.priority.push(id);
+    invalidateDiagPng();
     renderSummary();
     return selectedPriority();
   }
   function setPriority(ids) {
     var cand = priorityOrder();
     state.priority = (Array.isArray(ids) ? ids : []).filter(function (id) { return cand.indexOf(id) >= 0; });
+    invalidateDiagPng();
     renderSummary();
     return selectedPriority();
   }
@@ -1648,6 +1700,8 @@
     if (memoWrap) memoWrap.hidden = !memo;
     setText('diag-memo', memo);
     renderDiagPhotos();
+    // ③단계 화면이 그려진 직후 진단표 PNG를 미리 만들어 둔다 (사용자 탭 첫 틱에 공유 시트를 바로 열기 위해)
+    if (state.step === 3) scheduleDiagPrerender();
     return r;
   }
 
@@ -1664,6 +1718,82 @@
   };
   function diagFont(weight, size) { return weight + ' ' + size + 'px ' + DIAG_FONT_STACK; }
   function hasFn(obj, name) { return !!(obj && typeof obj[name] === 'function'); }
+  // ----- 진단표 PNG 프리렌더 캐시 (iPhone Safari 제스처 유지용) -----
+  function hashStr(s) {
+    var str = String(s || ''), h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
+  function diagPngKey() {
+    var r = calcAll();
+    var parts = [
+      fmtDateFull(new Date()),
+      form.name || '', form.sex || '', form.age || '', form.height || '', form.weight || '',
+      form.goal || '', r.ready ? [r.target, r.pro, r.carb, r.fat].join(',') : '-',
+      priorityOrder().join(','), selectedPriority().join(','),
+      coachNoteText()
+    ];
+    ITEMS.forEach(function (it) {
+      var c = checks[it.id] || { status: '', note: '' };
+      parts.push(it.id + ':' + (c.status || '') + ':' + (c.note || ''));
+    });
+    PHOTO_GROUPS.forEach(function (g) {
+      g.slots.forEach(function (s) {
+        var p = photoState[s.id];
+        parts.push(s.id + '=' + (p && p.dataUrl ? (p.dataUrl.length + ':' + hashStr(p.dataUrl)) : ''));
+      });
+    });
+    return parts.join('|');
+  }
+  function hideShareFallback() {
+    var box = el('share-fallback');
+    if (box) box.hidden = true;
+    pendingShareEntry = null;
+  }
+  function showShareFallback(entry, msg) {
+    pendingShareEntry = entry;
+    var m = el('share-fallback-msg');
+    if (m) m.textContent = msg || '공유 시트를 바로 열지 못했어요. 아래 버튼을 한 번 더 탭해 주세요.';
+    var box = el('share-fallback');
+    if (box) box.hidden = false;
+  }
+  function invalidateDiagPng() {
+    diagPngSeq++;
+    diagPngCache = null;
+    hideShareFallback();
+  }
+  function scheduleDiagPrerender() {
+    if (state.step !== 3) return;
+    if (diagPrerenderTimer) clearTimeout(diagPrerenderTimer);
+    // 연속 탭(우선 교정 칩 등)을 묶기 위해 다음 틱에 한 번만 빌드한다
+    diagPrerenderTimer = setTimeout(function () { diagPrerenderTimer = null; prerenderDiagPng(); }, 60);
+  }
+  function makeDiagPngEntry(result, key) {
+    var fileName = diagFileName();
+    var blob = result.blob;
+    var file = null;
+    try { if (typeof File === 'function') file = new File([blob], fileName, { type: 'image/png' }); } catch (e) { file = null; }
+    return { key: key, blob: blob, file: file, fileName: fileName, width: result.width, height: result.height };
+  }
+  function canShareFile(file) {
+    try {
+      return !!(file && typeof navigator !== 'undefined' && navigator.share && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] }));
+    } catch (e) { return false; }
+  }
+  function prerenderDiagPng() {
+    if (state.step !== 3 || state.generatingImage) return Promise.resolve(null);
+    readForm(); readNotes();
+    var key = diagPngKey();
+    if (diagPngCache && diagPngCache.key === key) return Promise.resolve(diagPngCache);
+    var seq = ++diagPngSeq;
+    return buildDiagCanvas().then(function (result) {
+      if (seq !== diagPngSeq || state.step !== 3) return null;
+      readForm(); readNotes();
+      if (diagPngKey() !== key) return null;
+      diagPngCache = makeDiagPngEntry(result, key);
+      return diagPngCache;
+    }).catch(function () { return null; });
+  }
   function diagMeasureCtx() {
     try {
       var c = document.createElement('canvas');
@@ -1829,24 +1959,51 @@
     text(data.dateText, X + CW, y + 34, diagFont(700, 14.5), C.muted, 'right', 'top');
     y += 25 + 46;
 
-    // 이름 + 목표 배지
+    // 이름 + 목표 배지 (20px까지 줄여도 넘치면 줄바꿈 · 2줄이 넘으면 말줄임 …)
     var nameSize = 32;
     var nameFont = diagFont(900, nameSize);
     var nameW = mw(data.name, nameFont);
     while (nameW > CW && nameSize > 20) { nameSize -= 2; nameFont = diagFont(900, nameSize); nameW = mw(data.name, nameFont); }
+    var nameLines = null;
+    if (nameW > CW) {
+      setFont(nameFont);
+      nameLines = diagWrapText(mctx, data.name, CW);
+      if (nameLines.length > 2) {
+        var ellRest = nameLines.slice(1).join(' ');
+        var ellChars = typeof Array.from === 'function' ? Array.from(ellRest) : ellRest.split('');
+        while (ellChars.length > 1 && diagMeasureWidth(mctx, ellChars.join('') + '…') > CW) ellChars.pop();
+        nameLines = [nameLines[0], ellChars.join('') + '…'];
+      }
+      if (nameLines.length <= 1) nameLines = null;
+      else {
+        nameW = 0;
+        nameLines.forEach(function (ln) { nameW = Math.max(nameW, mw(ln, nameFont)); });
+      }
+    }
     var goalFont = diagFont(800, 14);
     var goalW = mw(data.goalText, goalFont) + 28;
-    text(data.name, X, y, nameFont, C.ink, 'left', 'top');
-    if (X + nameW + 14 + goalW <= X + CW) {
-      var bx = X + nameW + 14;
-      rr(bx, y + 4, goalW, 30, 15, C.accentSoft, '', 0);
-      text(data.goalText, bx + 14, y + 19, goalFont, C.accentInk, 'left', 'middle');
+    if (nameLines) {
+      var nameLineH = Math.round(nameSize * 1.26);
+      var ny = y;
+      nameLines.forEach(function (ln) { text(ln, X, ny, nameFont, C.ink, 'left', 'top'); ny += nameLineH; });
+      // 이름이 두 줄이면 목표 배지는 이름 아래에 놓고, 이름 너비로 인한 좌우 넘침을 막는다
+      var bwy = ny + 4;
+      rr(X, bwy, goalW, 30, 15, C.accentSoft, '', 0);
+      text(data.goalText, X + 14, bwy + 15, goalFont, C.accentInk, 'left', 'middle');
+      y = bwy + 30 + 10;
     } else {
-      rr(X, y + 42, goalW, 30, 15, C.accentSoft, '', 0);
-      text(data.goalText, X + 14, y + 57, goalFont, C.accentInk, 'left', 'middle');
-      y += 40;
+      text(data.name, X, y, nameFont, C.ink, 'left', 'top');
+      if (X + nameW + 14 + goalW <= X + CW) {
+        var bx = X + nameW + 14;
+        rr(bx, y + 4, goalW, 30, 15, C.accentSoft, '', 0);
+        text(data.goalText, bx + 14, y + 19, goalFont, C.accentInk, 'left', 'middle');
+      } else {
+        rr(X, y + 42, goalW, 30, 15, C.accentSoft, '', 0);
+        text(data.goalText, X + 14, y + 57, goalFont, C.accentInk, 'left', 'middle');
+        y += 40;
+      }
+      y += 44;
     }
-    y += 44;
     text(data.metaText, X, y, diagFont(700, 15), C.muted, 'left', 'top');
     y += 30;
     line(X, y, X + CW, y, C.line, 1.5, [6, 6]);
@@ -2064,16 +2221,40 @@
     return cv;
   }
   function canvasToBlobPng(canvas) {
-    // toDataURL → Blob: Safari·Chrome·jsdom 모두에서 동기·결정적으로 동작한다
-    return new Promise(function (resolve, reject) {
+    // 지원 브라우저에서는 canvas.toBlob으로 바로 PNG Blob을 만든다 (toDataURL → atob → Uint8Array 다중 복사 제거)
+    // jsdom처럼 toBlob이 없거나 null을 돌려주는 환경만 toDataURL로 폴백한다
+    function fromDataUrl() {
       try {
         var dataUrl = canvas.toDataURL('image/png');
         var parts = String(dataUrl).split(',');
         var bin = atob(parts[1] || '');
         var arr = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-        resolve(new Blob([arr], { type: 'image/png' }));
-      } catch (e) { reject(new Error('png-encode-failed')); }
+        resolvePng(new Blob([arr], { type: 'image/png' }));
+      } catch (e) { rejectPng(new Error('png-encode-failed')); }
+    }
+    var resolvePng, rejectPng;
+    return new Promise(function (resolve, reject) {
+      resolvePng = resolve; rejectPng = reject;
+      var ua = '';
+      try { ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || ''); } catch (e) {}
+      // jsdom은 toBlob이 'Not implemented'만 내고 콜백을 부르지 않으므로 toDataURL로 폴백한다
+      var canToBlob = typeof canvas.toBlob === 'function' && !/jsdom/i.test(ua);
+      if (canToBlob) {
+        var settled = false;
+        var guard = setTimeout(function () { if (!settled) { settled = true; fromDataUrl(); } }, 4000);
+        try {
+          canvas.toBlob(function (blob) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(guard);
+            if (blob) resolve(blob);
+            else fromDataUrl();
+          }, 'image/png');
+          return;
+        } catch (e) { /* toBlob 예외 → 아래 toDataURL 폴백 */ clearTimeout(guard); }
+      }
+      fromDataUrl();
     });
   }
   function buildDiagCanvas() {
@@ -2081,15 +2262,32 @@
     var jobs = [];
     data.photoGroups.forEach(function (g) {
       g.photos.forEach(function (ph) {
-        jobs.push(loadImageForPhoto(ph.dataUrl).then(function (img) { ph.img = img; }, function () { ph.img = null; }));
+        // 업로드·이전 렌더에서 디코딩해 둔 HTMLImageElement를 재사용한다
+        var cachedPhoto = photoState[ph.slotId];
+        if (cachedPhoto && cachedPhoto.dataUrl === ph.dataUrl && cachedPhoto.img) {
+          ph.img = cachedPhoto.img;
+          return;
+        }
+        jobs.push(loadImageForPhoto(ph.dataUrl).then(function (img) {
+          ph.img = img;
+          var p = photoState[ph.slotId];
+          if (p && p.dataUrl === ph.dataUrl) p.img = img;
+        }, function () { ph.img = null; }));
       });
     });
     return Promise.all(jobs).then(function () {
       var mctx = diagMeasureCtx();
       var built = buildDiagOps(data, mctx);
+      try { if (mctx && mctx.canvas) { mctx.canvas.width = 0; mctx.canvas.height = 0; } } catch (e) {}
       var canvas = paintDiagOps(built.ops, built.width, built.height, DIAG_IMG_SCALE);
+      var outW = canvas.width, outH = canvas.height;
       return canvasToBlobPng(canvas).then(function (blob) {
-        return { canvas: canvas, blob: blob, width: canvas.width, height: canvas.height, data: data };
+        // 인코딩 직후 큰 캔버스 백킹스토어를 바로 반환한다 (구형 iPhone 피크 메모리 보호)
+        try { canvas.width = 0; canvas.height = 0; } catch (e) {}
+        return { canvas: canvas, blob: blob, width: outW, height: outH, data: data };
+      }, function (err) {
+        try { canvas.width = 0; canvas.height = 0; } catch (e) {}
+        throw err;
       });
     });
   }
@@ -2121,47 +2319,64 @@
       }
     });
   }
+  function shareDiagEntry(entry) {
+    // 반드시 사용자 탭 핸들러와 같은 틱에서 호출한다 — await를 먼저 거치면 iOS Safari transient user activation이 만료된다
+    var shareFile = entry.file;
+    var shareData = { files: [shareFile], title: '오늘의 OT 진단표 · MCT GYM 신촌점' };
+    var p;
+    try { p = navigator.share(shareData); } catch (err) { p = Promise.reject(err); }
+    return Promise.resolve(p).then(function () {
+      hideShareFallback();
+      showToast('🖼️ 진단표 이미지를 공유했어요.');
+      return { ok: true, method: 'share', fileName: entry.fileName, size: entry.blob.size };
+    }, function (err) {
+      if (err && err.name === 'AbortError') {
+        showToast('이미지 공유를 취소했어요.');
+        return { ok: false, reason: 'aborted' };
+      }
+      if (err && err.name === 'NotAllowedError') {
+        // 제스처 만료 등으로 공유 시트가 거절되면 — 이미 만든 File로 한 번 더 탭해 열 수 있는 버튼을 보여 준다
+        showShareFallback(entry, '공유 시트를 바로 열지 못했어요. 아래 「공유 시트 열기」를 한 번 더 탭해 주세요.');
+        showToast('공유 시트를 바로 열지 못했어요 · 아래 버튼을 한 번 더 탭해 주세요.');
+        return { ok: false, reason: 'not-allowed', fileName: entry.fileName };
+      }
+      return downloadPngBlob(entry.blob, entry.fileName);
+    });
+  }
   function saveDiagImage() {
     if (state.generatingImage) return Promise.resolve({ ok: false, reason: 'busy' });
     readForm(); readNotes();
-    state.generatingImage = true;
     var btn = el('save-image-btn');
-    if (btn) btn.disabled = true;
-    showToast('🖼️ 진단표 이미지를 준비하고 있어요…');
-    return buildDiagCanvas().then(function (result) {
-      var blob = result.blob;
-      var fileName = diagFileName();
-      var canShareFiles = false;
-      var shareFile = null;
-      try {
-        if (typeof File === 'function') shareFile = new File([blob], fileName, { type: 'image/png' });
-      } catch (e) { shareFile = null; }
-      try {
-        canShareFiles = !!(shareFile && navigator.share && typeof navigator.canShare === 'function' && navigator.canShare({ files: [shareFile] }));
-      } catch (e) { canShareFiles = false; }
-      if (canShareFiles) {
-        // 모바일(iPhone Safari): 사진에 저장 / 카카오톡 공유 시트
-        var shareData = { files: [shareFile], title: '오늘의 OT 진단표 · MCT GYM 신촌점' };
-        return navigator.share(shareData).then(function () {
-          showToast('🖼️ 진단표 이미지를 공유했어요.');
-          return { ok: true, method: 'share', fileName: fileName, size: blob.size };
-        }).catch(function (err) {
-          if (err && err.name === 'AbortError') {
-            showToast('이미지 공유를 취소했어요.');
-            return { ok: false, reason: 'aborted' };
-          }
-          return downloadPngBlob(blob, fileName);
-        });
-      }
-      return downloadPngBlob(blob, fileName);
-    }).catch(function (err) {
-      showToast('진단표 이미지를 만들지 못했어요 · 다시 시도해 주세요.');
-      return { ok: false, reason: (err && err.message) || 'failed' };
-    }).then(function (res) {
+    var key = diagPngKey();
+    function finish(res) {
       state.generatingImage = false;
       if (btn) btn.disabled = false;
       return res;
-    });
+    }
+    // ① 프리렌더 캐시가 현재 진단표와 일치하면 — 탭 첫 틱에서 곧바로 navigator.share()로 이어진다
+    if (diagPngCache && diagPngCache.key === key && diagPngCache.file) {
+      var cached = diagPngCache;
+      state.generatingImage = true;
+      if (btn) btn.disabled = true;
+      hideShareFallback();
+      if (!canShareFile(cached.file)) return downloadPngBlob(cached.blob, cached.fileName).then(finish);
+      return shareDiagEntry(cached).then(finish);
+    }
+    // ② 아직 캐시가 없으면 빌드 후 전달 (제스처가 만료됐으면 공유 재시도 버튼을 보여 준다)
+    state.generatingImage = true;
+    if (btn) btn.disabled = true;
+    hideShareFallback();
+    showToast('🖼️ 진단표 이미지를 준비하고 있어요…');
+    var seq = ++diagPngSeq;
+    return buildDiagCanvas().then(function (result) {
+      var entry = makeDiagPngEntry(result, key);
+      if (seq === diagPngSeq && diagPngKey() === key) diagPngCache = entry;
+      if (!canShareFile(entry.file)) return downloadPngBlob(entry.blob, entry.fileName);
+      return shareDiagEntry(entry);
+    }).catch(function (err) {
+      showToast('진단표 이미지를 만들지 못했어요 · 다시 시도해 주세요.');
+      return { ok: false, reason: (err && err.message) || 'failed' };
+    }).then(finish);
   }
 
   // =========================================================================
@@ -2413,14 +2628,19 @@
 
     var step = Promise.resolve({ ok: true });
     if (useInq) {
-      // 신청 행을 먼저 '전환됨'으로 잠근다 (두 곳에서 동시에 눌러도 회원이 두 번 만들어지지 않게)
-      step = authFetch('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(state.inqId), {
+      // 신청 행을 원자적으로 잠근다 — 아직 전환되지 않은 신청(converted_client_id IS NULL AND status <> 'converted')만
+      // 매칭되므로 두 기기/탭에서 동시에 눌러도 한 쪽만 회원을 만들 수 있다.
+      step = authFetch('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(state.inqId) + '&converted_client_id=is.null&status=neq.converted', {
         method: 'PATCH',
         headers: { 'Prefer': 'return=representation' },
         body: JSON.stringify({ status: 'converted', converted_client_id: memberId, updated_at: nowIso })
-      }).then(function (data) {
-        var got = Array.isArray(data) ? data[0] : (data && typeof data === 'object' ? data : null);
-        if (!got || !got.id) throw new Error('OT 예약 신청을 찾지 못했어요.');
+      }).then(function (rows) {
+        var got = Array.isArray(rows) ? rows[0] : null;
+        if (!rows || !rows.length || !got || !got.id) {
+          var alreadyErr = new Error('이미 전환된 신청이에요.');
+          alreadyErr.code = 'already-converted';
+          throw alreadyErr;
+        }
         return { ok: true };
       });
     }
@@ -2439,9 +2659,19 @@
       showToast('✅ ' + (form.name || '손님') + ' 님을 정식 회원으로 전환했어요.');
       return { ok: true, id: memberId, row: row };
     }).catch(function (err) {
-      // 신청 행만 전환됨으로 바뀌고 회원 저장이 실패한 경우 → 신청 상태를 원래대로 되돌린다(최선 노력)
+      if (err && err.code === 'already-converted') {
+        // 다른 기기/탭이 먼저 전환을 가져갔거나 이미 전환된 신청 — 회원을 새로 만들지 않고 UI를 잠근다
+        state.converting = false;
+        state.inqAlreadyConverted = true;
+        if (state.inq) state.inq.status = 'converted';
+        renderConvertState();
+        setConvertNote('이미 정식 회원으로 전환된 OT 신청이에요. trainer.html의 <a href="trainer.html">관리 회원</a>에서 이어서 관리해 주세요.', '');
+        showToast('이미 전환된 신청이에요.');
+        return { ok: false, reason: 'already-converted' };
+      }
+      // 신청 행만 전환됨으로 바뀌고 회원 저장이 실패한 경우 → 내가 잠근 신청(converted_client_id = memberId)만 원래대로 되돌린다(최선 노력)
       var rollback = useInq
-        ? authFetch('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(state.inqId), {
+        ? authFetch('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(state.inqId) + '&converted_client_id=eq.' + encodeURIComponent(memberId), {
             method: 'PATCH',
             headers: { 'Prefer': 'return=minimal' },
             body: JSON.stringify({ status: prevInq.status, converted_client_id: prevInq.converted_client_id, updated_at: new Date().toISOString() })
@@ -2572,6 +2802,8 @@
   function onFieldInput() {
     readForm();
     renderCalc();
+    invalidateDiagPng();
+    if (state.step === 3) scheduleDiagPrerender();
   }
   function bindEvents() {
     ['ot-name', 'ot-age', 'ot-height', 'ot-weight'].forEach(function (id) {
@@ -2601,9 +2833,28 @@
     if (el('step3-back')) el('step3-back').addEventListener('click', function () { goStep(2); });
     if (el('all-good')) el('all-good').addEventListener('click', setAllGood);
     var cn = el('coach-note');
-    if (cn) cn.addEventListener('input', function () { coachNote = String(cn.value || '').slice(0, 300); });
+    if (cn) cn.addEventListener('input', function () {
+      coachNote = String(cn.value || '').slice(0, 300);
+      invalidateDiagPng();
+      if (state.step === 3) scheduleDiagPrerender();
+    });
     if (el('copy-summary')) el('copy-summary').addEventListener('click', copySummary);
     if (el('save-image-btn')) el('save-image-btn').addEventListener('click', saveDiagImage);
+    // 공유 시트 재시도(1탭) — 이 버튼의 클릭 핸들러 첫 틱에서 navigator.share()를 바로 호출한다
+    if (el('share-sheet-btn')) el('share-sheet-btn').addEventListener('click', function () {
+      var entry = pendingShareEntry;
+      if (!entry || !entry.file) return;
+      if (!canShareFile(entry.file)) { showToast('이 브라우저에서는 공유 시트를 열 수 없어요. 「파일로 저장」을 눌러 주세요.'); return; }
+      shareDiagEntry(entry);
+    });
+    if (el('save-file-btn')) el('save-file-btn').addEventListener('click', function () {
+      var entry = pendingShareEntry;
+      if (!entry) return;
+      downloadPngBlob(entry.blob, entry.fileName).then(function (res) {
+        if (res && res.ok) hideShareFallback();
+        return res;
+      });
+    });
     if (el('convert-btn')) el('convert-btn').addEventListener('click', convertToMember);
     // trainer.html 다른 탭에서 로그인하고 돌아온 경우 로그인 상태를 다시 읽는다
     window.addEventListener('focus', function () {
@@ -2655,8 +2906,24 @@
     setPhoto: setPhotoData,
     removePhoto: removePhoto,
     diagData: buildDiagData,
+    diagOps: function (data) {
+      var d = data || buildDiagData();
+      var mctx = diagMeasureCtx();
+      var built = buildDiagOps(d, mctx);
+      try { if (mctx && mctx.canvas) { mctx.canvas.width = 0; mctx.canvas.height = 0; } } catch (e) {}
+      return built;
+    },
     buildImage: buildDiagCanvas,
     saveImage: saveDiagImage,
+    prerender: prerenderDiagPng,
+    imageCache: function () {
+      return diagPngCache ? { key: diagPngCache.key, fileName: diagPngCache.fileName, size: diagPngCache.blob.size, width: diagPngCache.width, height: diagPngCache.height, hasFile: !!diagPngCache.file } : null;
+    },
+    photoImgCached: function (slotId) { var p = photoState[slotId]; return !!(p && p.img); },
+    shareFallback: function () {
+      var box = el('share-fallback');
+      return { visible: !!(box && !box.hidden), message: el('share-fallback-msg') ? el('share-fallback-msg').textContent : '', pending: pendingShareEntry ? { fileName: pendingShareEntry.fileName, hasFile: !!pendingShareEntry.file } : null };
+    },
     convert: convertToMember,
     buildClientRow: buildClientRow,
     loadInquiry: loadInquiry,
