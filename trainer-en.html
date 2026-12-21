@@ -1079,9 +1079,9 @@
         <span id="t-workout-title">🏋️ Today's workout log</span>
       </div>
       <div class="daily-nav workout-nav" role="group" aria-label="Workout log date navigation">
-        <button class="sec-btn" id="t-workout-prev" type="button" aria-label="Previous day workout log">◀ Prev day</button>
+        <button class="sec-btn" id="t-workout-prev-day" type="button" aria-label="Previous day workout log">◀ Prev day</button>
         <input class="input-box sm daily-nav-date" id="t-workout-date" type="date" aria-label="Workout log date">
-        <button class="sec-btn" id="t-workout-next" type="button" aria-label="Next day workout log">Next day ▶</button>
+        <button class="sec-btn" id="t-workout-next-day" type="button" aria-label="Next day workout log">Next day ▶</button>
         <button class="sec-btn" id="t-workout-today" type="button">Today</button>
       </div>
       <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="Body Part · Title Tag"></div>
@@ -6634,8 +6634,8 @@
     on('t-daily-next-week', 'click', function () { trainerDailyShiftWeek(1); });
     on('t-daily-today-btn', 'click', trainerDailyToday);
     on('t-daily-date', 'change', function (e) { if (!trainerDailyGoDate(e.target && e.target.value)) renderTrainer(); });
-    on('t-workout-prev', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), -1)); });
-    on('t-workout-next', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), 1)); });
+    on('t-workout-prev-day', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), -1)); });
+    on('t-workout-next-day', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), 1)); });
     on('t-workout-today', 'click', function () { trainerWorkoutSetDate(todayISO()); });
     on('t-workout-date', 'change', function (e) { trainerWorkoutSetDate(e.target && e.target.value); });
     on('t-auth-btn', 'click', authButtonClick);

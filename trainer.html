@@ -1079,9 +1079,9 @@
         <span id="t-workout-title">🏋️ 오늘의 운동일지</span>
       </div>
       <div class="daily-nav workout-nav" role="group" aria-label="운동일지 날짜 이동">
-        <button class="sec-btn" id="t-workout-prev" type="button" aria-label="하루 전 운동일지">◀ 이전 날</button>
+        <button class="sec-btn" id="t-workout-prev-day" type="button" aria-label="하루 전 운동일지">◀ 이전 날</button>
         <input class="input-box sm daily-nav-date" id="t-workout-date" type="date" aria-label="운동일지 날짜">
-        <button class="sec-btn" id="t-workout-next" type="button" aria-label="다음 날 운동일지">다음 날 ▶</button>
+        <button class="sec-btn" id="t-workout-next-day" type="button" aria-label="다음 날 운동일지">다음 날 ▶</button>
         <button class="sec-btn" id="t-workout-today" type="button">오늘</button>
       </div>
       <div class="cat-tabs" id="t-cat-tabs" role="group" aria-label="부위 · 제목 태그"></div>
@@ -6601,8 +6601,8 @@
     on('t-daily-next-week', 'click', function () { trainerDailyShiftWeek(1); });
     on('t-daily-today-btn', 'click', trainerDailyToday);
     on('t-daily-date', 'change', function (e) { if (!trainerDailyGoDate(e.target && e.target.value)) renderTrainer(); });
-    on('t-workout-prev', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), -1)); });
-    on('t-workout-next', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), 1)); });
+    on('t-workout-prev-day', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), -1)); });
+    on('t-workout-next-day', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), 1)); });
     on('t-workout-today', 'click', function () { trainerWorkoutSetDate(todayISO()); });
     on('t-workout-date', 'change', function (e) { trainerWorkoutSetDate(e.target && e.target.value); });
     on('t-auth-btn', 'click', authButtonClick);
