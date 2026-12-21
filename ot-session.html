@@ -210,6 +210,9 @@
     font-size: 15.5px; font-weight: 900; margin-bottom: 8px;
   }
   .copy-btn:active { background: var(--accent-soft); }
+  .save-img-btn { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .save-img-btn:active { background: #bbf7d0; }
+  .save-img-btn:disabled { opacity: 0.6; cursor: default; }
   .convert-btn { margin-bottom: 6px; }
   .step-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 4px; }
   .step-actions .ghost-btn { padding: 12px 14px; }
@@ -250,6 +253,53 @@
   }
   .note-input::placeholder { font-size: 12px; color: var(--muted); opacity: 0.78; font-weight: 600; }
   .note-input:focus { border-color: var(--accent); background: var(--surface); }
+
+  /* ---------- step 2 : posture / OHSA photos ---------- */
+  .photo-section { margin-bottom: 12px; }
+  .photo-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; }
+  .photo-section-head strong { font-size: 14.5px; font-weight: 900; letter-spacing: -0.01em; }
+  .photo-section-head strong small { font-size: 10.5px; font-weight: 800; color: var(--muted); margin-left: 2px; }
+  .photo-section-head > small { font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .photo-group { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 11px 12px 12px; box-shadow: var(--shadow); margin-bottom: 9px; }
+  .photo-group:last-child { margin-bottom: 0; }
+  .photo-group-title { margin: 0 0 9px; font-size: 13px; font-weight: 900; display: flex; align-items: baseline; gap: 6px; }
+  .photo-group-title small { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .photo-grid { display: grid; gap: 8px; }
+  .photo-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .photo-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .photo-slot {
+    position: relative; border-radius: 12px; overflow: hidden; min-width: 0;
+    background: var(--surface-2); border: 1.5px dashed var(--line); aspect-ratio: 3 / 4;
+  }
+  .photo-slot[data-group="ohsa"] { aspect-ratio: 4 / 3; }
+  .photo-slot.has-photo { border-style: solid; border-color: var(--accent); background: #101310; }
+  .photo-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+  .photo-pick {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; padding: 6px; cursor: pointer; text-align: center; color: var(--muted);
+  }
+  .photo-cam { font-size: 18px; line-height: 1; }
+  .photo-name { font-size: 12px; font-weight: 900; color: var(--ink); }
+  .photo-hint { font-size: 9.5px; font-weight: 700; color: var(--muted); }
+  .photo-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+  .photo-slot.has-photo .photo-pick {
+    inset: auto auto 6px 6px; flex-direction: row; gap: 4px; padding: 3px 8px;
+    background: rgba(23, 26, 22, 0.74); border-radius: 999px; color: #ffffff;
+  }
+  .photo-slot.has-photo .photo-pick .photo-name { color: #ffffff; font-size: 10.5px; }
+  .photo-slot.has-photo .photo-cam,
+  .photo-slot.has-photo .photo-hint { display: none; }
+  .photo-remove {
+    position: absolute; top: 5px; right: 5px; width: 30px; height: 30px; border-radius: 50%;
+    border: 0; background: rgba(23, 26, 22, 0.8); color: #ffffff; font-size: 12px; font-weight: 900;
+    display: grid; place-items: center; line-height: 1; padding: 0; z-index: 2;
+  }
+  .photo-remove:active { background: var(--bad); }
+  .photo-busy {
+    position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center;
+    background: rgba(16, 19, 16, 0.68); color: #ffffff; font-size: 11px; font-weight: 800;
+  }
+  .photo-note { margin: 8px 2px 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
 
   /* ---------- step 3 : diagnostic sheet ---------- */
   .diag-card {
@@ -306,6 +356,20 @@
   }
   .prio-empty { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.5; }
   .diag-memo { margin: 0; background: var(--surface-2); border-radius: 12px; padding: 9px 11px; font-size: 12.5px; font-weight: 600; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .diag-photo-group { margin-bottom: 9px; }
+  .diag-photo-group:last-child { margin-bottom: 0; }
+  .diag-photo-group h4 { margin: 0 0 6px; font-size: 11.5px; font-weight: 900; color: var(--muted); letter-spacing: 0.01em; }
+  .diag-photo-grid { display: grid; gap: 6px; }
+  .diag-photo-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .diag-photo-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .diag-photo { position: relative; margin: 0; border-radius: 12px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
+  .diag-photo-grid.cols-3 .diag-photo { aspect-ratio: 3 / 4; }
+  .diag-photo-grid.cols-2 .diag-photo { aspect-ratio: 4 / 3; }
+  .diag-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .diag-photo figcaption {
+    position: absolute; left: 6px; bottom: 6px; background: rgba(23, 26, 22, 0.74); color: #ffffff;
+    border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 800; line-height: 1.4;
+  }
   .diag-footer { margin-top: 13px; padding-top: 10px; border-top: 1px dashed var(--line); text-align: center; font-size: 11.5px; font-weight: 900; color: var(--muted); letter-spacing: 0.01em; }
 
   /* ---------- convert status ---------- */
@@ -374,6 +438,19 @@
     .note-input { grid-area: note; }
     .check-head h3 { font-size: 16px; }
     .st-pill { min-height: 50px; font-size: 13.5px; }
+    .photo-section-head strong { font-size: 16.5px; }
+    .photo-section-head > small, .photo-section-head strong small { font-size: 12px; }
+    .photo-group { padding: 14px 15px 15px; }
+    .photo-group-title { font-size: 15px; }
+    .photo-group-title small { font-size: 11.5px; }
+    .photo-grid { gap: 10px; }
+    .photo-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 190px)); }
+    .photo-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 280px)); }
+    .photo-name { font-size: 14px; }
+    .photo-hint { font-size: 11px; }
+    .photo-note { font-size: 12px; }
+    .diag-photo-group h4 { font-size: 12.5px; }
+    .diag-photo figcaption { font-size: 11.5px; padding: 3px 9px; }
     .diag-card { padding: 22px 22px 16px; }
     .diag-head h2 { font-size: 24px; }
     .diag-name-row strong { font-size: 24px; }
@@ -488,6 +565,17 @@
         <button type="button" class="mini-btn" id="all-good">✅ 전체 양호</button>
       </div>
       <div class="check-list" id="check-list"></div>
+
+      <!-- 📸 자세·동작 사진 첨부 (선택) — 슬롯은 renderPhotoSlots()가 생성 -->
+      <div class="photo-section" id="photo-section" aria-label="자세·동작 사진 첨부">
+        <div class="photo-section-head">
+          <strong>📸 자세·동작 사진 첨부 <small>선택</small></strong>
+          <small>탭해서 촬영·앨범 선택</small>
+        </div>
+        <div id="photo-groups"></div>
+        <p class="photo-note">사진은 이 화면에서만 쓰이고 서버에 저장되지 않아요. 진단표 이미지·공유에만 포함돼요.</p>
+      </div>
+
       <div class="card">
         <label class="field-label" for="coach-note">💬 종합 코칭 메모 <small>선택</small></label>
         <textarea id="coach-note" class="input textarea" maxlength="300" rows="3" placeholder="오늘 OT에서 전달할 핵심 포인트 · 다음에 이어갈 과제"></textarea>
@@ -530,6 +618,10 @@
           <ol class="prio-list" id="prio-list"></ol>
           <p class="prio-empty" id="prio-empty" hidden></p>
         </div>
+        <div class="diag-section" id="diag-photos-wrap" hidden>
+          <h3>📸 자세 · 동작 사진</h3>
+          <div id="diag-photos"></div>
+        </div>
         <div class="diag-section" id="diag-memo-wrap" hidden>
           <h3>💬 코칭 메모</h3>
           <p class="diag-memo" id="diag-memo"></p>
@@ -540,6 +632,7 @@
       <div class="convert-result" id="convert-result" hidden></div>
 
       <button type="button" class="copy-btn" id="copy-summary">📋 카톡용 요약 복사</button>
+      <button type="button" class="copy-btn save-img-btn" id="save-image-btn">🖼️ 진단표 이미지 저장 / 공유</button>
       <button type="button" class="primary-btn convert-btn" id="convert-btn">✅ 정식 회원으로 전환</button>
       <p class="convert-state" id="convert-state"></p>
       <p class="convert-note" id="convert-note" hidden></p>
@@ -689,6 +782,23 @@
     { id: 'bodyprofile', label: '바디프로필', emoji: '📸', key: 'cut', purpose: 'fat_loss', adjust: -400, adjustText: '유지 −400 kcal' }
   ];
 
+  // 📸 자세·동작 사진 슬롯 (정적 자세 검사 3컷 + OHSA 2컷) — 사진은 메모리에만 두고 DB에 보내지 않는다
+  var PHOTO_GROUPS = [
+    { id: 'posture', title: '정적 자세 검사', shortTitle: '정적 자세 검사', emoji: '🧍', cols: 3, slots: [
+      { id: 'posture_front', label: '정면' },
+      { id: 'posture_side', label: '측면' },
+      { id: 'posture_back', label: '후면' }
+    ] },
+    { id: 'ohsa', title: 'OHSA (오버헤드 스쿼트)', shortTitle: 'OHSA', emoji: '🏋️', cols: 2, slots: [
+      { id: 'ohsa_front', label: '정면' },
+      { id: 'ohsa_side', label: '측면' }
+    ] }
+  ];
+  var PHOTO_MAX_SIDE = 1200;
+  var PHOTO_JPEG_QUALITY = 0.85;
+  var PHOTO_MAX_BYTES = 60 * 1024 * 1024;
+  var DIAG_IMG_SCALE = 2; // 진단표 PNG 고해상도 배율 (720 × 2 = 1440px)
+
   var INQ_GOAL_LABELS = { diet: '다이어트', posture: '체형교정', strength: '근력·체력', other: '기타' };
   var INQ_TIME_LABELS = { morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말' };
 
@@ -703,12 +813,17 @@
   var checks = {};
   ITEMS.forEach(function (it) { checks[it.id] = { status: '', note: '' }; });
   var coachNote = '';
+  // 사진은 세션 메모리에만 존재한다 (dataUrl·크기·파일명). localStorage·DB·pt_clients에 저장하지 않는다.
+  var photoState = {};
+  var photoSlotTokens = {};
+  PHOTO_GROUPS.forEach(function (g) { g.slots.forEach(function (s) { photoState[s.id] = null; }); });
   var state = {
     step: 1,
     maxStep: 1,
     priority: [],
     prioritySig: '',
     converting: false,
+    generatingImage: false,
     convertedClientId: '',
     inqId: '',
     inq: null,
@@ -1103,6 +1218,301 @@
   function coachNoteText() { return String(coachNote || '').trim(); }
 
   // =========================================================================
+  // 7.5 Step 2 : 📸 자세·동작 사진 첨부 (정적 자세 검사 3컷 · OHSA 2컷)
+  //   - 업로드 즉시 offscreen canvas로 리사이즈(긴 변 1200px)·JPEG 0.85 압축
+  //   - 사진은 이 세션 메모리에만 존재 (localStorage·DB·pt_clients로 보내지 않음)
+  // =========================================================================
+  function photoSlotDef(slotId) {
+    for (var i = 0; i < PHOTO_GROUPS.length; i++) {
+      var g = PHOTO_GROUPS[i];
+      for (var j = 0; j < g.slots.length; j++) {
+        if (g.slots[j].id === slotId) return { group: g, slot: g.slots[j] };
+      }
+    }
+    return null;
+  }
+  function photoCount() {
+    var n = 0;
+    PHOTO_GROUPS.forEach(function (g) {
+      g.slots.forEach(function (s) { if (photoState[s.id] && photoState[s.id].dataUrl) n++; });
+    });
+    return n;
+  }
+  function photosSnapshot() {
+    var out = {};
+    PHOTO_GROUPS.forEach(function (g) {
+      g.slots.forEach(function (s) {
+        var p = photoState[s.id];
+        out[s.id] = p ? { dataUrl: p.dataUrl, width: p.width || 0, height: p.height || 0, name: p.name || '' } : null;
+      });
+    });
+    return out;
+  }
+  function attachedPhotoGroups() {
+    var out = [];
+    PHOTO_GROUPS.forEach(function (g) {
+      var slots = g.slots.filter(function (s) { return !!(photoState[s.id] && photoState[s.id].dataUrl); })
+        .map(function (s) { return { slot: s, photo: photoState[s.id] }; });
+      if (slots.length) out.push({ group: g, slots: slots });
+    });
+    return out;
+  }
+  function photoSlotEl(slotId) {
+    var host = el('photo-groups');
+    if (!host) return null;
+    return host.querySelector('.photo-slot[data-photo-slot="' + slotId + '"]');
+  }
+  function setPhotoBusy(slotId, on) {
+    var slot = photoSlotEl(slotId);
+    if (!slot) return;
+    slot.classList.toggle('is-busy', !!on);
+    var busy = slot.querySelector('.photo-busy');
+    if (busy) busy.hidden = !on;
+  }
+  function renderPhotoSlots() {
+    var host = el('photo-groups'); if (!host) return;
+    host.innerHTML = '';
+    PHOTO_GROUPS.forEach(function (g) {
+      var box = document.createElement('div');
+      box.className = 'photo-group';
+      box.setAttribute('data-photo-group', g.id);
+      var h = document.createElement('h3');
+      h.className = 'photo-group-title';
+      h.appendChild(document.createTextNode(g.emoji + ' ' + g.title + ' '));
+      var cnt = document.createElement('small');
+      cnt.textContent = g.cols + '컷';
+      h.appendChild(cnt);
+      box.appendChild(h);
+
+      var grid = document.createElement('div');
+      grid.className = 'photo-grid cols-' + g.cols;
+      g.slots.forEach(function (s) {
+        var slot = document.createElement('div');
+        slot.className = 'photo-slot';
+        slot.setAttribute('data-photo-slot', s.id);
+        slot.setAttribute('data-group', g.id);
+
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.className = 'photo-input';
+        input.id = 'photo-input-' + s.id;
+        input.setAttribute('data-photo-slot', s.id);
+        input.setAttribute('aria-label', g.title + ' ' + s.label + ' 사진 첨부');
+        input.addEventListener('change', function () { onPhotoPick(s.id, input); });
+        slot.appendChild(input);
+
+        var thumb = document.createElement('img');
+        thumb.className = 'photo-thumb';
+        thumb.alt = g.title + ' ' + s.label + ' 사진 미리보기';
+        thumb.hidden = true;
+        thumb.addEventListener('click', function () { try { input.click(); } catch (e) {} });
+        slot.appendChild(thumb);
+
+        var pick = document.createElement('label');
+        pick.className = 'photo-pick';
+        pick.setAttribute('for', input.id);
+        var cam = document.createElement('span');
+        cam.className = 'photo-cam'; cam.textContent = '📷';
+        var nm = document.createElement('span');
+        nm.className = 'photo-name'; nm.textContent = s.label;
+        var hint = document.createElement('span');
+        hint.className = 'photo-hint'; hint.textContent = '탭해서 촬영·선택';
+        pick.appendChild(cam); pick.appendChild(nm); pick.appendChild(hint);
+        slot.appendChild(pick);
+
+        var busy = document.createElement('span');
+        busy.className = 'photo-busy'; busy.hidden = true; busy.textContent = '처리 중…';
+        slot.appendChild(busy);
+
+        var rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'photo-remove';
+        rm.setAttribute('data-photo-slot', s.id);
+        rm.setAttribute('aria-label', g.title + ' ' + s.label + ' 사진 삭제');
+        rm.textContent = '✕';
+        rm.hidden = true;
+        rm.addEventListener('click', function (ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
+          removePhoto(s.id);
+        });
+        slot.appendChild(rm);
+
+        grid.appendChild(slot);
+      });
+      box.appendChild(grid);
+      host.appendChild(box);
+    });
+    PHOTO_GROUPS.forEach(function (g) { g.slots.forEach(function (s) { syncPhotoSlot(s.id); }); });
+  }
+  function syncPhotoSlot(slotId) {
+    var slot = photoSlotEl(slotId);
+    if (!slot) return;
+    var p = photoState[slotId] || null;
+    var thumb = slot.querySelector('.photo-thumb');
+    var rm = slot.querySelector('.photo-remove');
+    if (p && p.dataUrl) {
+      slot.classList.add('has-photo');
+      if (thumb) {
+        if (thumb.getAttribute('src') !== p.dataUrl) thumb.src = p.dataUrl;
+        thumb.hidden = false;
+      }
+      if (rm) rm.hidden = false;
+    } else {
+      slot.classList.remove('has-photo');
+      if (thumb) { thumb.hidden = true; try { thumb.removeAttribute('src'); } catch (e) {} }
+      if (rm) rm.hidden = true;
+      var input = slot.querySelector('.photo-input');
+      if (input && !slot.classList.contains('is-busy')) { try { input.value = ''; } catch (e) {} }
+    }
+  }
+  function loadImageForPhoto(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('decode-failed')); };
+      img.src = src;
+    });
+  }
+  function compressImageFile(file) {
+    var objUrl = '';
+    try { objUrl = URL.createObjectURL(file); } catch (e) { objUrl = ''; }
+    var srcPromise;
+    if (objUrl) {
+      srcPromise = loadImageForPhoto(objUrl);
+    } else {
+      srcPromise = new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () { loadImageForPhoto(String(fr.result || '')).then(resolve, reject); };
+        fr.onerror = function () { reject(new Error('read-failed')); };
+        fr.readAsDataURL(file);
+      });
+    }
+    return srcPromise.then(function (img) {
+      try {
+        var w = img.naturalWidth || img.width || 0;
+        var h = img.naturalHeight || img.height || 0;
+        if (!w || !h) throw new Error('bad-image-size');
+        var scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale));
+        var ch = Math.max(1, Math.round(h * scale));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var ctx = cv.getContext('2d');
+        if (!ctx) throw new Error('no-canvas');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        var dataUrl = cv.toDataURL('image/jpeg', PHOTO_JPEG_QUALITY);
+        if (!/^data:image\//i.test(String(dataUrl || ''))) throw new Error('encode-failed');
+        return { dataUrl: dataUrl, width: cw, height: ch, srcWidth: w, srcHeight: h, name: String(file.name || '').slice(0, 80) };
+      } finally {
+        if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
+      }
+    });
+  }
+  function onPhotoPick(slotId, input) {
+    if (!photoSlotDef(slotId)) return Promise.resolve({ ok: false, reason: 'bad-slot' });
+    var file = input && input.files && input.files[0];
+    if (!file) return Promise.resolve({ ok: false, reason: 'no-file' });
+    if (!/^image\//i.test(file.type || '')) {
+      showToast('이미지 파일만 첨부할 수 있어요.');
+      try { input.value = ''; } catch (e) {}
+      return Promise.resolve({ ok: false, reason: 'not-image' });
+    }
+    if (file.size > PHOTO_MAX_BYTES) {
+      showToast('사진이 너무 커요 (60MB 이하로 선택해 주세요).');
+      try { input.value = ''; } catch (e) {}
+      return Promise.resolve({ ok: false, reason: 'too-large' });
+    }
+    var token = (photoSlotTokens[slotId] || 0) + 1;
+    photoSlotTokens[slotId] = token;
+    setPhotoBusy(slotId, true);
+    return compressImageFile(file).then(function (res) {
+      if (photoSlotTokens[slotId] !== token) return { ok: false, reason: 'superseded' };
+      photoState[slotId] = res;
+      setPhotoBusy(slotId, false);
+      syncPhotoSlot(slotId);
+      try { input.value = ''; } catch (e) {}
+      if (state.step === 3) renderSummary();
+      showToast('📸 ' + res.width + '×' + res.height + ' 사진을 첨부했어요.');
+      return { ok: true, photo: res };
+    }).catch(function (err) {
+      if (photoSlotTokens[slotId] === token) {
+        setPhotoBusy(slotId, false);
+        syncPhotoSlot(slotId);
+      }
+      try { input.value = ''; } catch (e) {}
+      showToast('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.');
+      return { ok: false, reason: (err && err.message) || 'failed' };
+    });
+  }
+  function removePhoto(slotId) {
+    if (!photoSlotDef(slotId)) return false;
+    photoSlotTokens[slotId] = (photoSlotTokens[slotId] || 0) + 1;
+    photoState[slotId] = null;
+    setPhotoBusy(slotId, false);
+    syncPhotoSlot(slotId);
+    if (state.step === 3) renderSummary();
+    showToast('사진을 삭제했어요.');
+    return true;
+  }
+  // 테스트·복구용: data URL을 직접 슬롯에 넣는다 (앱에서는 파일 선택 → onPhotoPick이 압축 후 저장)
+  function setPhotoData(slotId, dataUrl, meta) {
+    if (!photoSlotDef(slotId)) return false;
+    if (!dataUrl || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(String(dataUrl))) return false;
+    photoState[slotId] = {
+      dataUrl: String(dataUrl),
+      width: (meta && meta.width) || 0,
+      height: (meta && meta.height) || 0,
+      name: (meta && meta.name) || ''
+    };
+    photoSlotTokens[slotId] = (photoSlotTokens[slotId] || 0) + 1;
+    setPhotoBusy(slotId, false);
+    syncPhotoSlot(slotId);
+    if (state.step === 3) renderSummary();
+    return true;
+  }
+  function renderDiagPhotos() {
+    var wrap = el('diag-photos-wrap');
+    var host = el('diag-photos');
+    if (!wrap || !host) return 0;
+    var groups = attachedPhotoGroups();
+    host.innerHTML = '';
+    if (!groups.length) { wrap.hidden = true; return 0; }
+    wrap.hidden = false;
+    var total = 0;
+    groups.forEach(function (entry) {
+      var g = entry.group;
+      var box = document.createElement('div');
+      box.className = 'diag-photo-group';
+      box.setAttribute('data-photo-group', g.id);
+      var h = document.createElement('h4');
+      h.textContent = g.shortTitle || g.title;
+      box.appendChild(h);
+      var grid = document.createElement('div');
+      grid.className = 'diag-photo-grid cols-' + g.cols;
+      entry.slots.forEach(function (e) {
+        total++;
+        var fig = document.createElement('figure');
+        fig.className = 'diag-photo';
+        fig.setAttribute('data-photo-slot', e.slot.id);
+        var img = document.createElement('img');
+        img.src = e.photo.dataUrl;
+        img.alt = (g.shortTitle || g.title) + ' ' + e.slot.label + ' 사진';
+        var cap = document.createElement('figcaption');
+        cap.textContent = e.slot.label;
+        fig.appendChild(img);
+        fig.appendChild(cap);
+        grid.appendChild(fig);
+      });
+      box.appendChild(grid);
+      host.appendChild(box);
+    });
+    return total;
+  }
+
+  // =========================================================================
   // 8. Step 3 : 우선 교정 포인트 & 진단표
   // =========================================================================
   function priorityOrder() {
@@ -1237,7 +1647,521 @@
     var memoWrap = el('diag-memo-wrap');
     if (memoWrap) memoWrap.hidden = !memo;
     setText('diag-memo', memo);
+    renderDiagPhotos();
     return r;
+  }
+
+  // =========================================================================
+  // 8.5 🖼️ 진단표 이미지 저장 / 공유 — 외부 라이브러리 0 · HTML5 <canvas> 코드
+  //   논리 폭 720px → 2배(1440px) 고해상도 PNG. 사진은 cover 크롭으로 둥근 타일에.
+  // =========================================================================
+  var DIAG_FONT_STACK = '"Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
+  var DIAG_COLORS = {
+    bg: '#f6f7f5', card: '#ffffff', line: '#dfe4dc', ink: '#171a16', muted: '#667063',
+    surface2: '#eef1ec', accent: '#16a34a', accentSoft: '#dcfce7', accentInk: '#14532d',
+    goodSoft: '#dcfce7', goodInk: '#14532d', warnSoft: '#ffedd5', warnInk: '#9a3412',
+    badSoft: '#fee2e2', badInk: '#991b1b'
+  };
+  function diagFont(weight, size) { return weight + ' ' + size + 'px ' + DIAG_FONT_STACK; }
+  function hasFn(obj, name) { return !!(obj && typeof obj[name] === 'function'); }
+  function diagMeasureCtx() {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 8; c.height = 8;
+      return c.getContext('2d');
+    } catch (e) { return null; }
+  }
+  function diagMeasureWidth(ctx, text) {
+    var s = String(text === null || text === undefined ? '' : text);
+    if (ctx && hasFn(ctx, 'measureText')) {
+      try {
+        var m = ctx.measureText(s);
+        if (m && typeof m.width === 'number' && isFinite(m.width)) return m.width;
+      } catch (e) {}
+    }
+    // jsdom 등 measureText가 없는 환경용 근사치
+    var sz = 16;
+    var mm = /(\d+(?:\.\d+)?)px/.exec(String((ctx && ctx.font) || ''));
+    if (mm) sz = Number(mm[1]);
+    var w = 0;
+    var chars = typeof Array.from === 'function' ? Array.from(s) : s.split('');
+    for (var i = 0; i < chars.length; i++) {
+      var cp = chars[i].codePointAt ? chars[i].codePointAt(0) : chars[i].charCodeAt(0);
+      if (cp >= 0x1F000) w += sz * 1.3;
+      else if (cp >= 0x1100 && !(cp >= 0x2000 && cp <= 0x2BFF)) w += sz * 0.98;
+      else w += sz * 0.56;
+    }
+    return w;
+  }
+  function diagWrapText(ctx, text, maxWidth) {
+    var raw = String(text === null || text === undefined ? '' : text);
+    var out = [];
+    raw.split(/\r?\n/).forEach(function (para) {
+      var line = '';
+      var words = para.split(' ');
+      for (var wi = 0; wi < words.length; wi++) {
+        var word = words[wi];
+        var candidate = line ? (line + ' ' + word) : word;
+        if (diagMeasureWidth(ctx, candidate) <= maxWidth) { line = candidate; continue; }
+        if (line) { out.push(line); line = ''; }
+        if (diagMeasureWidth(ctx, word) <= maxWidth) { line = word; continue; }
+        var chunk = '';
+        var chars = typeof Array.from === 'function' ? Array.from(word) : word.split('');
+        for (var ci = 0; ci < chars.length; ci++) {
+          if (chunk && diagMeasureWidth(ctx, chunk + chars[ci]) > maxWidth) { out.push(chunk); chunk = chars[ci]; }
+          else chunk += chars[ci];
+        }
+        line = chunk;
+      }
+      out.push(line);
+    });
+    return out.length ? out : [''];
+  }
+  function diagPathRR(ctx, x, y, w, h, r) {
+    var rr = Math.max(0, Math.min(Number(r) || 0, w / 2, h / 2));
+    if (hasFn(ctx, 'beginPath')) ctx.beginPath();
+    if (rr <= 0) {
+      if (hasFn(ctx, 'rect')) ctx.rect(x, y, w, h);
+      else { ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); if (hasFn(ctx, 'closePath')) ctx.closePath(); }
+      return;
+    }
+    if (hasFn(ctx, 'arcTo')) {
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      if (hasFn(ctx, 'closePath')) ctx.closePath();
+      return;
+    }
+    ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h);
+    if (hasFn(ctx, 'closePath')) ctx.closePath();
+  }
+  function diagFillRR(ctx, x, y, w, h, r, fill, stroke, lw) {
+    if (fill) {
+      diagPathRR(ctx, x, y, w, h, r);
+      ctx.fillStyle = fill;
+      if (hasFn(ctx, 'fill')) ctx.fill();
+      else if (hasFn(ctx, 'fillRect')) ctx.fillRect(x, y, w, h);
+    }
+    if (stroke && lw) {
+      diagPathRR(ctx, x, y, w, h, r);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      if (hasFn(ctx, 'stroke')) ctx.stroke();
+      else if (hasFn(ctx, 'strokeRect')) ctx.strokeRect(x, y, w, h);
+    }
+  }
+  function buildDiagData() {
+    readForm(); readNotes();
+    var r = calcAll();
+    var g = goalDef(form.goal);
+    var sel = selectedPriority();
+    var cand = priorityOrder();
+    var meta = [];
+    if (form.sex === 'f') meta.push('여'); else if (form.sex === 'm') meta.push('남');
+    if (num(form.age) !== null) meta.push(Math.round(num(form.age)) + '세');
+    if (num(form.height) !== null) meta.push(round1(num(form.height)) + 'cm');
+    if (num(form.weight) !== null) meta.push(round1(num(form.weight)) + 'kg');
+    var items = ITEMS.map(function (it) {
+      var c = checks[it.id];
+      return {
+        id: it.id,
+        title: it.title,
+        status: c.status || '',
+        statusLabel: c.status ? (STATUS[c.status].icon + ' ' + STATUS[c.status].short) : '➖ 미측정',
+        note: String(c.note || '').trim(),
+        priority: sel.indexOf(it.id) >= 0
+      };
+    });
+    var prioLines = sel.map(function (id) { return itemTitle(id); });
+    var prioEmptyText = '';
+    if (cand.length === 0) prioEmptyText = '✅ 모두 양호 — 특별한 교정 포인트가 없어요. 지금 패턴을 유지해요!';
+    else if (sel.length === 0) prioEmptyText = '선택된 우선 교정 포인트가 없어요.';
+    var groups = attachedPhotoGroups().map(function (entry) {
+      return {
+        id: entry.group.id,
+        title: entry.group.shortTitle || entry.group.title,
+        cols: entry.group.cols,
+        photos: entry.slots.map(function (e) { return { slotId: e.slot.id, label: e.slot.label, dataUrl: e.photo.dataUrl }; })
+      };
+    });
+    return {
+      kicker: 'MCT GYM 신촌점 · OT',
+      title: '오늘의 OT 진단표',
+      dateText: fmtDateFull(new Date()),
+      name: form.name ? form.name : '손님',
+      goalText: g ? (g.emoji + ' ' + g.label) : '목표 미선택',
+      metaText: meta.join(' · '),
+      kcalText: r.ready ? fmtInt(r.target) + ' kcal' : '—',
+      proText: r.ready ? fmtInt(r.pro) + 'g' : '—',
+      carbText: r.ready ? fmtInt(r.carb) + 'g' : '—',
+      fatText: r.ready ? fmtInt(r.fat) + 'g' : '—',
+      items: items,
+      priority: prioLines,
+      priorityEmptyText: prioEmptyText,
+      memo: coachNoteText(),
+      photoGroups: groups,
+      footer: 'MCT GYM 신촌점 · 송보민 트레이너'
+    };
+  }
+  function buildDiagOps(data, mctx) {
+    var C = DIAG_COLORS;
+    var W = 720, M = 24;
+    var CARD_X = M, CARD_W = W - M * 2, CARD_Y = M;
+    var PAD = 30;
+    var X = CARD_X + PAD, CW = CARD_W - PAD * 2;
+    var ops = [];
+    var bgOp = { t: 'rr', x: 0, y: 0, w: W, h: 0, r: 0, fill: C.bg, stroke: '', lw: 0 };
+    ops.push(bgOp);
+    var cardOp = { t: 'rr', x: CARD_X, y: CARD_Y, w: CARD_W, h: 0, r: 30, fill: C.card, stroke: C.line, lw: 2 };
+    ops.push(cardOp);
+    function rr(x, y, w, h, r, fill, stroke, lw) { ops.push({ t: 'rr', x: x, y: y, w: w, h: h, r: r, fill: fill || '', stroke: stroke || '', lw: lw || 0 }); }
+    function text(str, x, y, font, color, align, baseline) { ops.push({ t: 'text', text: String(str === null || str === undefined ? '' : str), x: x, y: y, font: font, color: color || C.ink, align: align || 'left', baseline: baseline || 'top' }); }
+    function line(x1, y1, x2, y2, color, lw, dash) { ops.push({ t: 'line', x1: x1, y1: y1, x2: x2, y2: y2, color: color, lw: lw || 1, dash: dash || null }); }
+    function circle(cx, cy, r, fill) { ops.push({ t: 'circle', cx: cx, cy: cy, r: r, fill: fill || C.accent }); }
+    function setFont(f) { if (mctx) mctx.font = f; }
+    function mw(str, f) { if (f) setFont(f); return diagMeasureWidth(mctx, str); }
+
+    var y = CARD_Y + 8 + 28;
+    text(data.kicker, X, y, diagFont(800, 15), C.accent, 'left', 'top');
+    text(data.title, X, y + 25, diagFont(900, 34), C.ink, 'left', 'top');
+    text(data.dateText, X + CW, y + 34, diagFont(700, 14.5), C.muted, 'right', 'top');
+    y += 25 + 46;
+
+    // 이름 + 목표 배지
+    var nameSize = 32;
+    var nameFont = diagFont(900, nameSize);
+    var nameW = mw(data.name, nameFont);
+    while (nameW > CW && nameSize > 20) { nameSize -= 2; nameFont = diagFont(900, nameSize); nameW = mw(data.name, nameFont); }
+    var goalFont = diagFont(800, 14);
+    var goalW = mw(data.goalText, goalFont) + 28;
+    text(data.name, X, y, nameFont, C.ink, 'left', 'top');
+    if (X + nameW + 14 + goalW <= X + CW) {
+      var bx = X + nameW + 14;
+      rr(bx, y + 4, goalW, 30, 15, C.accentSoft, '', 0);
+      text(data.goalText, bx + 14, y + 19, goalFont, C.accentInk, 'left', 'middle');
+    } else {
+      rr(X, y + 42, goalW, 30, 15, C.accentSoft, '', 0);
+      text(data.goalText, X + 14, y + 57, goalFont, C.accentInk, 'left', 'middle');
+      y += 40;
+    }
+    y += 44;
+    text(data.metaText, X, y, diagFont(700, 15), C.muted, 'left', 'top');
+    y += 30;
+    line(X, y, X + CW, y, C.line, 1.5, [6, 6]);
+    y += 20;
+
+    // 목표 칼로리 · 탄단지
+    var nh = 82, kcalW = 238, gap = 10;
+    rr(X, y, kcalW, nh, 18, C.accentSoft, C.accent, 1.5);
+    text('목표 칼로리', X + 16, y + 15, diagFont(800, 12.5), C.accentInk, 'left', 'top');
+    text(data.kcalText, X + 16, y + 39, diagFont(900, 26), C.accentInk, 'left', 'top');
+    var macroX = X + kcalW + gap;
+    var macroW = (CW - kcalW - gap - gap * 2) / 3;
+    [['단백질', data.proText], ['탄수', data.carbText], ['지방', data.fatText]].forEach(function (m, i) {
+      var mx = macroX + i * (macroW + gap);
+      rr(mx, y, macroW, nh, 16, C.surface2, '', 0);
+      text(m[0], mx + macroW / 2, y + 16, diagFont(800, 12), C.muted, 'center', 'top');
+      text(m[1], mx + macroW / 2, y + 43, diagFont(900, 19), C.ink, 'center', 'top');
+    });
+    y += nh + 26;
+
+    // 📊 체형 · 동작 체크 5항목
+    text('📊 체형 · 동작 체크', X, y, diagFont(900, 18), C.ink, 'left', 'top');
+    y += 31;
+    data.items.forEach(function (it) {
+      var badgeFont = diagFont(800, 12.5);
+      var badgeW = mw(it.statusLabel, badgeFont) + 20;
+      var badgeH = 28;
+      var rowPadX = 14, rowPadY = 11;
+      var nameFont2 = diagFont(800, 15.5);
+      var nameTxt = (it.priority ? '🎯 ' : '') + it.title;
+      var noteMaxW = Math.max(80, CW - rowPadX * 2 - badgeW - 12);
+      setFont(nameFont2);
+      var nameLines = diagWrapText(mctx, nameTxt, noteMaxW);
+      var noteFont = diagFont(600, 12.5);
+      setFont(noteFont);
+      var noteLines = it.note ? diagWrapText(mctx, it.note, noteMaxW) : [];
+      var rowH = rowPadY * 2 + nameLines.length * 20 + (noteLines.length ? 4 + noteLines.length * 17 : 0);
+      if (rowH < 46) rowH = 46;
+      rr(X, y, CW, rowH, 14, it.priority ? '#f2fbf5' : C.surface2, it.priority ? C.accent : '', it.priority ? 1.5 : 0);
+      var ty = y + rowPadY;
+      nameLines.forEach(function (ln) { text(ln, X + rowPadX, ty, nameFont2, C.ink, 'left', 'top'); ty += 20; });
+      if (noteLines.length) {
+        ty += 4;
+        noteLines.forEach(function (ln) { text(ln, X + rowPadX, ty, noteFont, C.muted, 'left', 'top'); ty += 17; });
+      }
+      var st = it.status || 'none';
+      var bBg = st === 'good' ? C.goodSoft : st === 'warn' ? C.warnSoft : st === 'bad' ? C.badSoft : C.card;
+      var bInk = st === 'good' ? C.goodInk : st === 'warn' ? C.warnInk : st === 'bad' ? C.badInk : C.muted;
+      var bx2 = X + CW - rowPadX - badgeW;
+      var by2 = y + (rowH - badgeH) / 2;
+      rr(bx2, by2, badgeW, badgeH, 14, bBg, st === 'none' ? C.line : '', st === 'none' ? 1 : 0);
+      text(it.statusLabel, bx2 + badgeW / 2, by2 + badgeH / 2, badgeFont, bInk, 'center', 'middle');
+      y += rowH + 7;
+    });
+    y += 13;
+
+    // 🎯 우선 교정 포인트
+    text('🎯 우선 교정 포인트', X, y, diagFont(900, 18), C.ink, 'left', 'top');
+    y += 31;
+    if (data.priority && data.priority.length) {
+      data.priority.forEach(function (t, i) {
+        circle(X + 12, y + 12, 12, C.accent);
+        text(String(i + 1), X + 12, y + 12, diagFont(900, 13), '#ffffff', 'center', 'middle');
+        text(t, X + 34, y + 2, diagFont(800, 16), C.ink, 'left', 'top');
+        y += 30;
+      });
+    } else if (data.priorityEmptyText) {
+      var emptyFont = diagFont(700, 14);
+      setFont(emptyFont);
+      var elines = diagWrapText(mctx, data.priorityEmptyText, CW);
+      elines.forEach(function (ln) { text(ln, X, y, emptyFont, C.muted, 'left', 'top'); y += 20; });
+    }
+    y += 18;
+
+    // 💬 코칭 메모
+    if (data.memo) {
+      text('💬 코칭 메모', X, y, diagFont(900, 18), C.ink, 'left', 'top');
+      y += 31;
+      var memoFont = diagFont(600, 14);
+      setFont(memoFont);
+      var memoLines = diagWrapText(mctx, data.memo, CW - 28);
+      var lh = 21;
+      var boxH = memoLines.length * lh + 26;
+      rr(X, y, CW, boxH, 14, C.surface2, '', 0);
+      var my = y + 13;
+      memoLines.forEach(function (ln) { text(ln, X + 14, my, memoFont, C.ink, 'left', 'top'); my += lh; });
+      y += boxH + 22;
+    }
+
+    // 📸 자세 · 동작 사진
+    if (data.photoGroups && data.photoGroups.length) {
+      text('📸 자세 · 동작 사진', X, y, diagFont(900, 18), C.ink, 'left', 'top');
+      y += 31;
+      var gapP = 12;
+      data.photoGroups.forEach(function (g) {
+        text(g.title, X, y, diagFont(800, 14), C.muted, 'left', 'top');
+        y += 25;
+        var cols = g.cols || 3;
+        var tileW = Math.floor((CW - gapP * (cols - 1)) / cols);
+        var tileH = cols === 2 ? Math.round(tileW * 0.75) : Math.round(tileW * 4 / 3);
+        g.photos.forEach(function (ph, i) {
+          ops.push({
+            t: 'img', img: ph.img || null,
+            x: X + (i % cols) * (tileW + gapP), y: y + Math.floor(i / cols) * (tileH + gapP),
+            w: tileW, h: tileH, r: 14, label: ph.label || ''
+          });
+        });
+        var rows = Math.ceil(g.photos.length / cols);
+        y += rows * tileH + (rows - 1) * gapP + 22;
+      });
+      y += 4;
+    }
+
+    // 푸터
+    line(X, y, X + CW, y, C.line, 1.5, [6, 6]);
+    y += 18;
+    text(data.footer, W / 2, y, diagFont(800, 13.5), C.muted, 'center', 'top');
+    y += 24;
+    var endY = Math.ceil(y + 26);
+    bgOp.h = endY;
+    cardOp.h = endY - CARD_Y;
+    ops.push({ t: 'topbar', x: CARD_X, y: CARD_Y, w: CARD_W, h: 8, r: 30 });
+    return { width: W, height: endY, ops: ops };
+  }
+  function paintImgOp(ctx, op) {
+    diagFillRR(ctx, op.x, op.y, op.w, op.h, op.r, '#eef1ec', '', 0);
+    if (op.img) {
+      ctx.save();
+      diagPathRR(ctx, op.x, op.y, op.w, op.h, op.r);
+      if (hasFn(ctx, 'clip')) ctx.clip();
+      var iw = op.img.naturalWidth || op.img.width || 1;
+      var ih = op.img.naturalHeight || op.img.height || 1;
+      var scale = Math.max(op.w / iw, op.h / ih);
+      var sw = iw * scale, sh = ih * scale;
+      var dx = op.x + (op.w - sw) / 2, dy = op.y + (op.h - sh) / 2;
+      try { ctx.drawImage(op.img, dx, dy, sw, sh); } catch (e) {}
+      ctx.restore();
+    }
+    diagFillRR(ctx, op.x, op.y, op.w, op.h, op.r, '', '#dfe4dc', 1.5);
+    if (op.label) {
+      var f = diagFont(800, 12);
+      ctx.save();
+      ctx.font = f;
+      var lw = diagMeasureWidth(ctx, op.label) + 18;
+      var lh = 24;
+      var lx = op.x + 8, ly = op.y + op.h - lh - 8;
+      diagFillRR(ctx, lx, ly, lw, lh, 12, 'rgba(23,26,22,0.74)', '', 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = f;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      if (hasFn(ctx, 'fillText')) ctx.fillText(op.label, lx + 9, ly + lh / 2 + 0.5);
+      ctx.restore();
+    }
+  }
+  function paintDiagOps(ops, width, height, scale) {
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(width * scale));
+    cv.height = Math.max(1, Math.round(height * scale));
+    var ctx = cv.getContext('2d');
+    if (!ctx) throw new Error('no-canvas');
+    if (hasFn(ctx, 'scale')) ctx.scale(scale, scale);
+    ops.forEach(function (op) {
+      if (op.t === 'rr') {
+        diagFillRR(ctx, op.x, op.y, op.w, op.h, op.r, op.fill, op.stroke, op.lw);
+      } else if (op.t === 'text') {
+        ctx.save();
+        ctx.font = op.font;
+        ctx.fillStyle = op.color;
+        ctx.textAlign = op.align || 'left';
+        ctx.textBaseline = op.baseline || 'alphabetic';
+        if (hasFn(ctx, 'fillText')) ctx.fillText(op.text, op.x, op.y);
+        ctx.restore();
+      } else if (op.t === 'line') {
+        ctx.save();
+        ctx.strokeStyle = op.color;
+        ctx.lineWidth = op.lw || 1;
+        if (op.dash && hasFn(ctx, 'setLineDash')) { try { ctx.setLineDash(op.dash); } catch (e) {} }
+        if (hasFn(ctx, 'beginPath')) {
+          ctx.beginPath();
+          ctx.moveTo(op.x1, op.y1);
+          ctx.lineTo(op.x2, op.y2);
+          if (hasFn(ctx, 'stroke')) ctx.stroke();
+        }
+        ctx.restore();
+      } else if (op.t === 'circle') {
+        if (hasFn(ctx, 'arc')) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(op.cx, op.cy, op.r, 0, Math.PI * 2);
+          ctx.fillStyle = op.fill || '#16a34a';
+          if (hasFn(ctx, 'fill')) ctx.fill();
+          ctx.restore();
+        }
+      } else if (op.t === 'img') {
+        paintImgOp(ctx, op);
+      } else if (op.t === 'topbar') {
+        ctx.save();
+        diagPathRR(ctx, op.x, op.y, op.w, 40, op.r);
+        if (hasFn(ctx, 'clip')) ctx.clip();
+        if (hasFn(ctx, 'createLinearGradient')) {
+          try {
+            var grad = ctx.createLinearGradient(op.x, 0, op.x + op.w, 0);
+            grad.addColorStop(0, '#22c55e');
+            grad.addColorStop(1, '#16a34a');
+            ctx.fillStyle = grad;
+          } catch (e) { ctx.fillStyle = '#16a34a'; }
+        } else {
+          ctx.fillStyle = '#16a34a';
+        }
+        if (hasFn(ctx, 'fillRect')) ctx.fillRect(op.x, op.y, op.w, op.h);
+        ctx.restore();
+      }
+    });
+    return cv;
+  }
+  function canvasToBlobPng(canvas) {
+    // toDataURL → Blob: Safari·Chrome·jsdom 모두에서 동기·결정적으로 동작한다
+    return new Promise(function (resolve, reject) {
+      try {
+        var dataUrl = canvas.toDataURL('image/png');
+        var parts = String(dataUrl).split(',');
+        var bin = atob(parts[1] || '');
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        resolve(new Blob([arr], { type: 'image/png' }));
+      } catch (e) { reject(new Error('png-encode-failed')); }
+    });
+  }
+  function buildDiagCanvas() {
+    var data = buildDiagData();
+    var jobs = [];
+    data.photoGroups.forEach(function (g) {
+      g.photos.forEach(function (ph) {
+        jobs.push(loadImageForPhoto(ph.dataUrl).then(function (img) { ph.img = img; }, function () { ph.img = null; }));
+      });
+    });
+    return Promise.all(jobs).then(function () {
+      var mctx = diagMeasureCtx();
+      var built = buildDiagOps(data, mctx);
+      var canvas = paintDiagOps(built.ops, built.width, built.height, DIAG_IMG_SCALE);
+      return canvasToBlobPng(canvas).then(function (blob) {
+        return { canvas: canvas, blob: blob, width: canvas.width, height: canvas.height, data: data };
+      });
+    });
+  }
+  function diagFileName() {
+    var d = new Date();
+    var safe = String(form.name || '손님').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 20) || '손님';
+    return 'MCT_OT_' + safe + '_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.png';
+  }
+  function downloadPngBlob(blob, fileName) {
+    return new Promise(function (resolve) {
+      try {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          try { document.body.removeChild(a); } catch (e) {}
+          try { URL.revokeObjectURL(url); } catch (e) {}
+        }, 15000);
+        showToast('🖼️ 진단표 PNG를 저장했어요. 사진 앱·카톡으로 보낼 수 있어요.');
+        resolve({ ok: true, method: 'download', fileName: fileName, size: blob.size });
+      } catch (e) {
+        showToast('이미지를 저장하지 못했어요. 다시 시도해 주세요.');
+        resolve({ ok: false, reason: (e && e.message) || 'download-failed' });
+      }
+    });
+  }
+  function saveDiagImage() {
+    if (state.generatingImage) return Promise.resolve({ ok: false, reason: 'busy' });
+    readForm(); readNotes();
+    state.generatingImage = true;
+    var btn = el('save-image-btn');
+    if (btn) btn.disabled = true;
+    showToast('🖼️ 진단표 이미지를 준비하고 있어요…');
+    return buildDiagCanvas().then(function (result) {
+      var blob = result.blob;
+      var fileName = diagFileName();
+      var canShareFiles = false;
+      var shareFile = null;
+      try {
+        if (typeof File === 'function') shareFile = new File([blob], fileName, { type: 'image/png' });
+      } catch (e) { shareFile = null; }
+      try {
+        canShareFiles = !!(shareFile && navigator.share && typeof navigator.canShare === 'function' && navigator.canShare({ files: [shareFile] }));
+      } catch (e) { canShareFiles = false; }
+      if (canShareFiles) {
+        // 모바일(iPhone Safari): 사진에 저장 / 카카오톡 공유 시트
+        var shareData = { files: [shareFile], title: '오늘의 OT 진단표 · MCT GYM 신촌점' };
+        return navigator.share(shareData).then(function () {
+          showToast('🖼️ 진단표 이미지를 공유했어요.');
+          return { ok: true, method: 'share', fileName: fileName, size: blob.size };
+        }).catch(function (err) {
+          if (err && err.name === 'AbortError') {
+            showToast('이미지 공유를 취소했어요.');
+            return { ok: false, reason: 'aborted' };
+          }
+          return downloadPngBlob(blob, fileName);
+        });
+      }
+      return downloadPngBlob(blob, fileName);
+    }).catch(function (err) {
+      showToast('진단표 이미지를 만들지 못했어요 · 다시 시도해 주세요.');
+      return { ok: false, reason: (err && err.message) || 'failed' };
+    }).then(function (res) {
+      state.generatingImage = false;
+      if (btn) btn.disabled = false;
+      return res;
+    });
   }
 
   // =========================================================================
@@ -1679,6 +2603,7 @@
     var cn = el('coach-note');
     if (cn) cn.addEventListener('input', function () { coachNote = String(cn.value || '').slice(0, 300); });
     if (el('copy-summary')) el('copy-summary').addEventListener('click', copySummary);
+    if (el('save-image-btn')) el('save-image-btn').addEventListener('click', saveDiagImage);
     if (el('convert-btn')) el('convert-btn').addEventListener('click', convertToMember);
     // trainer.html 다른 탭에서 로그인하고 돌아온 경우 로그인 상태를 다시 읽는다
     window.addEventListener('focus', function () {
@@ -1692,6 +2617,7 @@
     renderAuthChip();
     renderCheckItems();
     ITEMS.forEach(function (it) { syncCheckUI(it.id); });
+    renderPhotoSlots();
     bindEvents();
     renderForm();
     renderCalc();
@@ -1723,6 +2649,14 @@
     summaryText: buildSummaryText,
     coachNote: buildCoachNote,
     copy: copySummary,
+    photos: photosSnapshot,
+    photoSlots: function () { return PHOTO_GROUPS; },
+    photoCount: photoCount,
+    setPhoto: setPhotoData,
+    removePhoto: removePhoto,
+    diagData: buildDiagData,
+    buildImage: buildDiagCanvas,
+    saveImage: saveDiagImage,
     convert: convertToMember,
     buildClientRow: buildClientRow,
     loadInquiry: loadInquiry,
