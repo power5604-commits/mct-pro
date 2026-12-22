@@ -749,9 +749,56 @@
   .roster-none { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
   .roster-meta { grid-column: 1 / -1; font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.4; word-break: keep-all; }
   .roster-empty { padding: 4px 0; }
+  /* Per-date meal list (meals) */
+  .t-meals { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .t-meals[hidden] { display: none !important; }
+  .t-meals-day { margin-top: 6px; }
+  .t-meals-day:first-child { margin-top: 0; }
+  .t-meals-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--ink); }
+  .t-meals-sum { font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .t-meals-row { display: flex; align-items: baseline; gap: 5px; font-size: 11.5px; padding: 2px 0; line-height: 1.35; }
+  .t-meals-src { flex: 0 0 auto; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 5px; background: var(--line); color: var(--ink); white-space: nowrap; }
+  .t-meals-src.ai { background: #dcfce7; color: #166534; }
+  .t-meals-src.fatsecret { background: #fef3c7; color: #92400e; }
+  .t-meals-src.manual { background: #e0e7ff; color: #3730a3; }
+  .t-meals-name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+  .t-meals-macro { margin-left: auto; flex: 0 0 auto; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  /* 🔐 Signed-out gate: only the clean login screen is visible before trainer sign-in */
+  body.auth-locked .wrap { display: none !important; }
+  .login-gate { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; }
+  body:not(.auth-locked) .login-gate { display: none !important; }
+  .login-gate-card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px 18px 18px; box-shadow: 0 10px 30px rgba(20, 26, 18, 0.10); }
+  .login-gate-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .login-gate-head h1 { margin: 0; font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.2; }
+  .login-gate-head small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); }
+  .login-gate-badge { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .login-gate .modal-note { margin: 10px 0 0; }
 </style>
 </head>
-<body>
+<body class="auth-locked">
+
+<!-- Signed-out gate: only this login screen is visible before trainer sign-in -->
+<div class="login-gate" id="trainer-login-gate">
+  <div class="login-gate-card">
+    <div class="login-gate-head">
+      <span class="login-gate-badge" aria-hidden="true">🔐</span>
+      <span>
+        <small>MCT GYM · Sinchon</small>
+        <h1 id="trainer-login-title">Trainer Login</h1>
+      </span>
+    </div>
+    <div class="sub-title" style="margin-top:0"><span>Email</span></div>
+    <input class="input-box" id="gate-email" type="email" value="power5604@gmail.com" autocomplete="username" spellcheck="false" aria-label="Trainer email">
+    <div class="sub-title"><span>Password</span></div>
+    <input class="input-box" id="gate-password" type="password" autocomplete="current-password" aria-label="Trainer password">
+    <div class="cloud-status" id="gate-status">Sign in to sync your member list, goals, routines and prescriptions to the cloud (pt_clients) across devices.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary-btn sm" id="gate-signin-btn" type="button">Sign in</button>
+      <button class="sec-btn" id="gate-signup-btn" type="button">Create account</button>
+    </div>
+    <p class="modal-note">Create an account once with [Create account], click the confirmation link in the email, then sign in. Members use their check-in link without signing in.</p>
+  </div>
+</div>
 
 <div class="wrap">
   <header>
@@ -1028,6 +1075,8 @@
       <div class="card-label"><span>KakaoTalk Feedback Report</span><button class="sec-btn" id="t-report-copy" type="button">Copy</button></div>
       <div class="report-box" id="t-report"></div>
       <div class="delta-note" id="t-macro-latest" style="text-align:left" hidden></div>
+      <!-- Per-date meal list (meals) — shown only on days that have foods -->
+      <div class="t-meals" id="t-meals-list" hidden></div>
       <div class="delta-note" style="text-align:left">You can also long-press the box to copy.</div>
     </div>
   </section>
@@ -1520,6 +1569,128 @@
     if (m) return m;
     return logMacros(exist);
   }
+  var TMEALS_L = {
+    src: { ai: 'Coach', fatsecret: 'FatSecret', manual: 'Manual' },
+    fallbackName: 'Food',
+    dayUnit: ' items',
+    reportAnchor: '▪ Macros:',
+    reportPrefix: '▪ Meals ',
+    macroShort: function (it) { return 'C ' + mealMacroG(it.carbs) + 'g · P ' + mealMacroG(it.protein) + 'g · F ' + mealMacroG(it.fat) + 'g'; },
+    macroLine: function (it) { return 'C ' + mealMacroG(it.carbs) + 'g · P ' + mealMacroG(it.protein) + 'g · F ' + mealMacroG(it.fat) + 'g'; },
+    sumLine: function (tot) { return fmtInt(tot.kcal) + 'kcal · C ' + mealMacroG(tot.carbs) + ' · P ' + mealMacroG(tot.protein) + ' · F ' + mealMacroG(tot.fat) + 'g'; }
+  };
+  var TMEALS_MAX = 50;
+  var TMEALS_NAME_MAX = 80;
+  function tMealR1(v, max) {
+    var n = num(v);
+    if (n === null || !isFinite(n) || n <= 0) return 0;
+    return Math.round(Math.min(max, n) * 10) / 10;
+  }
+  function tMealKcal(v) {
+    var n = num(v);
+    if (n === null || !isFinite(n) || n <= 0) return 0;
+    return Math.min(5000, Math.max(0, Math.round(n)));
+  }
+  function normalizeMeals(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var name = String(it.name === null || it.name === undefined ? '' : it.name).replace(/\s+/g, ' ').trim().slice(0, TMEALS_NAME_MAX).trim() || TMEALS_L.fallbackName;
+      var src = it.source === 'ai' || it.source === 'fatsecret' ? it.source : 'manual';
+      var at = String(it.at === null || it.at === undefined ? '' : it.at).trim().slice(0, 40);
+      out.push({
+        id: it.id ? String(it.id).slice(0, 64) : '',
+        name: name,
+        kcal: tMealKcal(it.kcal),
+        carbs: tMealR1(it.carbs, 1000),
+        protein: tMealR1(it.protein, 1000),
+        fat: tMealR1(it.fat, 1000),
+        source: src,
+        at: at
+      });
+    });
+    if (out.length > TMEALS_MAX) out = out.slice(out.length - TMEALS_MAX);
+    return out;
+  }
+  function logMeals(l) {
+    if (!l || typeof l !== 'object' || !Array.isArray(l.meals)) return [];
+    return normalizeMeals(l.meals);
+  }
+  function mealsFromRow(row, exist) {
+    if (row && Array.isArray(row.meals)) return normalizeMeals(row.meals);
+    return logMeals(exist);
+  }
+  function mealMacroG(v) {
+    return String(Math.round((Number(v) || 0) * 10) / 10);
+  }
+  function mealSum(list) {
+    var tot = { kcal: 0, carbs: 0, protein: 0, fat: 0 };
+    (list || []).forEach(function (it) {
+      if (!it) return;
+      tot.kcal += tMealKcal(it.kcal);
+      tot.carbs += tMealR1(it.carbs, 1000);
+      tot.protein += tMealR1(it.protein, 1000);
+      tot.fat += tMealR1(it.fat, 1000);
+    });
+    return { kcal: Math.round(tot.kcal), carbs: Math.round(tot.carbs * 10) / 10, protein: Math.round(tot.protein * 10) / 10, fat: Math.round(tot.fat * 10) / 10 };
+  }
+  // For the Kakao feedback report: one line per day for up to the latest 3 days with meals
+  function trainerMealsReportLines(m) {
+    var days = sortedLogs(m).filter(function (l) { return logMeals(l).length > 0; }).slice(-3);
+    var out = [];
+    days.forEach(function (l) {
+      out.push(TMEALS_L.reportPrefix + String(l.date).slice(5) + ': ' + logMeals(l).map(function (it) {
+        return it.name + ' ' + fmtInt(it.kcal) + 'kcal(' + TMEALS_L.macroShort(it) + ')';
+      }).join(' · '));
+    });
+    return out;
+  }
+  function paintTrainerMeals(m) {
+    var host = el('t-meals-list');
+    if (!host) return 0;
+    host.innerHTML = '';
+    if (!m) { host.hidden = true; return 0; }
+    var logs = sortedLogs(m).filter(function (l) { return logMeals(l).length > 0; }).slice(-7).reverse();
+    if (!logs.length) { host.hidden = true; return 0; }
+    host.hidden = false;
+    logs.forEach(function (l) {
+      var items = logMeals(l);
+      var day = document.createElement('div');
+      day.className = 't-meals-day';
+      day.setAttribute('data-meals-date', l.date);
+      var head = document.createElement('div');
+      head.className = 't-meals-head';
+      var b = document.createElement('b');
+      b.textContent = '🍽️ ' + String(l.date).slice(5).replace('-', '/') + ' · ' + items.length + TMEALS_L.dayUnit;
+      head.appendChild(b);
+      var sum = document.createElement('span');
+      sum.className = 't-meals-sum';
+      sum.textContent = TMEALS_L.sumLine(mealSum(items));
+      head.appendChild(sum);
+      day.appendChild(head);
+      items.forEach(function (it) {
+        var row = document.createElement('div');
+        row.className = 't-meals-row';
+        row.setAttribute('data-meal-source', it.source);
+        var src = document.createElement('span');
+        src.className = 't-meals-src ' + it.source;
+        src.textContent = TMEALS_L.src[it.source] || TMEALS_L.src.manual;
+        row.appendChild(src);
+        var nm = document.createElement('span');
+        nm.className = 't-meals-name';
+        nm.textContent = it.name;
+        row.appendChild(nm);
+        var mac = document.createElement('span');
+        mac.className = 't-meals-macro';
+        mac.textContent = fmtInt(it.kcal) + 'kcal · ' + TMEALS_L.macroLine(it);
+        row.appendChild(mac);
+        day.appendChild(row);
+      });
+      host.appendChild(day);
+    });
+    return logs.length;
+  }
   // Most recent day that has carbs/protein/fat recorded
   function macroSummary(m) {
     var logs = sortedLogs(m || {});
@@ -1707,10 +1878,10 @@
       checkinToken: newToken(),
       goal: '',
       calc: { sex: 'm', age: 30, height: 170, activity: 1.55 },
-      kcal: 1750,
-      carb: 180,
-      pro: 130,
-      fat: 55,
+      kcal: 0,
+      carb: 0,
+      pro: 0,
+      fat: 0,
       splitMode: '3',
       weekPlan: woNormalizeWeekPlan(null),
       coachNote: '',
@@ -1727,6 +1898,8 @@
 
   function seedState() {
     var m = createMember('Alex Kim');
+    // Preview sample targets (new members show 0 until the trainer saves targets)
+    m.kcal = 1750; m.carb = 180; m.pro = 130; m.fat = 55;
     m.ptUsed = 14;
     m.ptTotal = 20;
     m.renewalIntent = '';
@@ -1749,10 +1922,10 @@
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, num(m.ptUsed) || 0));
     m.renewalIntent = normalizeIntent(m.renewalIntent);
     if (!m.checkinToken) m.checkinToken = newToken();
-    m.kcal = num(m.kcal) || 1750;
-    m.carb = num(m.carb) || 180;
-    m.pro = num(m.pro) || 130;
-    m.fat = num(m.fat) || 55;
+    m.kcal = Math.max(0, Math.round(num(m.kcal) === null ? 0 : num(m.kcal)));
+    m.carb = Math.max(0, Math.round(num(m.carb) === null ? 0 : num(m.carb)));
+    m.pro = Math.max(0, Math.round(num(m.pro) === null ? 0 : num(m.pro)));
+    m.fat = Math.max(0, Math.round(num(m.fat) === null ? 0 : num(m.fat)));
     m.splitMode = (m.splitMode === '2' || m.splitMode === '2x2') ? m.splitMode : '3';
     m.weekPlan = woNormalizeWeekPlan(m.weekPlan);
     m.goal = (m.goal === 'cut' || m.goal === 'maintain' || m.goal === 'bulk') ? m.goal : '';
@@ -1767,6 +1940,7 @@
       l.cond = normalizeCond(l.cond);
       l.period = l.period === true;
       l.macros = normalizeMacros(l.macros);
+      l.meals = normalizeMeals(l.meals);
       l.neat = normalizeNeat(l.neat);
       l.renewalIntent = normalizeIntent(l.renewalIntent);
     });
@@ -2093,7 +2267,7 @@
     var request = (typeof authOn === 'function' && authOn()) ? authFetch : cloudFetch;
     return request(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,meals,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
       '&order=log_date.desc&limit=2000' + filter,
       { headers: headers }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -2141,6 +2315,7 @@
           : Math.round(steps),
         kcal: kcalFromRow(row, exist),
         macros: macrosFromRow(row, exist),
+        meals: mealsFromRow(row, exist),
         neat: stepsToNeat(steps) || (exist && exist.neat) || '',
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
@@ -2152,9 +2327,9 @@
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), JSON.stringify(exist.meals || null), exist.memo, exist.renewalIntent, exist.period === true]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), JSON.stringify(exist.meals || null), exist.memo, exist.renewalIntent, exist.period === true]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -3735,6 +3910,7 @@
       mLatest.hidden = !mText;
       mLatest.textContent = mText ? ('🕒 Latest check-in macros (' + String(mSum.date).slice(5) + ') · ' + mText) : '';
     }
+    paintTrainerMeals(m);
     renderRoster();
   }
 
@@ -4131,6 +4307,14 @@
       '━━━━━━━━━━━━━━',
       '💬 ' + (m.coachNote || 'Keep hitting your calorie target and daily steps this week!')
     ];
+    // Append meals for up to the latest 3 days that have foods (days without meals stay untouched)
+    var mealLines = trainerMealsReportLines(m);
+    if (mealLines.length) {
+      var anchorIdx = -1;
+      for (var mi = 0; mi < lines.length; mi++) if (lines[mi].indexOf(TMEALS_L.reportAnchor) === 0) { anchorIdx = mi; break; }
+      if (anchorIdx >= 0) lines.splice.apply(lines, [anchorIdx + 1, 0].concat(mealLines));
+      else lines = lines.concat(mealLines);
+    }
     return lines.join('\n');
   }
 
@@ -4516,10 +4700,14 @@
   function saveMacros() {
     var m = curMember();
     if (!m) return;
-    m.kcal = num(el('t-kcal') && el('t-kcal').value) || m.kcal;
-    m.carb = num(el('t-carb') && el('t-carb').value) || m.carb;
-    m.pro = num(el('t-pro') && el('t-pro').value) || m.pro;
-    m.fat = num(el('t-fat') && el('t-fat').value) || m.fat;
+    var tk = num(el('t-kcal') && el('t-kcal').value);
+    var tc = num(el('t-carb') && el('t-carb').value);
+    var tp = num(el('t-pro') && el('t-pro').value);
+    var tf = num(el('t-fat') && el('t-fat').value);
+    if (tk !== null) m.kcal = Math.max(0, Math.round(tk));
+    if (tc !== null) m.carb = Math.max(0, Math.round(tc));
+    if (tp !== null) m.pro = Math.max(0, Math.round(tp));
+    if (tf !== null) m.fat = Math.max(0, Math.round(tf));
     saveState();
     renderTrainer();
     showToast('Macro goals saved · ' + fmtInt(m.kcal) + ' kcal');
@@ -5504,15 +5692,24 @@
       else localStorage.removeItem(AUTH_KEY);
     } catch (e) {}
     renderAuth();
+    authGateApply();
     return authSession;
+  }
+  // Signed out: show only the login screen. Signed in: reveal the trainer workspace (.wrap) right away.
+  function authGateApply() {
+    var locked = !authOn();
+    if (document.body) document.body.classList.toggle('auth-locked', locked);
+    return locked;
   }
   function authOn() { return !!(authSession && authSession.access_token); }
   function authEmail() { return String((authSession && authSession.email) || ''); }
   function authSetStatus(text, kind) {
-    var n = el('auth-status');
-    if (!n) return;
-    n.textContent = text || '';
-    n.className = 'cloud-status' + (kind ? ' ' + kind : '');
+    ['auth-status', 'gate-status'].forEach(function (id) {
+      var n = el(id);
+      if (!n) return;
+      n.textContent = text || '';
+      n.className = 'cloud-status' + (kind ? ' ' + kind : '');
+    });
   }
   function authFetch(path, opts) {
     var o = opts || {};
@@ -5708,10 +5905,10 @@
       pt_total: Math.max(1, Math.round(num(m.ptTotal) || 20)),
       renewal_intent: m.renewalIntent || '',
       goal: m.goal || '',
-      kcal: Math.round(num(m.kcal) || 1750),
-      carb: Math.round(num(m.carb) || 180),
-      pro: Math.round(num(m.pro) || 130),
-      fat: Math.round(num(m.fat) || 55),
+      kcal: Math.max(0, Math.round(num(m.kcal) === null ? 0 : num(m.kcal))),
+      carb: Math.max(0, Math.round(num(m.carb) === null ? 0 : num(m.carb))),
+      pro: Math.max(0, Math.round(num(m.pro) === null ? 0 : num(m.pro))),
+      fat: Math.max(0, Math.round(num(m.fat) === null ? 0 : num(m.fat))),
       split_mode: m.splitMode || '3',
       week_plan: m.weekPlan || null,
       prescribed: Array.isArray(m.prescribed) ? m.prescribed : [],
@@ -5803,7 +6000,7 @@
     if (row.goal !== undefined) m.goal = (row.goal === 'cut' || row.goal === 'maintain' || row.goal === 'bulk') ? row.goal : '';
     ['kcal', 'carb', 'pro', 'fat'].forEach(function (k) {
       var v = num(row[k]);
-      if (v !== null && v > 0) m[k] = Math.round(v);
+      if (v !== null && v >= 0) m[k] = Math.round(v);
     });
     if (row.split_mode === '2' || row.split_mode === '2x2' || row.split_mode === '3') m.splitMode = row.split_mode;
     if (row.week_plan) m.weekPlan = woNormalizeWeekPlan(row.week_plan);
@@ -6695,6 +6892,21 @@
     on('t-workout-next-day', 'click', function () { trainerWorkoutSetDate(addDaysISO(woActiveDate(), 1)); });
     on('t-workout-today', 'click', function () { trainerWorkoutSetDate(todayISO()); });
     on('t-workout-date', 'change', function (e) { trainerWorkoutSetDate(e.target && e.target.value); });
+    on('gate-signin-btn', 'click', function () {
+      var ge = el('gate-email'), gp = el('gate-password');
+      if (el('auth-email')) el('auth-email').value = String((ge && ge.value) || '');
+      if (el('auth-password')) el('auth-password').value = String((gp && gp.value) || '');
+      authSignIn();
+    });
+    on('gate-signup-btn', 'click', function () {
+      var ge = el('gate-email'), gp = el('gate-password');
+      if (el('auth-email')) el('auth-email').value = String((ge && ge.value) || '');
+      if (el('auth-password')) el('auth-password').value = String((gp && gp.value) || '');
+      authSignUp();
+    });
+    on('gate-password', 'keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); var b = el('gate-signin-btn'); if (b) b.click(); }
+    });
     on('t-auth-btn', 'click', authButtonClick);
     on('auth-close', 'click', authModalClose);
     on('auth-signin-btn', 'click', function () { authSignIn(); });
@@ -6897,6 +7109,7 @@
   function init() {
     loadCloudConfig();
     authLoad();
+    authGateApply();
     loadUI();
     appState = loadState();
     if (!appState.members.length) appState.members.push(createMember('Member'));

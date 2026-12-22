@@ -328,6 +328,20 @@
   .ai-portion-chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
   .ai-portion-chip:active { transform: scale(0.97); }
   .ai-item-portion-tag { font-weight: 800; color: var(--accent-ink); font-size: 11px; }
+  /* Today's Meals (meals) — compact list inside the calorie card */
+  .meals-log { margin: 10px 0 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 9px 10px; }
+  .meals-log[hidden] { display: none !important; }
+  .meals-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
+  .meals-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .meals-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .meals-src { flex: 0 0 auto; font-size: 9.5px; font-weight: 800; padding: 2px 5px; border-radius: 6px; background: var(--line); color: var(--ink); white-space: nowrap; }
+  .meals-src.ai { background: #dcfce7; color: #166534; }
+  .meals-src.fatsecret { background: #fef3c7; color: #92400e; }
+  .meals-src.manual { background: #e0e7ff; color: #3730a3; }
+  .meals-name { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meals-macro { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .meals-del { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0; }
+  .meals-del:active { background: var(--line); }
   /* Daily carbs/protein/fat (g) inputs + goal progress bars */
   .macro-daily { margin-top: 8px; }
   .macro-daily-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -1050,7 +1064,7 @@
         <button class="chip" type="button" data-neat="8k" data-steps="8000">8k</button>
         <button class="chip" type="button" data-neat="10k+" data-steps="10000">10k+</button>
       </div>
-      <div class="sub-title" style="margin-top:14px"><span id="m-label-kcal">Today’s Calories (Optional)</span><span class="hint" id="m-kcal-goal" style="font-size:11px;color:var(--muted);font-weight:700">Goal 1,750 kcal</span></div>
+      <div class="sub-title" style="margin-top:14px"><span id="m-label-kcal">Today’s Calories (Optional)</span><span class="hint" id="m-kcal-goal" style="font-size:11px;color:var(--muted);font-weight:700">Goal 0 kcal</span></div>
       <div class="steps-row">
         <input class="steps-input" id="m-kcal-input" type="number" inputmode="numeric" min="0" max="15000" step="10" placeholder="e.g. 1850" aria-label="Today’s calories, type a number">
         <span class="unit">kcal</span>
@@ -1129,6 +1143,11 @@
             <div class="ai-result-disclaimer">AI estimates are approximate and may differ from actual calories and macros.</div>
           </div>
         </div>
+      </div>
+      <!-- Today's Meals (meals) — per-date list of foods from Coach / FatSecret / manual -->
+      <div class="meals-log" id="m-meals-box" hidden>
+        <div class="meals-head"><span id="m-meals-title">Today's Meals (0)</span></div>
+        <ul class="meals-list" id="m-meals-list"></ul>
       </div>
       <div class="steps-note" id="m-kcal-note">Type just the number. Leave it blank to skip today’s calories.</div>
     </div>
@@ -1728,32 +1747,172 @@
     var v = m ? num(m[field]) : null;
     return v === null ? null : Math.max(0, v);
   }
+  var MEALS_L = {
+    title: function (n) { return "Today's Meals (" + n + ")"; },
+    titlePast: function (n) { return "Meals on this day (" + n + ")"; },
+    src: { ai: 'Coach', fatsecret: 'FatSecret', manual: 'Manual' },
+    fallbackName: 'Food',
+    deleteAria: function (name) { return 'Delete ' + name; },
+    deleted: function (name) { return name + ' removed'; }
+  };
+  var MEALS_MAX = 50;
+  var MEALS_NAME_MAX = 80;
+  function mealR1(v, max) {
+    var n = num(v);
+    if (n === null || !isFinite(n) || n <= 0) return 0;
+    return Math.round(Math.min(max, n) * 10) / 10;
+  }
+  function mealKcalNum(v) {
+    var n = num(v);
+    if (n === null || !isFinite(n) || n <= 0) return 0;
+    return Math.min(5000, Math.max(0, Math.round(n)));
+  }
+  function newMealId() {
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    } catch (e) {}
+    return 'm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+  function normalizeMealItem(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var name = String(raw.name === null || raw.name === undefined ? '' : raw.name).replace(/\s+/g, ' ').trim().slice(0, MEALS_NAME_MAX).trim();
+    if (!name) name = MEALS_L.fallbackName;
+    var src = raw.source === 'ai' || raw.source === 'fatsecret' ? raw.source : 'manual';
+    var atRaw = String(raw.at === null || raw.at === undefined ? '' : raw.at).trim().slice(0, 40);
+    return {
+      id: raw.id ? String(raw.id).slice(0, 64) : newMealId(),
+      name: name,
+      kcal: mealKcalNum(raw.kcal),
+      carbs: mealR1(raw.carbs, 1000),
+      protein: mealR1(raw.protein, 1000),
+      fat: mealR1(raw.fat, 1000),
+      source: src,
+      at: atRaw || new Date().toISOString()
+    };
+  }
+  function normalizeMealList(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (it) { var n = normalizeMealItem(it); if (n) out.push(n); });
+    if (out.length > MEALS_MAX) out = out.slice(out.length - MEALS_MAX);
+    return out;
+  }
+  function logMeals(l) {
+    if (!l || typeof l !== 'object' || !Array.isArray(l.meals)) return [];
+    return normalizeMealList(l.meals);
+  }
+  function mealsFromRow(row, exist) {
+    if (row && Array.isArray(row.meals)) return normalizeMealList(row.meals);
+    return logMeals(exist);
+  }
+  function mealSum(list) {
+    var tot = { kcal: 0, carbs: 0, protein: 0, fat: 0 };
+    (list || []).forEach(function (it) {
+      if (!it) return;
+      tot.kcal += mealKcalNum(it.kcal);
+      tot.carbs += mealR1(it.carbs, 1000);
+      tot.protein += mealR1(it.protein, 1000);
+      tot.fat += mealR1(it.fat, 1000);
+    });
+    return { kcal: Math.round(tot.kcal), carbs: Math.round(tot.carbs * 10) / 10, protein: Math.round(tot.protein * 10) / 10, fat: Math.round(tot.fat * 10) / 10 };
+  }
+  function mealsSig(list) {
+    return normalizeMealList(list).map(function (it) {
+      return [it.name, it.kcal, it.carbs, it.protein, it.fat, it.source].join('|');
+    }).join(';');
+  }
+  function currentDraftMeals() {
+    return normalizeMealList(draft && draft.meals);
+  }
+  function mealMacroText(it) {
+    return fmtInt(it.kcal) + 'kcal · ' + MACRO_LABEL.carbs + ' ' + macroG(it.carbs) + 'g · ' + MACRO_LABEL.protein + ' ' + macroG(it.protein) + 'g · ' + MACRO_LABEL.fat + ' ' + macroG(it.fat) + 'g';
+  }
+  function mealsTitle(n) {
+    return isTodaySel() ? MEALS_L.title(n) : MEALS_L.titlePast(n);
+  }
+  function renderMealsList() {
+    var box = el('m-meals-box'), list = el('m-meals-list'), title = el('m-meals-title');
+    if (!box || !list) return 0;
+    var items = currentDraftMeals();
+    var n = items.length;
+    if (title) title.textContent = mealsTitle(n);
+    list.innerHTML = '';
+    items.forEach(function (it) {
+      var li = document.createElement('li');
+      li.className = 'meals-row';
+      li.setAttribute('data-meal-id', it.id);
+      li.setAttribute('data-meal-source', it.source);
+      var src = document.createElement('span');
+      src.className = 'meals-src ' + it.source;
+      src.textContent = MEALS_L.src[it.source] || MEALS_L.src.manual;
+      li.appendChild(src);
+      var nm = document.createElement('b');
+      nm.className = 'meals-name';
+      nm.textContent = it.name;
+      li.appendChild(nm);
+      var mac = document.createElement('span');
+      mac.className = 'meals-macro';
+      mac.textContent = mealMacroText(it);
+      li.appendChild(mac);
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'meals-del';
+      del.setAttribute('data-meal-del', it.id);
+      del.setAttribute('aria-label', MEALS_L.deleteAria(it.name));
+      del.textContent = '✕';
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    box.hidden = n === 0;
+    return n;
+  }
+  // Remove one item; when items remain, recalculate the day's kcal / carbs / protein / fat from the remaining list
+  //   · When the list becomes empty, keep any manually entered kcal / macros untouched
+  function deleteMeal(id) {
+    if (!id) return false;
+    var items = currentDraftMeals();
+    var idx = -1;
+    for (var i = 0; i < items.length; i++) if (items[i].id === id) { idx = i; break; }
+    if (idx < 0) return false;
+    var removed = items.splice(idx, 1)[0];
+    draft.meals = items;
+    if (items.length > 0) {
+      var sum = mealSum(items);
+      setKcalFromInput(String(sum.kcal));
+      var kIn = el('m-kcal-input');
+      if (kIn) kIn.value = String(draft.kcal);
+      draft.carbs = sum.carbs; draft.protein = sum.protein; draft.fat = sum.fat;
+      MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, String(draft[key])); });
+      showMacroInputs(true);
+    }
+    markDraftDirty();
+    renderMealsList();
+    showToast(MEALS_L.deleted(removed.name));
+    return true;
+  }
   function renderMacroTrack() {
     var m = curMember();
     var box = el('m-macro-track');
     if (!box) return false;
-    var any = false;
+    // Before the trainer sets targets (0), still show the bars as 0 / 0g · 0% (no divide-by-zero / NaN)
     MACRO_KEYS.forEach(function (key) {
       var ids = MACRO_BAR_IDS[key];
       var item = el(ids.item), txt = el(ids.text), fill = el(ids.fill);
       var target = macroTargetOf(m, key);
-      if (target === null || target <= 0) {
-        if (item) item.hidden = true;
-        return;
-      }
-      any = true;
+      if (target === null || target < 0) target = 0;
       if (item) item.hidden = false;
       var val = macroNum(draft[key]);
       if (val === null) val = 0;
       var pct = target > 0 ? (val / target) * 100 : 0;
+      if (!isFinite(pct)) pct = 0;
       if (txt) txt.textContent = MACRO_LABEL[key] + ' ' + macroG(val) + ' / ' + macroG(target) + 'g';
       if (fill) {
         fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
-        fill.classList.toggle('over', pct > 110);
+        fill.classList.toggle('over', target > 0 && pct > 110);
       }
     });
-    box.hidden = !any;
-    return any;
+    box.hidden = false;
+    return true;
   }
   function showMacroInputs(force) {
     MACRO_KEYS.forEach(function (key) {
@@ -2048,6 +2207,31 @@
         wroteMacro = true;
       }
       fsSetRatio(data.macro_ratio);
+      // Meals list (entries): when there is at least 1 entry, replace only this date's FatSecret items (keep existing meals on 0 entries)
+      var fsEntries = Array.isArray(data.entries) ? data.entries : [];
+      if (entries > 0 && fsEntries.length > 0) {
+        var nextFsMeals = [];
+        fsEntries.forEach(function (en) {
+          if (!en || typeof en !== 'object') return;
+          var enName = String(en.name === null || en.name === undefined ? '' : en.name).replace(/\s+/g, ' ').trim().slice(0, MEALS_NAME_MAX).trim() || MEALS_L.fallbackName;
+          nextFsMeals.push({
+            id: newMealId(),
+            name: enName,
+            kcal: mealKcalNum(en.kcal),
+            carbs: mealR1(en.carbs, 1000),
+            protein: mealR1(en.protein, 1000),
+            fat: mealR1(en.fat, 1000),
+            source: 'fatsecret',
+            at: new Date().toISOString()
+          });
+        });
+        if (nextFsMeals.length > 0) {
+          var keptMeals = currentDraftMeals().filter(function (it) { return it.source !== 'fatsecret'; });
+          draft.meals = normalizeMealList(keptMeals.concat(nextFsMeals));
+          renderMealsList();
+          markDraftDirty();
+        }
+      }
       if (k > 0) {
         showToast(wroteMacro
           ? 'Loaded ' + k.toLocaleString() + ' kcal from fatsecret! (C ' + macroG(mc) + ' · P ' + macroG(mp) + ' · F ' + macroG(mf) + 'g)'
@@ -2643,6 +2827,26 @@
       draft[key] = aiMealRound1(nextM);
     });
     showMacroInputs(true);
+    // Also store per-item meals with the same portion multiplier and edited-calorie ratio
+    //   · add = append to this date's list · overwrite = replace this date's list
+    var newMealItems = [];
+    ((scaled && scaled.items) || []).forEach(function (it) {
+      if (!it) return;
+      var mn = String(it.name === null || it.name === undefined ? '' : it.name).replace(/\s+/g, ' ').trim().slice(0, MEALS_NAME_MAX).trim() || MEALS_L.fallbackName;
+      newMealItems.push({
+        id: newMealId(),
+        name: mn,
+        kcal: Math.min(5000, Math.max(0, Math.round((Number(it.kcal) || 0) * ratio))),
+        carbs: aiMealRound1(Math.min(1000, Math.max(0, (Number(it.carbs) || 0) * ratio))),
+        protein: aiMealRound1(Math.min(1000, Math.max(0, (Number(it.protein) || 0) * ratio))),
+        fat: aiMealRound1(Math.min(1000, Math.max(0, (Number(it.fat) || 0) * ratio))),
+        source: 'ai',
+        at: new Date().toISOString()
+      });
+    });
+    var prevMeals = currentDraftMeals();
+    draft.meals = normalizeMealList(mode === 'add' ? prevMeals.concat(newMealItems) : newMealItems);
+    renderMealsList();
     markDraftDirty();
     aiMealClearError();
     showToast(mode === 'add' ? aiMealAddToast(val, next) : aiMealOverwriteToast(next));
@@ -2728,7 +2932,7 @@
   // 1. State
   // =========================================================================
   var appState = null;
-  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', carbs: '', protein: '', fat: '', memo: '', intent: '', videoUrl: '', period: false };
+  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', carbs: '', protein: '', fat: '', memo: '', intent: '', videoUrl: '', period: false, meals: [] };
   var draftDate = todayISO();
   var draftExisting = false;
   var draftDirty = false;
@@ -2753,10 +2957,10 @@
       ptTotal: 20,
       renewalIntent: '',
       checkinToken: newToken(),
-      kcal: 1750,
-      carb: 180,
-      pro: 130,
-      fat: 55,
+      kcal: 0,
+      carb: 0,
+      pro: 0,
+      fat: 0,
       coachNote: '',
       pin: '',
       prescribed: [],
@@ -2780,6 +2984,8 @@
   function seedState() {
     var m = createMember('Check-in member');
     m.demo = true;
+    // Demo preview targets (real members show 0 until the trainer sets targets)
+    m.kcal = 1750; m.carb = 180; m.pro = 130; m.fat = 55;
     m.ptUsed = 14;
     m.ptTotal = 20;
     m.renewalIntent = '';
@@ -2812,10 +3018,10 @@
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, num(m.ptUsed) || 0));
     m.renewalIntent = normalizeIntent(m.renewalIntent);
     if (!m.checkinToken) m.checkinToken = newToken();
-    m.kcal = num(m.kcal) || 1750;
-    m.carb = num(m.carb) || 180;
-    m.pro = num(m.pro) || 130;
-    m.fat = num(m.fat) || 55;
+    m.kcal = Math.max(0, Math.round(num(m.kcal) === null ? 0 : num(m.kcal)));
+    m.carb = Math.max(0, Math.round(num(m.carb) === null ? 0 : num(m.carb)));
+    m.pro = Math.max(0, Math.round(num(m.pro) === null ? 0 : num(m.pro)));
+    m.fat = Math.max(0, Math.round(num(m.fat) === null ? 0 : num(m.fat)));
     m.pin = normalizePin(m.pin);
     m.prescribed = normalizePrescribed(m.prescribed);
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
@@ -2983,7 +3189,7 @@
 
   function buildCheckinRow(m, rec) {
     var steps = logSteps(rec);
-    return {
+    var row = {
       client_id: m.id,
       client_token: m.checkinToken || null,
       client_name: m.name,
@@ -3003,6 +3209,9 @@
       workouts: woExportWorkouts(m),
       source: rec.source === 'trainer' ? 'trainer' : 'member'
     };
+    // Include meals only when it is an array — legacy records and workout-only upserts never touch the meals column
+    if (Array.isArray(rec.meals)) row.meals = normalizeMealList(rec.meals);
+    return row;
   }
 
   function serverUpdatedAt(res) {
@@ -3048,7 +3257,7 @@
     if (!cloudOn() || !m) return Promise.resolve([]);
     return cloudFetch(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,meals,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
       '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
       { headers: cloudHeaders(m) }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -3087,6 +3296,7 @@
           : Math.round(steps),
         kcal: kcalFromRow(row, exist),
         macros: macrosFromRow(row, exist),
+        meals: mealsFromRow(row, exist),
         neat: stepsToNeat(steps) || (exist && exist.neat) || '',
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
@@ -3098,9 +3308,9 @@
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), JSON.stringify(exist.meals || null), exist.memo, exist.renewalIntent, exist.period === true]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), JSON.stringify(exist.meals || null), exist.memo, exist.renewalIntent, exist.period === true]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -3324,7 +3534,7 @@
     if (!d || typeof d !== 'object') return false;
     return ['weight', 'sleep', 'cond', 'neat', 'steps', 'kcal', 'carbs', 'protein', 'fat', 'memo', 'intent', 'videoUrl'].some(function (k) {
       return d[k] !== '' && d[k] !== null && d[k] !== undefined;
-    }) || d.period === true;
+    }) || d.period === true || (Array.isArray(d.meals) && d.meals.length > 0);
   }
   function draftNormForCompare(d) {
     function numText(v) {
@@ -3344,7 +3554,8 @@
       memo: String((d && d.memo) || '').trim(),
       intent: normalizeIntent(d && d.intent) || '',
       videoUrl: safeLink(d && d.videoUrl) || '',
-      period: !!(d && d.period)
+      period: !!(d && d.period),
+      meals: mealsSig(d && d.meals)
     };
   }
   function draftSameAsRecord(d, rec) {
@@ -3354,7 +3565,8 @@
       weight: rec.weight, sleep: rec.sleep, cond: rec.cond,
       steps: logSteps(rec), kcal: logKcal(rec),
       carbs: mac ? mac.carbs : '', protein: mac ? mac.protein : '', fat: mac ? mac.fat : '',
-      memo: rec.memo || '', intent: rec.renewalIntent || '', videoUrl: rec.videoUrl || '', period: rec.period === true
+      memo: rec.memo || '', intent: rec.renewalIntent || '', videoUrl: rec.videoUrl || '', period: rec.period === true,
+      meals: logMeals(rec)
     };
     return JSON.stringify(draftNormForCompare(d)) === JSON.stringify(draftNormForCompare(saved));
   }
@@ -3386,7 +3598,8 @@
         carbs: d.carbs === null || d.carbs === undefined ? '' : d.carbs,
         protein: d.protein === null || d.protein === undefined ? '' : d.protein,
         fat: d.fat === null || d.fat === undefined ? '' : d.fat,
-        memo: d.memo || '', intent: d.intent || '', videoUrl: d.videoUrl || '', period: d.period === true
+        memo: d.memo || '', intent: d.intent || '', videoUrl: d.videoUrl || '', period: d.period === true,
+        meals: Array.isArray(d.meals) ? normalizeMealList(d.meals) : []
       };
     } catch (e) { return null; }
   }
@@ -3442,7 +3655,7 @@
   function syncDraft(force) {
     var m = curMember();
     if (!m) {
-      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', carbs: '', protein: '', fat: '', memo: '', intent: '', videoUrl: '', period: false };
+      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', carbs: '', protein: '', fat: '', memo: '', intent: '', videoUrl: '', period: false, meals: [] };
       draftDirty = false;
       return false;
     }
@@ -3477,7 +3690,8 @@
       memo: (t && t.memo) || '',
       intent: (t && t.renewalIntent) || m.renewalIntent || '',
       videoUrl: (t && t.videoUrl) || '',
-      period: !!(t && t.period === true)
+      period: !!(t && t.period === true),
+      meals: logMeals(t)
     };
     // A temp draft on this device that differs from the saved record resumes where the member left off
     var temp = loadDraftLocal(m, date);
@@ -5056,6 +5270,7 @@
     if (document.activeElement !== el('m-steps-input')) showStepsInputValue();
     showKcalInputValue();
     showMacroInputs();
+    renderMealsList();
     var kGoal = el('m-kcal-goal');
     if (kGoal) kGoal.textContent = num(m.kcal) !== null ? ('Goal ' + fmtInt(m.kcal) + ' kcal') : '';
     toggleStepChips();
@@ -5762,6 +5977,7 @@
       steps: stepsNum,
       kcal: kcalNum,
       macros: macros,
+      meals: normalizeMealList(draft.meals),
       memo: String(draft.memo || '').trim(),
       videoUrl: safeLink(draft.videoUrl),
       renewalIntent: draft.intent || m.renewalIntent || '',
@@ -6669,7 +6885,7 @@
     if (used !== null) m.ptUsed = Math.max(0, Math.min(m.ptTotal, Math.round(used)));
     ['kcal', 'carb', 'pro', 'fat'].forEach(function (k) {
       var v = num2(k, k);
-      if (v !== null && v > 0) m[k] = Math.round(v);
+      if (v !== null && v >= 0) m[k] = Math.round(v);
     });
     var goal = p.goal;
     if (goal === 'cut' || goal === 'maintain' || goal === 'bulk') m.goal = goal;
@@ -7195,6 +7411,14 @@
     on('m-ai-run', 'click', function () { aiMealEstimate(); });
     on('m-ai-add', 'click', function () { aiMealApply('add'); });
     on('m-ai-overwrite', 'click', function () { aiMealApply('overwrite'); });
+    var mealsListBox = el('m-meals-list');
+    if (mealsListBox) {
+      mealsListBox.addEventListener('click', function (e) {
+        var delBtn = e && e.target && e.target.closest ? e.target.closest('[data-meal-del]') : null;
+        if (!delBtn) return;
+        deleteMeal(delBtn.getAttribute('data-meal-del'));
+      });
+    }
     var aiPortionBox = el('m-ai-portion-chips');
     if (aiPortionBox) {
       aiPortionBox.addEventListener('click', function (e) {

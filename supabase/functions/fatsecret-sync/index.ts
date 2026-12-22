@@ -178,6 +178,32 @@ function fsGram(v: unknown): number {
   return n;
 }
 
+// 하루 음식 목록(entries)으로 내려줄 값: 유한한 숫자만, 이름은 공백 정리 후 80자, 1일 최대 50개
+const MAX_MEAL_ENTRIES = 50;
+const MAX_MEAL_NAME = 80;
+const MAX_ENTRY_KCAL = 5000;
+const MAX_ENTRY_GRAM = 1000;
+
+function fsEntryKcal(v: unknown): number {
+  const n = Number(v ?? 0);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(MAX_ENTRY_KCAL, Math.round(n));
+}
+
+function fsEntryName(item: Record<string, unknown>): string {
+  const raw = item?.food_entry_name ?? item?.food_name ?? item?.name ?? item?.food_entry_description ?? "";
+  const s = String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_MEAL_NAME).trim();
+  return s || "음식";
+}
+
+function fsEntryGram(v: unknown): number {
+  return Math.round(Math.min(MAX_ENTRY_GRAM, fsGram(v)) * 10) / 10;
+}
+
+function fsMealLabel(v: unknown): string {
+  return String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+}
+
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
@@ -499,6 +525,16 @@ Deno.serve(async (req: Request) => {
     );
     const macro_ratio = macroRatio(carbs, protein, fat);
 
+    // 음식 목록(entries): 항목별 이름·kcal·탄단지·식사 구분 — 최대 50개, 기존 필드는 그대로 유지
+    const mealEntries = entries.slice(0, MAX_MEAL_ENTRIES).map((item) => ({
+      name: fsEntryName(item),
+      kcal: fsEntryKcal(item?.calories),
+      carbs: fsEntryGram(item?.carbohydrate),
+      protein: fsEntryGram(item?.protein),
+      fat: fsEntryGram(item?.fat),
+      meal: fsMealLabel(item?.meal),
+    }));
+
     return jsonRes({
       ok: true,
       date: dateStr || null,
@@ -509,6 +545,7 @@ Deno.serve(async (req: Request) => {
       fat,
       macro_ratio,
       entries_count: entries.length,
+      entries: mealEntries,
     });
   }
 
