@@ -1964,6 +1964,8 @@
   var kcalSrc = 'ai';             // 'fatsecret' | 'ai'
   var kcalSrcUserPicked = false;  // true when the member picked a side on this screen
   var fsConnected = false;        // fatsecret connection state (status / sync result)
+  var fsConnecting = false;       // start request in flight — locks the button so a double-tap cannot overwrite request_token (v10)
+  var fsConnectIdleLabel = '';    // original [Connect] label (restored after the 'Connecting…' state)
 
   function kcalSrcKey() {
     var id = fsMemberId();
@@ -2053,6 +2055,26 @@
     if (s) s.disabled = !!on;
   }
 
+  // [Connect] button busy state: disabled + 'Connecting…' while a start request is in flight
+  function fsConnectBusy(on) {
+    var c = el('m-fs-connect-btn');
+    if (!c) return;
+    if (on) {
+      if (!fsConnectIdleLabel) fsConnectIdleLabel = String(c.textContent || '');
+      c.disabled = true;
+      c.textContent = 'Connecting…';
+    } else {
+      c.disabled = false;
+      if (fsConnectIdleLabel) c.textContent = fsConnectIdleLabel;
+    }
+  }
+
+  // Release the connect guard — called on request failure and on pageshow (bfcache return)
+  function fsConnectReset() {
+    fsConnecting = false;
+    fsConnectBusy(false);
+  }
+
   function fsReadJson(res) {
     return res.text().then(function (txt) {
       var data = null;
@@ -2089,11 +2111,15 @@
 
   // [Connect fatsecret] · without cloud config only show the guidance toast
   //   · POST start with member auth (token/PIN headers), then go to the auth_url returned (FatSecret approval screen)
+  //   · while a request is in flight a second tap is ignored (disabled button + 'Connecting…') so a reload cannot overwrite request_token (v10)
   function fsConnect() {
     if (!fsReady()) {
       showToast(cloudOn() ? 'Open the check-in link from your trainer to connect fatsecret.' : 'Get a check-in link with cloud setup from your trainer first.');
       return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
+    if (fsConnecting) return Promise.resolve({ ok: false, reason: 'busy' });
+    fsConnecting = true;
+    fsConnectBusy(true);
     return fetch(fsConnectUrl(), {
       method: 'POST',
       headers: fsHeaders({ 'Content-Type': 'application/json' }),
@@ -2102,9 +2128,11 @@
       var data = r.data || {};
       var authUrl = data.auth_url;
       if (r.status === 200 && data.ok === true && typeof authUrl === 'string' && authUrl.indexOf('https://authentication.fatsecret.com/') === 0) {
+        // Navigating to the approval screen — pageshow releases the lock if this page is restored from bfcache
         window.location.href = authUrl;
         return { ok: true, auth_url: authUrl };
       }
+      fsConnectReset();
       if (r.status === 401) {
         showToast('Could not verify your check-in, so fatsecret cannot connect. Please reopen the check-in link.');
         return { ok: false, status: r.status, reason: data.error || 'unauthorized' };
@@ -2114,6 +2142,7 @@
         : 'Could not start the fatsecret connection. Please try again in a moment.');
       return { ok: false, status: r.status, reason: data.error || 'failed' };
     }).catch(function (err) {
+      fsConnectReset();
       showToast('Could not start the fatsecret connection. Please try again in a moment.');
       return { ok: false, reason: String((err && err.message) || err) };
     });
@@ -7397,6 +7426,8 @@
     on('m-fat-input', 'input', function (e) { setMacroFromInput('fat', e.target.value); });
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
+    // Back from the FatSecret approval screen via bfcache -> release the connect button lock (v10)
+    window.addEventListener('pageshow', function () { fsConnectReset(); });
     on('m-kcal-src-fs', 'click', function () { kcalSrcSet('fatsecret'); });
     on('m-kcal-src-ai', 'click', function () { kcalSrcSet('ai'); });
     // AI meal estimation (photo/text -> Gemini)
@@ -7729,6 +7760,7 @@
       status: fsStatus,
       sync: fsSync,
       connect: fsConnect,
+      connecting: function () { return fsConnecting; },
       connectUrl: fsConnectUrl,
       returnUrl: fsReturnUrl,
       isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }

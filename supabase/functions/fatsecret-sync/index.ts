@@ -250,6 +250,13 @@ function jsonRes(body: unknown, status = 200): Response {
   });
 }
 
+// 연결 완료 후 체크인 화면으로 돌려보내는 302 (return_url 은 이미 허용 목록 검사를 통과한 값만 넘긴다)
+function connectedRedirect(returnUrl: string): Response {
+  const dest = new URL(returnUrl);
+  dest.searchParams.set("fs", "connected");
+  return Response.redirect(dest.toString(), 302);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -276,7 +283,8 @@ Deno.serve(async (req: Request) => {
 
   // -------------------------------------------------------------------------
   // callback: FatSecret OAuth1 이 브라우저를 돌려보내는 곳 (회원 헤더 없음)
-  //   · start 때 저장한 request_token 과 callback 의 oauth_token 이 같아야만 진행
+  //   · start 때 저장한 request_token 과 callback 의 oauth_token 이 같아야만 진행 (토큰 교환)
+  //   · 이미 연결된 회원(oauth_token 저장됨)의 재진입은 교환 없이 연결됨으로 돌려보낸다 (v10)
   //   · return_url 은 허용 목록만 통과 — 아니면 리다이렉트하지 않고 JSON OK
   // -------------------------------------------------------------------------
   if (action === "callback") {
@@ -300,11 +308,22 @@ Deno.serve(async (req: Request) => {
 
     const { data: row } = await sb
       .from("pt_fatsecret_tokens")
-      .select("request_token, request_token_secret")
+      .select("oauth_token, request_token, request_token_secret")
       .eq("client_id", clientId)
       .maybeSingle();
 
     if (!row?.request_token_secret || row.request_token !== oauthToken) {
+      // 이미 연결이 끝난 회원의 콜백 재진입(중복 탭 · 연결 직후 다시 시작 등) — 토큰 교환 없이
+      // 연결됨으로 돌려보낸다. request_token 이 비어 있거나 다른 토큰이어도 절대 교환하지 않는다.
+      //   · return_url 이 허용 목록이면 체크인 화면으로 302 (fs=connected)
+      //   · 없거나 허용되지 않으면 리다이렉트 없이 JSON 만 (오픈 리다이렉트 차단 · 토큰은 응답에 싣지 않음)
+      //   · 아직 연결 전(oauth_token 없음)의 불일치는 기존대로 400 invalid_request_token
+      if (row?.oauth_token) {
+        if (returnUrl && isAllowedReturnUrl(returnUrl)) {
+          return connectedRedirect(returnUrl);
+        }
+        return jsonRes({ ok: true, connected: true, already_connected: true });
+      }
       return jsonRes({ ok: false, error: "invalid_request_token" }, 400);
     }
 
@@ -353,9 +372,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (returnUrl && isAllowedReturnUrl(returnUrl)) {
-      const dest = new URL(returnUrl);
-      dest.searchParams.set("fs", "connected");
-      return Response.redirect(dest.toString(), 302);
+      return connectedRedirect(returnUrl);
     }
     return jsonRes({ ok: true, connected: true });
   }

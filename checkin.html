@@ -1922,6 +1922,8 @@
   var kcalSrc = 'ai';             // 'fatsecret' | 'ai'
   var kcalSrcUserPicked = false;  // 회원이 이 화면에서 직접 고른 경우
   var fsConnected = false;        // 팻시크릿 연결 상태 (status · sync 결과)
+  var fsConnecting = false;       // 연결 시작(start) 요청 진행 중 — 중복 탭으로 request_token 이 덮이지 않게 잠근다 (v10)
+  var fsConnectIdleLabel = '';    // [연결하기] 버튼 원래 문구 (진행 중 '연결 중…' 표시 뒤 복원)
 
   function kcalSrcKey() {
     var id = fsMemberId();
@@ -2011,6 +2013,26 @@
     if (s) s.disabled = !!on;
   }
 
+  // [연결하기] 버튼 진행 상태: 진행 중에는 비활성 + '연결 중…' 으로 바꿔 중복 탭을 막는다
+  function fsConnectBusy(on) {
+    var c = el('m-fs-connect-btn');
+    if (!c) return;
+    if (on) {
+      if (!fsConnectIdleLabel) fsConnectIdleLabel = String(c.textContent || '');
+      c.disabled = true;
+      c.textContent = '연결 중…';
+    } else {
+      c.disabled = false;
+      if (fsConnectIdleLabel) c.textContent = fsConnectIdleLabel;
+    }
+  }
+
+  // 연결 시작 잠금을 푼다 — 요청 실패 · bfcache 복귀(pageshow) 때 호출
+  function fsConnectReset() {
+    fsConnecting = false;
+    fsConnectBusy(false);
+  }
+
   function fsReadJson(res) {
     return res.text().then(function (txt) {
       var data = null;
@@ -2046,11 +2068,15 @@
 
   // [🥑 팻시크릿 연결하기] · 클라우드 설정이 없으면 안내만 한다
   //   · POST start 로 회원 인증(토큰·PIN 헤더) 후 돌려받은 auth_url(FatSecret 승인 화면)로 이동
+  //   · 진행 중에는 다시 눌러도 요청을 보내지 않는다(버튼 잠금 + '연결 중…') — 두 번 눌러 reload 가 덮이는 것을 막는다 (v10)
   function fsConnect() {
     if (!fsReady()) {
       showToast(cloudOn() ? '트레이너에게 받은 체크인 링크로 열면 팻시크릿을 연결할 수 있어요.' : '먼저 트레이너에게 클라우드 연결이 포함된 체크인 링크를 받아 주세요.');
       return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
+    if (fsConnecting) return Promise.resolve({ ok: false, reason: 'busy' });
+    fsConnecting = true;
+    fsConnectBusy(true);
     return fetch(fsConnectUrl(), {
       method: 'POST',
       headers: fsHeaders({ 'Content-Type': 'application/json' }),
@@ -2059,9 +2085,11 @@
       var data = r.data || {};
       var authUrl = data.auth_url;
       if (r.status === 200 && data.ok === true && typeof authUrl === 'string' && authUrl.indexOf('https://authentication.fatsecret.com/') === 0) {
+        // 승인 화면으로 이동한다 — 이 페이지가 bfcache 로 돌아오면 pageshow 에서 잠금을 푼다
         window.location.href = authUrl;
         return { ok: true, auth_url: authUrl };
       }
+      fsConnectReset();
       if (r.status === 401) {
         showToast('회원 인증에 실패해서 팻시크릿을 연결할 수 없어요. 체크인 링크를 다시 열어 주세요.');
         return { ok: false, status: r.status, reason: data.error || 'unauthorized' };
@@ -2071,6 +2099,7 @@
         : '팻시크릿 연결을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
       return { ok: false, status: r.status, reason: data.error || 'failed' };
     }).catch(function (err) {
+      fsConnectReset();
       showToast('팻시크릿 연결을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
       return { ok: false, reason: String((err && err.message) || err) };
     });
@@ -7362,6 +7391,8 @@
     on('m-fat-input', 'input', function (e) { setMacroFromInput('fat', e.target.value); });
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
+    // FatSecret 승인 화면에서 뒤로 가기(bfcache 복귀)로 돌아오면 연결 버튼 잠금을 푼다 (v10)
+    window.addEventListener('pageshow', function () { fsConnectReset(); });
     on('m-kcal-src-fs', 'click', function () { kcalSrcSet('fatsecret'); });
     on('m-kcal-src-ai', 'click', function () { kcalSrcSet('ai'); });
     // AI meal estimation (photo/text -> Gemini)
@@ -7694,6 +7725,7 @@
       status: fsStatus,
       sync: fsSync,
       connect: fsConnect,
+      connecting: function () { return fsConnecting; },
       connectUrl: fsConnectUrl,
       returnUrl: fsReturnUrl,
       isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }
