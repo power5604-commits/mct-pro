@@ -302,6 +302,32 @@
   .ai-result-actions .ai-apply-overwrite { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
   .ai-result-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
   .ai-result-disclaimer { margin-top: 4px; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+  /* AI 결과: 먹은 양 배수 칩 (1/4 · 1/3 · 1/2 · 1 · 1.5 · 2) */
+  .ai-portion { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .ai-portion-label { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .ai-portion-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ai-portion-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 9px; font-family: inherit; font-size: 11.5px; font-weight: 800; line-height: 1.2; cursor: pointer; min-height: 28px; }
+  .ai-portion-chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .ai-portion-chip:active { transform: scale(0.97); }
+  .ai-item-portion-tag { font-weight: 800; color: var(--accent-ink); font-size: 11px; }
+  /* 하루 탄·단·지(g) 선택 입력 + 목표 진행 바 */
+  .macro-daily { margin-top: 8px; }
+  .macro-daily-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .macro-daily-field { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 5px 7px; min-width: 0; }
+  .macro-daily-field:focus-within { border-color: var(--accent); }
+  .macro-daily-field small { font-size: 10.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .macro-daily-field input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--ink); text-align: right; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 800; outline: none; padding: 2px 0; }
+  .macro-daily-field input::-webkit-outer-spin-button,
+  .macro-daily-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .macro-daily-field input::placeholder { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .macro-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .macro-track[hidden] { display: none !important; }
+  .macro-track-item[hidden] { display: none !important; }
+  .macro-track-head { font-size: 10px; font-weight: 800; color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .macro-track-head b { font-weight: 800; color: var(--ink); }
+  .macro-track-bar { height: 5px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin-top: 3px; }
+  .macro-track-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
+  .macro-track-fill.over { background: var(--warn); }
   .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .chips.three { grid-template-columns: repeat(3, 1fr); }
   .chip {
@@ -993,6 +1019,19 @@
         <input class="steps-input" id="m-kcal-input" type="number" inputmode="numeric" min="0" max="15000" step="10" placeholder="예: 1850" aria-label="오늘 섭취 칼로리 직접 입력">
         <span class="unit">kcal</span>
       </div>
+      <!-- 하루 탄·단·지(g) 선택 입력 + 목표 진행 바 -->
+      <div class="macro-daily" id="m-macro-daily">
+        <div class="macro-daily-row" id="m-macro-inputs">
+          <label class="macro-daily-field"><small>탄 (g)</small><input id="m-carb-input" type="number" inputmode="decimal" min="0" max="1000" step="1" placeholder="탄수" aria-label="탄수화물 g (선택)"></label>
+          <label class="macro-daily-field"><small>단 (g)</small><input id="m-pro-input" type="number" inputmode="decimal" min="0" max="1000" step="1" placeholder="단백질" aria-label="단백질 g (선택)"></label>
+          <label class="macro-daily-field"><small>지 (g)</small><input id="m-fat-input" type="number" inputmode="decimal" min="0" max="1000" step="1" placeholder="지방" aria-label="지방 g (선택)"></label>
+        </div>
+        <div class="macro-track" id="m-macro-track" aria-label="탄단지 목표 진행률">
+          <div class="macro-track-item" id="m-macro-track-carb"><div class="macro-track-head"><b id="m-macro-carb-text">탄 0 / 0g</b></div><div class="macro-track-bar"><div class="macro-track-fill" id="m-macro-carb-fill"></div></div></div>
+          <div class="macro-track-item" id="m-macro-track-pro"><div class="macro-track-head"><b id="m-macro-pro-text">단 0 / 0g</b></div><div class="macro-track-bar"><div class="macro-track-fill" id="m-macro-pro-fill"></div></div></div>
+          <div class="macro-track-item" id="m-macro-track-fat"><div class="macro-track-head"><b id="m-macro-fat-text">지 0 / 0g</b></div><div class="macro-track-bar"><div class="macro-track-fill" id="m-macro-fat-fill"></div></div></div>
+        </div>
+      </div>
       <div class="fs-bar" id="m-fs-bar">
         <button class="fs-btn" type="button" id="m-fs-connect-btn">🥑 팻시크릿 연결하기</button>
         <button class="fs-btn" type="button" id="m-fs-sync-btn" hidden>🔄 팻시크릿에서 불러오기</button>
@@ -1005,7 +1044,7 @@
           <span>📸 AI 식단 추정</span><span class="ai-meal-toggle-hint">사진·글로 칼로리 자동 계산</span>
         </button>
         <div class="ai-meal-panel" id="m-ai-panel" hidden>
-          <input class="input-box ai-meal-text" id="m-ai-text" type="text" maxlength="300" autocomplete="off" placeholder="예: 닭가슴살 150g, 햇반 1개, 아메리카노" aria-label="먹은 음식 이름과 양">
+          <input class="input-box ai-meal-text" id="m-ai-text" type="text" maxlength="300" autocomplete="off" placeholder="예: 닭가슴살 150g, 햇반 1개 (같이 먹었으면 '반만 먹음')" aria-label="먹은 음식 이름과 양">
           <div class="ai-meal-photo-row">
             <input type="file" id="m-ai-photo-input" accept="image/*" hidden aria-label="식단 사진 선택">
             <button class="ai-photo-btn" id="m-ai-photo-btn" type="button">📷 사진 첨부 (선택)</button>
@@ -1018,6 +1057,17 @@
           <div class="ai-meal-demo" id="m-ai-demo-note" hidden>체험 모드에서는 실제 AI 호출 대신 예시 결과만 볼 수 있어요.</div>
           <div class="ai-meal-error" id="m-ai-error" role="alert" hidden></div>
           <div class="ai-meal-result" id="m-ai-result" hidden>
+            <div class="ai-portion" id="m-ai-portion">
+              <span class="ai-portion-label">먹은 양</span>
+              <div class="ai-portion-chips" id="m-ai-portion-chips" role="group" aria-label="먹은 양 배수">
+                <button class="ai-portion-chip" type="button" data-portion="1/4">1/4</button>
+                <button class="ai-portion-chip" type="button" data-portion="1/3">1/3</button>
+                <button class="ai-portion-chip" type="button" data-portion="1/2">1/2</button>
+                <button class="ai-portion-chip selected" type="button" data-portion="1">1</button>
+                <button class="ai-portion-chip" type="button" data-portion="1.5">1.5</button>
+                <button class="ai-portion-chip" type="button" data-portion="2">2</button>
+              </div>
+            </div>
             <ul class="ai-result-list" id="m-ai-items"></ul>
             <div class="ai-result-total"><span id="m-ai-total-kcal">0 kcal</span><small id="m-ai-total-macro"></small></div>
             <div class="ai-result-edit">
@@ -1523,6 +1573,126 @@
     kIn.value = draft.kcal === '' || draft.kcal === null || draft.kcal === undefined ? '' : String(draft.kcal);
   }
 
+  // ---------------------------------------------------------------------
+  // 하루 탄·단·지(g) 선택 입력 + 목표 진행 바 (가벼운 3칸 + 3개 미니 바)
+  //   · 기록에는 macros = { carbs, protein, fat } | null 로 저장한다 (pt_checkins.macros)
+  //   · 목표는 트레이너가 정한 m.carb · m.pro · m.fat
+  // ---------------------------------------------------------------------
+  var MACRO_KEYS = ['carbs', 'protein', 'fat'];
+  var MACRO_INPUT_IDS = { carbs: 'm-carb-input', protein: 'm-pro-input', fat: 'm-fat-input' };
+  var MACRO_BAR_IDS = {
+    carbs: { item: 'm-macro-track-carb', text: 'm-macro-carb-text', fill: 'm-macro-carb-fill' },
+    protein: { item: 'm-macro-track-pro', text: 'm-macro-pro-text', fill: 'm-macro-pro-fill' },
+    fat: { item: 'm-macro-track-fat', text: 'm-macro-fat-text', fill: 'm-macro-fat-fill' }
+  };
+  var MACRO_LABEL = { carbs: '탄', protein: '단', fat: '지' };
+  var MACRO_TARGET_FIELD = { carbs: 'carb', protein: 'pro', fat: 'fat' };
+
+  function macroNum(v) {
+    if (v === '' || v === null || v === undefined) return null;
+    var n = num(v);
+    if (n === null || !isFinite(n)) return null;
+    n = Math.round(n * 10) / 10;
+    if (n < 0) n = 0;
+    if (n > 1000) n = 1000;
+    return n;
+  }
+  function macroRawCheck(v) {
+    if (v === '' || v === null || v === undefined) return { ok: true, value: null };
+    var n = num(v);
+    if (n === null || !isFinite(n) || n < 0 || n > 1000) return { ok: false, value: null };
+    return { ok: true, value: Math.round(n * 10) / 10 };
+  }
+  // 기록(log)에서 탄·단·지를 꺼낸다. 없으면 null (구버전 기록의 macros 누락도 안전하게 처리)
+  function logMacros(l) {
+    if (!l || typeof l !== 'object') return null;
+    var src = (l.macros && typeof l.macros === 'object' && !Array.isArray(l.macros)) ? l.macros : null;
+    var c = src ? macroNum(src.carbs) : null;
+    var p = src ? macroNum(src.protein) : null;
+    var f = src ? macroNum(src.fat) : null;
+    if (c === null && p === null && f === null) {
+      c = macroNum(l.carbs); p = macroNum(l.protein); f = macroNum(l.fat);
+    }
+    if (c === null && p === null && f === null) return null;
+    return { carbs: c === null ? 0 : c, protein: p === null ? 0 : p, fat: f === null ? 0 : f };
+  }
+  function macrosFromRow(row, exist) {
+    var raw = row && row.macros;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      var c = macroNum(raw.carbs), p = macroNum(raw.protein), f = macroNum(raw.fat);
+      if (c !== null || p !== null || f !== null) {
+        return { carbs: c === null ? 0 : c, protein: p === null ? 0 : p, fat: f === null ? 0 : f };
+      }
+    }
+    return logMacros(exist);
+  }
+  function draftMacrosOrNull(d) {
+    var c = macroNum(d && d.carbs), p = macroNum(d && d.protein), f = macroNum(d && d.fat);
+    if (c === null && p === null && f === null) return null;
+    return { carbs: c === null ? 0 : c, protein: p === null ? 0 : p, fat: f === null ? 0 : f };
+  }
+  function macroG(v) {
+    return String(Math.round((Number(v) || 0) * 10) / 10);
+  }
+  function macroTargetOf(m, key) {
+    var field = MACRO_TARGET_FIELD[key];
+    var v = m ? num(m[field]) : null;
+    return v === null ? null : Math.max(0, v);
+  }
+  function renderMacroTrack() {
+    var m = curMember();
+    var box = el('m-macro-track');
+    if (!box) return false;
+    var any = false;
+    MACRO_KEYS.forEach(function (key) {
+      var ids = MACRO_BAR_IDS[key];
+      var item = el(ids.item), txt = el(ids.text), fill = el(ids.fill);
+      var target = macroTargetOf(m, key);
+      if (target === null || target <= 0) {
+        if (item) item.hidden = true;
+        return;
+      }
+      any = true;
+      if (item) item.hidden = false;
+      var val = macroNum(draft[key]);
+      if (val === null) val = 0;
+      var pct = target > 0 ? (val / target) * 100 : 0;
+      if (txt) txt.textContent = MACRO_LABEL[key] + ' ' + macroG(val) + ' / ' + macroG(target) + 'g';
+      if (fill) {
+        fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+        fill.classList.toggle('over', pct > 110);
+      }
+    });
+    box.hidden = !any;
+    return any;
+  }
+  function showMacroInputs(force) {
+    MACRO_KEYS.forEach(function (key) {
+      var inp = el(MACRO_INPUT_IDS[key]);
+      if (!inp) return;
+      if (!force && document.activeElement === inp) return;
+      var v = macroNum(draft[key]);
+      inp.value = v === null ? '' : String(v);
+    });
+    renderMacroTrack();
+    return true;
+  }
+  function setMacroFromInput(key, raw) {
+    if (MACRO_KEYS.indexOf(key) < 0) return false;
+    var s = String(raw === null || raw === undefined ? '' : raw).replace(/,/g, '').trim();
+    if (s === '') {
+      draft[key] = '';
+      markDraftDirty();
+      renderMacroTrack();
+      return true;
+    }
+    var n = macroNum(s);
+    draft[key] = n === null ? '' : n;
+    markDraftDirty();
+    renderMacroTrack();
+    return true;
+  }
+
   // 팻시크릿 동기화는 한 번에 하나만 돈다
   var fsSyncing = null;
   // 팻시크릿에서 막 불러온 값: 클라우드 pull 이 뒤늦게 들어와도 이 값은 지킨다
@@ -1742,6 +1912,16 @@
   var aiMealBusy = false;
   var aiMealPhotoToken = 0;
   var aiMealRequestSeq = 0;
+  // '먹은 양' 배수 (1/4 · 1/3 · 1/2 · 1 · 1.5 · 2) — 표시·적용 환산에만 쓰고 AI 호출은 늘리지 않는다
+  var aiMealPortionKey = '1';
+  var AI_MEAL_PORTIONS = [
+    { key: '1/4', factor: 0.25, tag: '¼' },
+    { key: '1/3', factor: 1 / 3, tag: '⅓' },
+    { key: '1/2', factor: 0.5, tag: '½' },
+    { key: '1', factor: 1, tag: '' },
+    { key: '1.5', factor: 1.5, tag: '1.5' },
+    { key: '2', factor: 2, tag: '2' }
+  ];
 
   function aiMealBase() {
     var u = cloudCfg && cloudCfg.url ? String(cloudCfg.url) : '';
@@ -2035,13 +2215,68 @@
     return '칼로리를 ' + fmtInt(next) + 'kcal로 바꿨어요';
   }
 
-  function aiMealRenderResult(res) {
-    if (!res) return false;
-    aiMealResult = res;
+  function aiMealPortionFactor() {
+    for (var i = 0; i < AI_MEAL_PORTIONS.length; i++) if (AI_MEAL_PORTIONS[i].key === aiMealPortionKey) return AI_MEAL_PORTIONS[i].factor;
+    return 1;
+  }
+  function aiMealPortionTag() {
+    for (var i = 0; i < AI_MEAL_PORTIONS.length; i++) if (AI_MEAL_PORTIONS[i].key === aiMealPortionKey) return AI_MEAL_PORTIONS[i].tag || '';
+    return '';
+  }
+  function aiMealRound1(v) {
+    var n = Number(v);
+    if (!isFinite(n)) n = 0;
+    return Math.round((n + 1e-9) * 10) / 10;
+  }
+  // 원본 추정값(aiMealResult)을 현재 '먹은 양' 배수로 환산한 결과 (items·total 모두 비례)
+  function aiMealScaledResult() {
+    if (!aiMealResult) return null;
+    var f = aiMealPortionFactor();
+    var base = aiMealResult;
+    var items = (base.items || []).map(function (it) {
+      return {
+        name: it.name, portion: it.portion,
+        kcal: Math.round((Number(it.kcal) || 0) * f),
+        carbs: aiMealRound1((Number(it.carbs) || 0) * f),
+        protein: aiMealRound1((Number(it.protein) || 0) * f),
+        fat: aiMealRound1((Number(it.fat) || 0) * f)
+      };
+    });
+    var bt = base.total || { kcal: 0, carbs: 0, protein: 0, fat: 0 };
+    var total = {
+      kcal: Math.round((Number(bt.kcal) || 0) * f),
+      carbs: aiMealRound1((Number(bt.carbs) || 0) * f),
+      protein: aiMealRound1((Number(bt.protein) || 0) * f),
+      fat: aiMealRound1((Number(bt.fat) || 0) * f)
+    };
+    return { items: items, total: total, confidence: base.confidence, note: base.note };
+  }
+  function aiMealSyncPortionChips() {
+    var box = el('m-ai-portion-chips');
+    if (!box) return false;
+    Array.prototype.forEach.call(box.querySelectorAll('.ai-portion-chip'), function (b) {
+      var on = b.getAttribute('data-portion') === aiMealPortionKey;
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    return true;
+  }
+  function aiMealSetPortion(key) {
+    var found = false;
+    for (var i = 0; i < AI_MEAL_PORTIONS.length; i++) if (AI_MEAL_PORTIONS[i].key === String(key)) { found = true; break; }
+    if (!found) return false;
+    aiMealPortionKey = String(key);
+    return aiMealPaintResult();
+  }
+  function aiMealPaintResult() {
+    if (!aiMealResult) return false;
+    var res = aiMealResult;
+    var scaled = aiMealScaledResult();
+    var tag = aiMealPortionTag();
     var list = el('m-ai-items');
     if (list) {
       while (list.firstChild) list.removeChild(list.firstChild);
-      (res.items || []).forEach(function (it) {
+      (scaled.items || []).forEach(function (it) {
         var li = document.createElement('li');
         li.className = 'ai-result-item';
         var left = document.createElement('div');
@@ -2056,6 +2291,12 @@
           pt.textContent = String(it.portion);
           left.appendChild(pt);
         }
+        if (tag) {
+          var tg = document.createElement('span');
+          tg.className = 'ai-item-portion-tag';
+          tg.textContent = '(×' + tag + ')';
+          left.appendChild(tg);
+        }
         var kc = document.createElement('em');
         kc.textContent = fmtInt(it.kcal) + ' kcal';
         li.appendChild(left);
@@ -2063,19 +2304,25 @@
         list.appendChild(li);
       });
     }
-    var tot = res.total || { kcal: 0, carbs: 0, protein: 0, fat: 0 };
+    var tot = scaled.total;
     setText('m-ai-total-kcal', fmtInt(tot.kcal) + ' kcal');
     setText('m-ai-total-macro', aiMealMacroText(tot));
     var ed = el('m-ai-kcal-edit');
     if (ed) ed.value = String(Math.round(num(tot.kcal) || 0));
     setText('m-ai-note', aiMealNoteText(res));
+    aiMealSyncPortionChips();
     var box = el('m-ai-result');
     if (box) box.hidden = false;
     return true;
   }
-
+  function aiMealRenderResult(res) {
+    if (!res) return false;
+    aiMealResult = res;
+    return aiMealPaintResult();
+  }
   function aiMealShowResult(res) {
     aiMealClearError();
+    aiMealPortionKey = '1';
     return aiMealRenderResult(aiMealCleanResult(res));
   }
 
@@ -2142,12 +2389,14 @@
       if (seq === aiMealRequestSeq) aiMealShowError(AI_MEAL_MSG.network);
       return { ok: false, reason: 'network' };
     }).then(function (out) {
-      aiMealSetBusy(false);
+      // 날짜가 바뀌어 새 요청이 시작됐으면, 늦게 끝난 이전 요청은 새 요청의 busy 를 풀지 않는다
+      if (seq === aiMealRequestSeq) aiMealSetBusy(false);
       return out;
     });
   }
 
   // 'add' = add to the current intake kcal · 'overwrite' = replace with the (editable) estimate
+  //        kcal 과 함께 탄·단·지(g) 도 같은 비율(직접 수정한 kcal 비율)로 더하거나 덮어쓴다
   function aiMealApply(mode) {
     if (!aiMealResult) return false;
     var ed = el('m-ai-kcal-edit');
@@ -2158,12 +2407,28 @@
       return false;
     }
     var val = Math.min(15000, Math.max(0, Math.round(n)));
+    var scaled = aiMealScaledResult();
+    var stot = scaled ? scaled.total : { kcal: 0, carbs: 0, protein: 0, fat: 0 };
+    var baseKcal = Number(stot.kcal) || 0;
+    var ratio = baseKcal > 0 ? (val / baseKcal) : 0;
+    var mcarbs = aiMealRound1(Math.min(1000, Math.max(0, (Number(stot.carbs) || 0) * ratio)));
+    var mpro = aiMealRound1(Math.min(1000, Math.max(0, (Number(stot.protein) || 0) * ratio)));
+    var mfat = aiMealRound1(Math.min(1000, Math.max(0, (Number(stot.fat) || 0) * ratio)));
     var cur = num(draft.kcal);
     cur = cur === null ? 0 : Math.max(0, Math.round(cur));
     var next = mode === 'add' ? Math.min(15000, cur + val) : val;
     setKcalFromInput(String(next));
     var kIn = el('m-kcal-input');
     if (kIn) kIn.value = String(draft.kcal);
+    var addMac = { carbs: mcarbs, protein: mpro, fat: mfat };
+    MACRO_KEYS.forEach(function (key) {
+      var curM = num(draft[key]);
+      curM = curM === null ? 0 : Math.max(0, curM);
+      var nextM = mode === 'add' ? Math.min(1000, curM + addMac[key]) : addMac[key];
+      draft[key] = aiMealRound1(nextM);
+    });
+    showMacroInputs(true);
+    markDraftDirty();
     aiMealClearError();
     showToast(mode === 'add' ? aiMealAddToast(val, next) : aiMealOverwriteToast(next));
     return draft.kcal;
@@ -2172,6 +2437,8 @@
   // On date change drop the previous estimate/photo so calories never mix across dates
   function aiMealResetForDate() {
     aiMealRequestSeq = (aiMealRequestSeq || 0) + 1;
+    aiMealSetBusy(false); // 날짜 전환 즉시 새 날짜 입력·사진·추정 버튼 잠금 해제 (이전 요청은 seq 로 폐기)
+    aiMealPortionKey = '1';
     aiMealPhotoToken = (aiMealPhotoToken || 0) + 1;
     aiMealResult = null;
     aiMealPhoto = null;
@@ -2182,6 +2449,7 @@
     if (res) res.hidden = true;
     var list = el('m-ai-items');
     if (list) { while (list.firstChild) list.removeChild(list.firstChild); }
+    aiMealSyncPortionChips();
     aiMealClearError();
     return true;
   }
@@ -2245,7 +2513,7 @@
   // 1. 상태
   // =========================================================================
   var appState = null;
-  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '', period: false };
+  var draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', carbs: '', protein: '', fat: '', memo: '', intent: '', videoUrl: '', period: false };
   var draftDate = todayISO();
   var draftExisting = false;
   var draftDirty = false;
@@ -2506,6 +2774,7 @@
       weight: num(rec.weight),
       steps: steps === null ? null : Math.round(steps),
       kcal: logKcal(rec),
+      macros: logMacros(rec),
       carbs: null,
       protein: null,
       fat: null,
@@ -2562,7 +2831,7 @@
     if (!cloudOn() || !m) return Promise.resolve([]);
     return cloudFetch(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
       '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
       { headers: cloudHeaders(m) }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -2600,6 +2869,7 @@
           ? ((exist && num(exist.steps) !== null) ? Math.round(num(exist.steps)) : null)
           : Math.round(steps),
         kcal: kcalFromRow(row, exist),
+        macros: macrosFromRow(row, exist),
         neat: stepsToNeat(steps) || (exist && exist.neat) || '',
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
@@ -2611,9 +2881,9 @@
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -2778,7 +3048,7 @@
   }
   function draftHasInput(d) {
     if (!d || typeof d !== 'object') return false;
-    return ['weight', 'sleep', 'cond', 'neat', 'steps', 'kcal', 'memo', 'intent', 'videoUrl'].some(function (k) {
+    return ['weight', 'sleep', 'cond', 'neat', 'steps', 'kcal', 'carbs', 'protein', 'fat', 'memo', 'intent', 'videoUrl'].some(function (k) {
       return d[k] !== '' && d[k] !== null && d[k] !== undefined;
     }) || d.period === true;
   }
@@ -2794,6 +3064,9 @@
       cond: normalizeCond(d && d.cond) || '',
       steps: numText(d && d.steps),
       kcal: numText(d && d.kcal),
+      carbs: numText(d && d.carbs),
+      protein: numText(d && d.protein),
+      fat: numText(d && d.fat),
       memo: String((d && d.memo) || '').trim(),
       intent: normalizeIntent(d && d.intent) || '',
       videoUrl: safeLink(d && d.videoUrl) || '',
@@ -2802,9 +3075,11 @@
   }
   function draftSameAsRecord(d, rec) {
     if (!rec) return false;
+    var mac = logMacros(rec);
     var saved = {
       weight: rec.weight, sleep: rec.sleep, cond: rec.cond,
       steps: logSteps(rec), kcal: logKcal(rec),
+      carbs: mac ? mac.carbs : '', protein: mac ? mac.protein : '', fat: mac ? mac.fat : '',
       memo: rec.memo || '', intent: rec.renewalIntent || '', videoUrl: rec.videoUrl || '', period: rec.period === true
     };
     return JSON.stringify(draftNormForCompare(d)) === JSON.stringify(draftNormForCompare(saved));
@@ -2834,6 +3109,9 @@
         sleep: d.sleep || '', cond: d.cond || '', neat: d.neat || '',
         steps: d.steps === null || d.steps === undefined ? '' : d.steps,
         kcal: d.kcal === null || d.kcal === undefined ? '' : d.kcal,
+        carbs: d.carbs === null || d.carbs === undefined ? '' : d.carbs,
+        protein: d.protein === null || d.protein === undefined ? '' : d.protein,
+        fat: d.fat === null || d.fat === undefined ? '' : d.fat,
         memo: d.memo || '', intent: d.intent || '', videoUrl: d.videoUrl || '', period: d.period === true
       };
     } catch (e) { return null; }
@@ -2873,7 +3151,7 @@
   function syncDraft(force) {
     var m = curMember();
     if (!m) {
-      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', memo: '', intent: '', videoUrl: '', period: false };
+      draft = { weight: '', sleep: '', cond: '', neat: '', steps: '', kcal: '', carbs: '', protein: '', fat: '', memo: '', intent: '', videoUrl: '', period: false };
       draftDirty = false;
       return false;
     }
@@ -2893,6 +3171,7 @@
     }
     draftExisting = isCheckinRecord(t);
     var baseSteps = base ? logSteps(base) : null;
+    var tMac = logMacros(t);
     var saved = {
       weight: base && num(base.weight) !== null ? round1(base.weight) : '',
       sleep: (base && base.sleep) || '',
@@ -2901,6 +3180,9 @@
       steps: baseSteps === null ? '' : baseSteps,
       kcal: fsPending && fsPending.date === date ? fsPending.value
         : (t && num(t.kcal) !== null ? Math.round(num(t.kcal)) : ''),
+      carbs: tMac ? tMac.carbs : '',
+      protein: tMac ? tMac.protein : '',
+      fat: tMac ? tMac.fat : '',
       memo: (t && t.memo) || '',
       intent: (t && t.renewalIntent) || m.renewalIntent || '',
       videoUrl: (t && t.videoUrl) || '',
@@ -3879,7 +4161,7 @@
     }
     woSetWorkoutStatus('운동일지를 트레이너에게 보내는 중…', '');
     var day = selDate();
-    var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
+    var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, macros: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
     return cloudUpsertCheckin(m, rec).then(function (res) {
       if (res && res.ok) {
         var target = logOf(m, day);
@@ -4300,7 +4582,7 @@
     var m = curMember();
     if (!m || !cloudLinked()) return;
     var day = selDate();
-    var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
+    var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, macros: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
     cloudUpsertCheckin(m, rec).then(function (res) {
       if (res && res.ok) setMemberCloudStatus('운동일지까지 클라우드로 보냈어요.');
     }).catch(function () {});
@@ -4393,7 +4675,7 @@
     if (!rec) {
       if (!on) { renderMember(); return true; }
       rec = {
-        date: date, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null,
+        date: date, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, macros: null,
         memo: '', renewalIntent: '', period: true, savedAt: Date.now(), source: 'member'
       };
       m.logs.push(rec);
@@ -4479,6 +4761,7 @@
     toggleCondChips('m-cond-chips', draft.cond);
     if (document.activeElement !== el('m-steps-input')) showStepsInputValue();
     showKcalInputValue();
+    showMacroInputs();
     var kGoal = el('m-kcal-goal');
     if (kGoal) kGoal.textContent = num(m.kcal) !== null ? ('목표 ' + fmtInt(m.kcal) + 'kcal') : '';
     toggleStepChips();
@@ -5173,6 +5456,16 @@
       showToast('칼로리는 0 ~ 15,000 사이 숫자로 입력해 주세요.');
       return { ok: false, reason: 'kcal' };
     }
+    var mCarb = macroRawCheck(draft.carbs), mPro = macroRawCheck(draft.protein), mFat = macroRawCheck(draft.fat);
+    if (!mCarb.ok || !mPro.ok || !mFat.ok) {
+      showToast('탄·단·지는 0 ~ 1,000g 사이 숫자로 입력해 주세요.');
+      return { ok: false, reason: 'macros' };
+    }
+    var macros = (mCarb.value === null && mPro.value === null && mFat.value === null) ? null : {
+      carbs: mCarb.value === null ? 0 : mCarb.value,
+      protein: mPro.value === null ? 0 : mPro.value,
+      fat: mFat.value === null ? 0 : mFat.value
+    };
     var existed = isCheckinRecord(logOf(m, date));
     var rec = {
       date: date,
@@ -5182,6 +5475,7 @@
       neat: stepsNum === null ? '' : stepsLabel(stepsNum),
       steps: stepsNum,
       kcal: kcalNum,
+      macros: macros,
       memo: String(draft.memo || '').trim(),
       videoUrl: safeLink(draft.videoUrl),
       renewalIntent: draft.intent || m.renewalIntent || '',
@@ -6575,6 +6869,9 @@
     });
     on('m-steps-input', 'input', function (e) { setStepsFromInput(e.target.value); });
     on('m-kcal-input', 'input', function (e) { setKcalFromInput(e.target.value); });
+    on('m-carb-input', 'input', function (e) { setMacroFromInput('carbs', e.target.value); });
+    on('m-pro-input', 'input', function (e) { setMacroFromInput('protein', e.target.value); });
+    on('m-fat-input', 'input', function (e) { setMacroFromInput('fat', e.target.value); });
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
     // AI meal estimation (photo/text -> Gemini)
@@ -6592,6 +6889,14 @@
     on('m-ai-run', 'click', function () { aiMealEstimate(); });
     on('m-ai-add', 'click', function () { aiMealApply('add'); });
     on('m-ai-overwrite', 'click', function () { aiMealApply('overwrite'); });
+    var aiPortionBox = el('m-ai-portion-chips');
+    if (aiPortionBox) {
+      aiPortionBox.addEventListener('click', function (e) {
+        var btn = e && e.target && e.target.closest ? e.target.closest('[data-portion]') : null;
+        if (!btn) return;
+        aiMealSetPortion(btn.getAttribute('data-portion'));
+      });
+    }
     on('m-ai-text', 'input', function () { aiMealClearError(); });
     on('m-ai-kcal-edit', 'input', function () { aiMealClearError(); });
     on('m-save', 'click', function () { saveCheckin({ date: selDate() }); });
@@ -6844,6 +7149,12 @@
     normalizeIntent: normalizeIntent,
     normalizeCond: normalizeCond,
     buildCheckinRow: buildCheckinRow,
+    macros: {
+      value: function () { return draftMacrosOrNull(draft); },
+      of: logMacros,
+      normalize: macroNum,
+      renderTrack: renderMacroTrack
+    },
     neatToSteps: neatToSteps,
     stepsLabel: stepsLabel,
     logSteps: logSteps,
@@ -6872,6 +7183,9 @@
       isDemo: aiMealDemoMode,
       busy: function () { return aiMealBusy; },
       sample: aiMealSampleResult,
+      portion: function () { return aiMealPortionKey; },
+      setPortion: aiMealSetPortion,
+      scaledResult: aiMealScaledResult,
       base: aiMealBase,
       panelOpen: function () { var p = el('m-ai-panel'); return !!p && p.hidden === false; },
       resultVisible: function () { var r = el('m-ai-result'); return !!r && r.hidden === false; },

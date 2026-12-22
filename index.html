@@ -1027,6 +1027,7 @@
     <div class="card">
       <div class="card-label"><span>카톡 피드백 리포트</span><button class="sec-btn" id="t-report-copy" type="button">복사</button></div>
       <div class="report-box" id="t-report"></div>
+      <div class="delta-note" id="t-macro-latest" style="text-align:left" hidden></div>
       <div class="delta-note" style="text-align:left">박스를 길게 눌러도 복사할 수 있어요.</div>
     </div>
   </section>
@@ -1471,6 +1472,42 @@
     return e === null ? null : Math.round(e);
   }
 
+  // 하루 탄·단·지(g): pt_checkins.macros ({carbs,protein,fat} | null) — 없으면 null
+  function normalizeMacros(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    function r1(v) { if (v === null || !isFinite(v)) return null; v = Math.round(v * 10) / 10; return Math.max(0, Math.min(1000, v)); }
+    var c = r1(num(raw.carbs)), p = r1(num(raw.protein)), f = r1(num(raw.fat));
+    if (c === null && p === null && f === null) return null;
+    return { carbs: c === null ? 0 : c, protein: p === null ? 0 : p, fat: f === null ? 0 : f };
+  }
+  function logMacros(l) {
+    if (!l || typeof l !== 'object') return null;
+    var m = normalizeMacros(l.macros);
+    if (m) return m;
+    var c = num(l.carbs), p = num(l.protein), f = num(l.fat);
+    if (c === null && p === null && f === null) return null;
+    return normalizeMacros({ carbs: c, protein: p, fat: f });
+  }
+  function macrosFromRow(row, exist) {
+    var m = normalizeMacros(row && row.macros);
+    if (m) return m;
+    return logMacros(exist);
+  }
+  // 가장 최근에 탄·단·지가 기록된 날의 요약
+  function macroSummary(m) {
+    var logs = sortedLogs(m || {});
+    for (var i = logs.length - 1; i >= 0; i--) {
+      var mac = logMacros(logs[i]);
+      if (mac) return { date: logs[i].date, macros: mac };
+    }
+    return null;
+  }
+  function macroSummaryText(m) {
+    var s = macroSummary(m);
+    if (!s) return '';
+    return '탄 ' + s.macros.carbs + 'g · 단 ' + s.macros.protein + 'g · 지 ' + s.macros.fat + 'g';
+  }
+
   // 7일 섭취 칼로리 데이터 + 목표 열량
   function kcalTrendData(m) {
     var byDate = {};
@@ -1699,7 +1736,7 @@
     m.coachNote = String(m.coachNote || '');
     m.logs = Array.isArray(m.logs) ? m.logs.filter(function (l) { return l && l.date; }) : [];
     m.logs.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
-    m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); l.period = l.period === true; });
+    m.logs.forEach(function (l) { l.cond = normalizeCond(l.cond); l.period = l.period === true; l.macros = normalizeMacros(l.macros); });
     if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
     if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
     if (!Array.isArray(m.workouts.two)) m.workouts.two = [];
@@ -2021,7 +2058,7 @@
     var request = (typeof authOn === 'function' && authOn()) ? authFetch : cloudFetch;
     return request(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
       '&order=log_date.desc&limit=2000' + filter,
       { headers: headers }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -2068,6 +2105,7 @@
           ? ((exist && num(exist.steps) !== null) ? Math.round(num(exist.steps)) : null)
           : Math.round(steps),
         kcal: kcalFromRow(row, exist),
+        macros: macrosFromRow(row, exist),
         neat: stepsToNeat(steps) || (exist && exist.neat) || '',
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
@@ -2079,9 +2117,9 @@
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -3655,6 +3693,13 @@
     // 리포트
     var rep = el('t-report');
     if (rep) rep.textContent = buildReport(m);
+    var mLatest = el('t-macro-latest');
+    if (mLatest) {
+      var mSum = macroSummary(m);
+      var mText = macroSummaryText(m);
+      mLatest.hidden = !mText;
+      mLatest.textContent = mText ? ('🕒 최근 체크인 탄단지(' + String(mSum.date).slice(5) + ') · ' + mText) : '';
+    }
     renderRoster();
   }
 
@@ -4043,6 +4088,7 @@
       '▪ 체중: ' + (last ? fmt1(last.weight) + 'kg (' + last.date.slice(5) + ')' : '미기록') +
         (total === null ? '' : ' · 기간 ' + (total > 0 ? '+' : '') + total.toFixed(1) + 'kg') + (last && last.period === true ? ' · 🩸 생리 중' : ''),
       '▪ 수면/컨디션/NEAT: ' + ((last && last.sleep) || '-') + ' / ' + ((last && last.cond) || '-') + ' / ' + ((last && last.neat) || '-'),
+      '▪ 탄단지: ' + (macroSummaryText(m) || '—'),
       '▪ 평균 걸음수: ' + (st === null ? '미기록' : fmtInt(st) + '보'),
       '▪ 목표' + (calcGoalKey(m.goal) ? '(' + CALC_GOALS[m.goal] + ')' : '') + ': ' + fmtInt(m.kcal) + 'kcal (탄 ' + m.carb + 'g · 단 ' + m.pro + 'g · 지 ' + m.fat + 'g)',
       '▪ PT: ' + m.ptUsed + '/' + m.ptTotal + '회 (' + pct + '% · 잔여 ' + Math.max(0, m.ptTotal - m.ptUsed) + '회)' +

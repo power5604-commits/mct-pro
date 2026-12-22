@@ -1027,6 +1027,7 @@
     <div class="card">
       <div class="card-label"><span>KakaoTalk Feedback Report</span><button class="sec-btn" id="t-report-copy" type="button">Copy</button></div>
       <div class="report-box" id="t-report"></div>
+      <div class="delta-note" id="t-macro-latest" style="text-align:left" hidden></div>
       <div class="delta-note" style="text-align:left">You can also long-press the box to copy.</div>
     </div>
   </section>
@@ -1498,6 +1499,42 @@
     return e === null ? null : Math.round(e);
   }
 
+  // Daily carbs / protein / fat (g): pt_checkins.macros ({carbs,protein,fat} | null) — null when missing
+  function normalizeMacros(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    function r1(v) { if (v === null || !isFinite(v)) return null; v = Math.round(v * 10) / 10; return Math.max(0, Math.min(1000, v)); }
+    var c = r1(num(raw.carbs)), p = r1(num(raw.protein)), f = r1(num(raw.fat));
+    if (c === null && p === null && f === null) return null;
+    return { carbs: c === null ? 0 : c, protein: p === null ? 0 : p, fat: f === null ? 0 : f };
+  }
+  function logMacros(l) {
+    if (!l || typeof l !== 'object') return null;
+    var m = normalizeMacros(l.macros);
+    if (m) return m;
+    var c = num(l.carbs), p = num(l.protein), f = num(l.fat);
+    if (c === null && p === null && f === null) return null;
+    return normalizeMacros({ carbs: c, protein: p, fat: f });
+  }
+  function macrosFromRow(row, exist) {
+    var m = normalizeMacros(row && row.macros);
+    if (m) return m;
+    return logMacros(exist);
+  }
+  // Most recent day that has carbs/protein/fat recorded
+  function macroSummary(m) {
+    var logs = sortedLogs(m || {});
+    for (var i = logs.length - 1; i >= 0; i--) {
+      var mac = logMacros(logs[i]);
+      if (mac) return { date: logs[i].date, macros: mac };
+    }
+    return null;
+  }
+  function macroSummaryText(m) {
+    var s = macroSummary(m);
+    if (!s) return '';
+    return 'Carbs ' + s.macros.carbs + 'g · Protein ' + s.macros.protein + 'g · Fat ' + s.macros.fat + 'g';
+  }
+
   // 7-day calorie intake data plus the calorie goal
   function kcalTrendData(m) {
     var byDate = {};
@@ -1729,6 +1766,7 @@
       l.sleep = normalizeSleep(l.sleep);
       l.cond = normalizeCond(l.cond);
       l.period = l.period === true;
+      l.macros = normalizeMacros(l.macros);
       l.neat = normalizeNeat(l.neat);
       l.renewalIntent = normalizeIntent(l.renewalIntent);
     });
@@ -2055,7 +2093,7 @@
     var request = (typeof authOn === 'function' && authOn()) ? authFetch : cloudFetch;
     return request(
       '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
+      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
       '&order=log_date.desc&limit=2000' + filter,
       { headers: headers }
     ).then(function (data) { return Array.isArray(data) ? data : []; });
@@ -2102,6 +2140,7 @@
           ? ((exist && num(exist.steps) !== null) ? Math.round(num(exist.steps)) : null)
           : Math.round(steps),
         kcal: kcalFromRow(row, exist),
+        macros: macrosFromRow(row, exist),
         neat: stepsToNeat(steps) || (exist && exist.neat) || '',
         memo: row.memo || (exist && exist.memo) || '',
         renewalIntent: normalizeIntent(row.renewal_intent) || (exist && exist.renewalIntent) || '',
@@ -2113,9 +2152,9 @@
         fromCloud: true
       };
       if (exist) {
-        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
+        var before = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
         Object.assign(exist, patch);
-        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, exist.memo, exist.renewalIntent, exist.period === true]);
+        var after = JSON.stringify([exist.weight, exist.cond, exist.neat, exist.steps, exist.kcal, JSON.stringify(exist.macros || null), exist.memo, exist.renewalIntent, exist.period === true]);
         if (before !== after) updated++;
       } else {
         m.logs.push(patch);
@@ -3689,6 +3728,13 @@
     // Report
     var rep = el('t-report');
     if (rep) rep.textContent = buildReport(m);
+    var mLatest = el('t-macro-latest');
+    if (mLatest) {
+      var mSum = macroSummary(m);
+      var mText = macroSummaryText(m);
+      mLatest.hidden = !mText;
+      mLatest.textContent = mText ? ('🕒 Latest check-in macros (' + String(mSum.date).slice(5) + ') · ' + mText) : '';
+    }
     renderRoster();
   }
 
@@ -4076,6 +4122,7 @@
       '▪ Weight: ' + (last ? fmt1(last.weight) + 'kg (' + last.date.slice(5) + ')' : 'No entry') +
         (total === null ? '' : ' · change ' + (total > 0 ? '+' : '') + total.toFixed(1) + 'kg') + (last && last.period === true ? ' · 🩸 On period' : ''),
       '▪ Sleep / Condition / NEAT: ' + ((last && last.sleep) || '-') + ' / ' + ((last && last.cond) || '-') + ' / ' + ((last && last.neat) || '-'),
+      '▪ Macros: ' + (macroSummaryText(m) || '—'),
       '▪ Avg. steps: ' + (st === null ? 'No entry' : fmtInt(st) + ' steps'),
       '▪ Goal' + (calcGoalKey(m.goal) ? ' (' + CALC_GOALS[m.goal] + ')' : '') + ': ' + fmtInt(m.kcal) + ' kcal (C ' + m.carb + 'g · P ' + m.pro + 'g · F ' + m.fat + 'g)',
       '▪ PT: ' + m.ptUsed + '/' + m.ptTotal + ' sessions (' + pct + '% · ' + Math.max(0, m.ptTotal - m.ptUsed) + ' left)' +

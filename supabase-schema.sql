@@ -63,6 +63,7 @@ create table if not exists public.pt_checkins (
   carbs        numeric(6,1),                                  -- 탄수 g (라이트 모드 미입력 시 null)
   protein      numeric(6,1),                                  -- 단백질 g (라이트 모드 미입력 시 null)
   fat          numeric(6,1),                                  -- 지방 g (라이트 모드 미입력 시 null)
+  macros       jsonb,                                         -- 회원 체크인 하루 탄·단·지(g) {"carbs":number,"protein":number,"fat":number} | null (미입력 시 null)
   condition    text,                                          -- 컨디션 (좋음/보통/피곤)
   memo         text,                                          -- 한 줄 메모
   period       boolean      not null default false,          -- 여성 회원 생리 중 표시 (날짜별 · 체중·컨디션 해석 참고용)
@@ -78,12 +79,14 @@ alter table public.pt_checkins add column if not exists client_token text;
 alter table public.pt_checkins add column if not exists renewal_intent text;
 alter table public.pt_checkins add column if not exists workouts jsonb;
 alter table public.pt_checkins add column if not exists period boolean not null default false;
+alter table public.pt_checkins add column if not exists macros jsonb;
 
 comment on table public.pt_checkins is 'MCT PRO 트레이너 웹앱 · 회원 일일 체크인 (회원 1명 × 날짜 1행, UPSERT)';
 comment on column public.pt_checkins.client_token is '회원별 체크인 비밀 토큰 · 요청 헤더 x-checkin-token 값과 일치해야 RLS 통과';
 comment on column public.pt_checkins.renewal_intent is '회원이 고른 재등록 의사 · will_renew(재등록 예정) | considering(고민 중) | until_this(이번 회차까지)';
 comment on column public.pt_checkins.period is '여성 회원 전용 🩸 생리 중 표시 (날짜별 boolean, 기본 false · 회원 체크인에서만 켜고 끔)';
 comment on column public.pt_checkins.workouts is '회원 운동일지 JSONB (daily/dailyLogs: 하루 단위 자유 일일 일지·태그·종목·세트별 무게/횟수/RPE/메모 + 레거시 two/twox2/three 분할별 기록 + homework: 오늘 숙제 완료·조절 중량 + weekDone: 이번 주 회차 완료)';
+comment on column public.pt_checkins.macros is '회원이 입력한 하루 탄수화물·단백질·지방(g) JSONB — {"carbs": number, "protein": number, "fat": number} | null (미입력 시 null, AI 식단 추정 + 더하기/덮어쓰기를 포함해 회원 체크인에서만 기록)';
 -- 2) 인덱스 -----------------------------------------------------------------
 create index if not exists pt_checkins_client_date_idx
   on public.pt_checkins (client_id, log_date desc);
@@ -786,14 +789,14 @@ notify pgrst, 'reload schema';
 --             x-member-pin: {PIN 잠금 회원이면 4자리 PIN}   ← PIN 잠금 회원 필수
 --    body:   [{"client_id":"3f2c9a1e-…","client_token":"4c1f…","client_name":"박준혁 회원님 (34세/남)",
 --              "log_date":"2026-12-16","weight":98.2,"steps":10250,
---              "kcal":2600,"carbs":300,"protein":185,"fat":70,
+--              "kcal":2600,"carbs":300,"protein":185,"fat":70,"macros":{"carbs":300,"protein":185,"fat":70},
 --              "condition":"좋음","memo":"수면 7시간","period":false,"renewal_intent":"will_renew","source":"member"}]
 --    · 회원 라이트 모드(?mode=checkin)에서는 kcal·carbs·protein·fat 을 null 로 보내
---      트레이너가 입력해 둔 값을 덮어쓰지 않습니다.
+--      트레이너가 입력해 둔 값을 덮어쓰지 않습니다. 회원이 입력한 주간 탄·단·지는 macros jsonb 로 보냅니다(null 가능).
 --
 -- ② 트레이너 화면 동기화(GET)
 --    GET {SUPABASE_URL}/rest/v1/pt_checkins
---        ?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period
+--        ?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period,macros
 --        &order=log_date.desc[&client_id=eq.<회원ID>]
 --        &limit=2000
 --    headers: apikey
