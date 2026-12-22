@@ -658,6 +658,8 @@
   .cloud-status.ok { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
   .cloud-status.warn { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
   .cloud-status.pending { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); border-style: dashed; }
+  /* 팻시크릿 연결 후 이 기기에 회원 연동 정보 없이 돌아왔을 때 상단 안내 배너 */
+  .fs-reopen-banner { margin: 10px 0 0; text-align: left; font-size: 12.5px; line-height: 1.5; }
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
     background: rgba(10, 14, 10, 0.45); padding: 0;
@@ -882,6 +884,9 @@
       <button class="lang-switch" id="lang-switch-btn" type="button" title="영어 페이지로 전환 (English)" aria-label="영어 페이지로 전환 (English)">🌐 EN</button>
     </div>
   </header>
+
+  <!-- ?fs=connected 로 돌아왔지만 이 기기에 회원 연동 정보가 없을 때 안내 -->
+  <div class="cloud-status ok fs-reopen-banner" id="m-fs-reopen-banner" role="status" aria-live="polite" hidden>✅ 팻시크릿 연결은 완료됐어요! 카톡에서 받으신 원래 체크인 링크를 다시 열어 주세요.</div>
 
   <!-- 4자리 PIN 잠금 -->
   <div class="pin-gate" id="m-pin-gate" hidden>
@@ -1922,6 +1927,8 @@
   var kcalSrc = 'ai';             // 'fatsecret' | 'ai'
   var kcalSrcUserPicked = false;  // 회원이 이 화면에서 직접 고른 경우
   var fsConnected = false;        // 팻시크릿 연결 상태 (status · sync 결과)
+  var fsJustReturned = false;     // ?fs=connected 로 돌아온 페이지 로드인지 (주소에서 fs 를 지우기 전에 기억)
+  var fsReturnSameDevice = false; // ?fs=connected 복귀 시 이 기기에 원래 회원 연동 정보(체크인 토큰)가 있었는지
   var fsConnecting = false;       // 연결 시작(start) 요청 진행 중 — 중복 탭으로 request_token 이 덮이지 않게 잠근다 (v10)
   var fsConnectIdleLabel = '';    // [연결하기] 버튼 원래 문구 (진행 중 '연결 중…' 표시 뒤 복원)
 
@@ -1990,6 +1997,8 @@
   }
 
   function fsReady() {
+    // ?fs=connected 로 이 기기에 회원 연동 정보(체크인 토큰) 없이 돌아온 로드에서는 서버 인증이 불가능하므로 준비 안 됨으로 본다
+    if (fsJustReturned && !fsReturnSameDevice) return false;
     return !!fsBase() && !!fsMemberId() && cloudLinked();
   }
 
@@ -2006,6 +2015,15 @@
     if (h) h.hidden = !!connected;
     // 회원이 토글을 고른 적이 없으면, 연결된 경우 팻시크릿을 바로 보여 준다
     kcalSrcAutoDefault();
+  }
+
+  // ?fs=connected 로 돌아왔지만 이 기기에 회원 연동 정보가 없을 때(카톡 인앱 → 다른 브라우저 등)
+  // 화면 상단에 "연결은 이미 완료됐고 원래 체크인 링크를 다시 열어 달라"는 안내 배너를 띄운다
+  function fsShowReopenBanner(on) {
+    var b = el('m-fs-reopen-banner');
+    if (!b) return false;
+    b.hidden = on === false;
+    return b.hidden === false;
   }
 
   function fsBusy(on) {
@@ -2288,17 +2306,24 @@
     var sp = new URLSearchParams(String(location.search || ''));
     var back = sp.get('fs') === 'connected';
     if (back) {
-      showToast('팻시크릿이 연결되었어요! 오늘 칼로리를 불러옵니다.');
-      fsSetConnected(true);
+      fsJustReturned = true;
       try {
         var u = new URL(location.href);
         u.searchParams.delete('fs');
         history.replaceState(null, '', u.toString());
       } catch (e) {}
+      // 이 기기에 회원 연동 정보(체크인 토큰)가 없이 돌아온 경우(카톡 인앱 → 다른 브라우저 · 저장소 초기화):
+      //   연결은 서버에 이미 저장됐으므로 가짜 [연결됨] 배지 · sync 를 하지 않고 원래 링크를 다시 열도록 안내만 한다
       if (!fsReady()) {
         fsSetConnected(false);
+        fsShowReopenBanner(true);
+        showToast('팻시크릿 연결은 완료됐어요! 카톡에서 받으신 원래 체크인 링크를 다시 열어 주세요.');
         return;
       }
+      showToast('팻시크릿이 연결되었어요! 오늘 칼로리를 불러옵니다.');
+      fsSetConnected(true);
+      // 연결 직후에는 이전 토글 선택과 무관하게 팻시크릿 탭을 바로 보여 준다 (연결됨 배지 + 동기화 결과)
+      kcalSrcSet('fatsecret');
       setTimeout(function () { fsSync(); }, 250);
       return;
     }
@@ -3083,7 +3108,7 @@
       m.profile.done = true;
       if (!m.profile.updatedAt) m.profile.updatedAt = tsOf(m.profileUpdatedAt);
     }
-    m.profileSetupDone = m.profileSetupDone === true || !!(m.profile && (m.profile.done === true || m.profile.skipped === true));
+    m.profileSetupDone = m.profileSetupDone === true || !!(m.profile && (m.profile.done === true || m.profile.skipped === true || profileFieldsComplete(m.profile)));
     m.profileSkipped = !!(m.profile && m.profile.skipped === true);
     m.profileUpdatedAt = tsOf(m.profileUpdatedAt) || (m.profile && m.profile.updatedAt) || 0;
     m.profileSyncPending = m.profileSyncPending === true;
@@ -3503,6 +3528,9 @@
     }
     var ct = sp.get('ct') || sp.get('token') || (info && info.ctok) || '';
     var m = cid ? findMember(cid) : null;
+    // ?fs=connected 복귀 시, 이 기기에 원래 회원 연동 정보(체크인 토큰)가 이미 있었는지(또는 주소에 토큰이 실려 왔는지) 기억한다
+    //   (둘 다 없으면 = 저장소가 비었거나 다른 브라우저로 넘어온 것 → 가짜 토큰으로 링크된 척하지 않고 안내 배너를 띄운다)
+    if (cid) fsReturnSameDevice = !!m || !!ct;
     if (cid && !m) {
       m = createMember((info && info.cn) || sp.get('cn') || '체크인 회원');
       m.id = cid;
@@ -5913,6 +5941,8 @@
     if (!m) return false;
     var p = normalizeProfile(raw);
     if (!p) return false;
+    // 서버에 기초 정보가 이미 완료(done) · 건너뛰기(skipped) 또는 필드 완비 상태면 이 기기에서 다시 묻지 않는다
+    if (p.done === true || p.skipped === true || profileFieldsComplete(p)) m.profileSetupDone = true;
     var localTs = tsOf(m.profileUpdatedAt) || tsOf(m.profile && m.profile.updatedAt);
     var serverTs = p.updatedAt || 0;
     if (p.done === true && profileFieldsComplete(p)) {
@@ -5944,14 +5974,18 @@
     }
     return false;
   }
-  function profileBootFinished() {
+  // refreshProfile 이 끝났을 때 호출 — 서버가 '성공'으로 답해 기초 정보가 비어 있음을 확인한 경우에만 모달을 연다.
+  //   통신 실패 · 시간초과 · PIN 잠금 · ?fs=connected 복귀 로드에서는 이미 입력한 회원에게 다시 묻지 않는다
+  function profileBootFinished(res) {
     if (!profileBootWait) return false;
     profileBootWait = false;
+    if (!res || res.ok !== true) return false;
     return maybeOpenProfileSetup();
   }
   function maybeOpenProfileSetup() {
     var m = curMember();
     if (!m || profileModalOpen()) return false;
+    if (fsJustReturned) return false; // 팻시크릿 연결 직후 돌아온 로드에서는 기초 정보 모달을 자동으로 띄우지 않는다
     if (demoForced || m.demo === true) return false;
     if (!appState || !appState.linked) return false;
     if (entryMode) return false;
@@ -7317,7 +7351,7 @@
         return { ok: false, reason: 'not_found' };
       }
       return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
-    }).then(function (r) { profileBootFinished(); return r; });
+    }).then(function (r) { profileBootFinished(r); return r; });
   }
   function renderOptCheckin() {
     var m = curMember();
@@ -7498,6 +7532,10 @@
   }
 
   function init() {
+    // 팻시크릿 연결 후 돌아온 로드인지 먼저 기억한다 (?fs=connected 는 fsInit 에서 주소에서 지운다)
+    try {
+      fsJustReturned = new URLSearchParams(String(location.search || '')).get('fs') === 'connected';
+    } catch (e) { fsJustReturned = false; }
     loadCloudConfig();
     appState = loadState();
     if (!appState.members.length) {
@@ -7520,8 +7558,8 @@
     if (cloudOn() && appState.linked) {
       profileBootWait = true;
       setTimeout(function () { pullCloudNow(true); }, 350);
+      // 기초 정보 모달은 refreshProfile 이 서버에서 성공 응답을 받은 뒤에만 연다 (블라인드 2.5초 타이머 제거)
       setTimeout(function () { refreshProfile(); }, 260);
-      setTimeout(function () { if (profileBootWait) { profileBootWait = false; maybeOpenProfileSetup(); } }, 2500);
     } else {
       maybeOpenProfileSetup();
     }
@@ -7728,7 +7766,10 @@
       connecting: function () { return fsConnecting; },
       connectUrl: fsConnectUrl,
       returnUrl: fsReturnUrl,
-      isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }
+      isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; },
+      justReturned: function () { return fsJustReturned; },
+      sameDevice: function () { return fsReturnSameDevice; },
+      reopenBannerVisible: function () { var b = el('m-fs-reopen-banner'); return !!b && b.hidden === false; }
     },
     kcalSrc: {
       get: function () { return kcalSrc; },

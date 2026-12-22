@@ -658,6 +658,8 @@
   .cloud-status.ok { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
   .cloud-status.warn { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
   .cloud-status.pending { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); border-style: dashed; }
+  /* Top banner when FatSecret is connected but this device has no saved member link */
+  .fs-reopen-banner { margin: 10px 0 0; text-align: left; font-size: 12.5px; line-height: 1.5; }
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
     background: rgba(10, 14, 10, 0.45); padding: 0;
@@ -882,6 +884,9 @@
       <button class="lang-switch" id="lang-switch-btn" type="button" title="Switch to Korean" aria-label="Switch to Korean">🌐 KR</button>
     </div>
   </header>
+
+  <!-- FatSecret is connected but this device has no saved member link -->
+  <div class="cloud-status ok fs-reopen-banner" id="m-fs-reopen-banner" role="status" aria-live="polite" hidden>✅ FatSecret is connected! Please reopen the original check-in link from your trainer.</div>
 
   <!-- 4-digit PIN lock -->
   <div class="pin-gate" id="m-pin-gate" hidden>
@@ -1964,6 +1969,8 @@
   var kcalSrc = 'ai';             // 'fatsecret' | 'ai'
   var kcalSrcUserPicked = false;  // true when the member picked a side on this screen
   var fsConnected = false;        // fatsecret connection state (status / sync result)
+  var fsJustReturned = false;     // true for the page load returning with ?fs=connected (remembered before the param is cleaned)
+  var fsReturnSameDevice = false; // true when this device already had the member link state (check-in token) on the ?fs=connected return
   var fsConnecting = false;       // start request in flight — locks the button so a double-tap cannot overwrite request_token (v10)
   var fsConnectIdleLabel = '';    // original [Connect] label (restored after the 'Connecting…' state)
 
@@ -2032,6 +2039,8 @@
   }
 
   function fsReady() {
+    // On a ?fs=connected return without this device's member link state (check-in token) the server cannot authenticate us
+    if (fsJustReturned && !fsReturnSameDevice) return false;
     return !!fsBase() && !!fsMemberId() && cloudLinked();
   }
 
@@ -2048,6 +2057,15 @@
     if (h) h.hidden = !!connected;
     // If the member never picked a side, show FatSecret right away once connected
     kcalSrcAutoDefault();
+  }
+
+  // When ?fs=connected returns on a device with no member link state (e.g. KakaoTalk in-app -> another browser),
+  // show a top banner saying the connection is saved and to reopen the original check-in link
+  function fsShowReopenBanner(on) {
+    var b = el('m-fs-reopen-banner');
+    if (!b) return false;
+    b.hidden = on === false;
+    return b.hidden === false;
   }
 
   function fsBusy(on) {
@@ -2331,17 +2349,24 @@
     var sp = new URLSearchParams(String(location.search || ''));
     var back = sp.get('fs') === 'connected';
     if (back) {
-      showToast('fatsecret is connected! Fetching today’s calories.');
-      fsSetConnected(true);
+      fsJustReturned = true;
       try {
         var u = new URL(location.href);
         u.searchParams.delete('fs');
         history.replaceState(null, '', u.toString());
       } catch (e) {}
+      // Returned without this device's member link state (check-in token) — e.g. KakaoTalk in-app -> another browser or cleared storage:
+      //   the connection is already saved on the server, so skip the fake [Connected] badge and sync and just guide to the original link
       if (!fsReady()) {
         fsSetConnected(false);
+        fsShowReopenBanner(true);
+        showToast('FatSecret is connected! Please reopen the original check-in link from your trainer.');
         return;
       }
+      showToast('fatsecret is connected! Fetching today’s calories.');
+      fsSetConnected(true);
+      // On return always show the FatSecret tab first (Connected badge + synced result), whatever the toggle was before
+      kcalSrcSet('fatsecret');
       setTimeout(function () { fsSync(); }, 250);
       return;
     }
@@ -3126,7 +3151,7 @@
       m.profile.done = true;
       if (!m.profile.updatedAt) m.profile.updatedAt = tsOf(m.profileUpdatedAt);
     }
-    m.profileSetupDone = m.profileSetupDone === true || !!(m.profile && (m.profile.done === true || m.profile.skipped === true));
+    m.profileSetupDone = m.profileSetupDone === true || !!(m.profile && (m.profile.done === true || m.profile.skipped === true || profileFieldsComplete(m.profile)));
     m.profileSkipped = !!(m.profile && m.profile.skipped === true);
     m.profileUpdatedAt = tsOf(m.profileUpdatedAt) || (m.profile && m.profile.updatedAt) || 0;
     m.profileSyncPending = m.profileSyncPending === true;
@@ -3546,6 +3571,10 @@
     }
     var ct = sp.get('ct') || sp.get('token') || (info && info.ctok) || '';
     var m = cid ? findMember(cid) : null;
+    // On a ?fs=connected return, remember whether this device already had the member link state (check-in token),
+    // or the URL itself carried the token (ct / #checkin ctok)
+    //   (neither -> storage was empty or another browser took over: do not pretend to be linked with a random token; show the guidance banner)
+    if (cid) fsReturnSameDevice = !!m || !!ct;
     if (cid && !m) {
       m = createMember((info && info.cn) || sp.get('cn') || 'Check-in member');
       m.id = cid;
@@ -5948,6 +5977,8 @@
     if (!m) return false;
     var p = normalizeProfile(raw);
     if (!p) return false;
+    // Server already has a completed (done) / skipped / field-complete profile — never ask again on this device
+    if (p.done === true || p.skipped === true || profileFieldsComplete(p)) m.profileSetupDone = true;
     var localTs = tsOf(m.profileUpdatedAt) || tsOf(m.profile && m.profile.updatedAt);
     var serverTs = p.updatedAt || 0;
     if (p.done === true && profileFieldsComplete(p)) {
@@ -5979,14 +6010,18 @@
     }
     return false;
   }
-  function profileBootFinished() {
+  // Called when refreshProfile finishes — only open the modal when the server answered successfully
+  // confirming the basic info is empty. Never nag members on network failure, timeout, PIN lock or a ?fs=connected return load.
+  function profileBootFinished(res) {
     if (!profileBootWait) return false;
     profileBootWait = false;
+    if (!res || res.ok !== true) return false;
     return maybeOpenProfileSetup();
   }
   function maybeOpenProfileSetup() {
     var m = curMember();
     if (!m || profileModalOpen()) return false;
+    if (fsJustReturned) return false; // never auto-open the basic-info modal on the load returning from a FatSecret connect
     if (demoForced || m.demo === true) return false;
     if (!appState || !appState.linked) return false;
     if (entryMode) return false;
@@ -7352,7 +7387,7 @@
         return { ok: false, reason: 'not_found' };
       }
       return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
-    }).then(function (r) { profileBootFinished(); return r; });
+    }).then(function (r) { profileBootFinished(r); return r; });
   }
   function renderOptCheckin() {
     var m = curMember();
@@ -7533,6 +7568,10 @@
   }
 
   function init() {
+    // Remember first if this is the page load returning from a FatSecret connect (?fs=connected is cleaned in fsInit)
+    try {
+      fsJustReturned = new URLSearchParams(String(location.search || '')).get('fs') === 'connected';
+    } catch (e) { fsJustReturned = false; }
     loadCloudConfig();
     appState = loadState();
     if (!appState.members.length) {
@@ -7555,8 +7594,8 @@
     if (cloudOn() && appState.linked) {
       profileBootWait = true;
       setTimeout(function () { pullCloudNow(true); }, 350);
+      // Open the basic-info modal only after refreshProfile gets a successful server response (no blind 2.5s timer)
       setTimeout(function () { refreshProfile(); }, 260);
-      setTimeout(function () { if (profileBootWait) { profileBootWait = false; maybeOpenProfileSetup(); } }, 2500);
     } else {
       maybeOpenProfileSetup();
     }
@@ -7763,7 +7802,10 @@
       connecting: function () { return fsConnecting; },
       connectUrl: fsConnectUrl,
       returnUrl: fsReturnUrl,
-      isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }
+      isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; },
+      justReturned: function () { return fsJustReturned; },
+      sameDevice: function () { return fsReturnSameDevice; },
+      reopenBannerVisible: function () { var b = el('m-fs-reopen-banner'); return !!b && b.hidden === false; }
     },
     kcalSrc: {
       get: function () { return kcalSrc; },
