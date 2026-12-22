@@ -640,6 +640,84 @@
   }
   .preset-item .preset-apply { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   .preset-empty { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+
+  /* My routine preset inline editor */
+  .preset-item .preset-edit {
+    flex: 0 0 auto; font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 6px 9px; cursor: pointer; white-space: nowrap;
+  }
+  .preset-item .preset-edit[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-ink); }
+  .preset-editor {
+    border: 1.5px solid var(--accent); background: var(--surface); border-radius: 12px;
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .preset-editor .pe-name-row { display: flex; align-items: center; gap: 6px; }
+  .preset-editor .pe-name-row .input-box { flex: 1; min-width: 0; }
+  .preset-editor .pe-sessions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .preset-editor .pe-sessions .chip {
+    padding: 6px 2px; font-size: 11px; font-weight: 800; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--muted); border-radius: 999px; cursor: pointer; font-family: inherit;
+  }
+  .preset-editor .pe-sessions .chip.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .pe-row {
+    border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 7px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .pe-row-top { display: grid; grid-template-columns: 78px 1fr 24px; gap: 5px; align-items: center; }
+  .pe-row-mid { display: grid; grid-template-columns: 0.9fr 0.9fr 0.7fr 1.6fr; gap: 5px; }
+  .pe-row input {
+    width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 8px; padding: 7px 6px; font-family: inherit; font-size: 11.5px; font-weight: 700; outline: none;
+  }
+  .pe-row input:focus { border-color: var(--accent); }
+  .pe-row .pe-del { border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer; padding: 0; line-height: 1; }
+  .pe-actions { display: flex; gap: 6px; }
+  .pe-actions .sec-btn, .pe-actions .primary-btn { flex: 1; }
+  .preset-editor .pe-add {
+    font-family: inherit; font-size: 11.5px; font-weight: 800; border: 1px dashed var(--accent);
+    background: transparent; color: var(--accent-ink); border-radius: 10px; padding: 8px 10px; cursor: pointer;
+  }
+  .pe-empty { font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 4px 2px; }
+
+  /* Recommended routine templates (trainer only, separate from My Presets) */
+  .tpl-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .tpl-item { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px; }
+  .tpl-item.is-open { border-color: var(--accent); }
+  .tpl-head { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+  .tpl-level {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 2px 8px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  }
+  .tpl-level.lv-intermediate { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+  .tpl-level.lv-advanced { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
+  .tpl-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; line-height: 1.35; }
+  .tpl-split { font-size: 11.5px; font-weight: 800; color: var(--ink); margin-top: 4px; }
+  .tpl-volume { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .tpl-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .tpl-actions button {
+    font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 6px 9px; cursor: pointer; white-space: nowrap;
+  }
+  .tpl-actions .tpl-detail-btn { color: var(--muted); }
+  .tpl-actions .tpl-apply-btn { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .tpl-actions .tpl-copy-btn { border-color: var(--accent); background: var(--surface); color: var(--accent-ink); }
+  .tpl-details { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 7px; }
+  .tpl-rationale { font-size: 11.5px; font-weight: 600; line-height: 1.55; color: var(--ink); }
+  .tpl-cites { display: flex; flex-direction: column; gap: 3px; }
+  .tpl-cites a { font-size: 11px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; word-break: break-word; }
+  .tpl-session { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px; }
+  .tpl-session-title { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); margin-bottom: 4px; }
+  .tpl-ex { display: flex; align-items: baseline; gap: 5px; padding: 3px 0; font-size: 11.5px; font-weight: 700; line-height: 1.4; border-top: 1px solid var(--line); }
+  .tpl-ex:first-of-type { border-top: 0; }
+  .tpl-ex .tpl-ex-cat {
+    flex: 0 0 auto; font-size: 9.5px; font-weight: 800; color: var(--accent-ink);
+    background: var(--accent-soft); border-radius: 999px; padding: 1px 6px;
+  }
+  .tpl-ex .tpl-ex-body { flex: 1; min-width: 0; word-break: break-word; }
+  .tpl-ex .tpl-ex-dose { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .tpl-note { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; margin-top: 6px; }
   .hw-move {
     flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
     font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 1px; line-height: 1;
@@ -1093,6 +1171,14 @@
         <button class="sec-btn" id="t-preset-save" type="button">+ Save current routine</button>
       </div>
       <div class="delta-note" style="text-align:left">Saves this member’s prescription routine as-is, so you can apply it to another member in one tap.</div>
+    </div>
+
+
+    <!-- Recommended routine templates: trainer-only read-only reference templates (separate from My Routine Presets, never saved to pt_presets) -->
+    <div class="card" id="t-template-panel">
+      <div class="card-label"><span>📚 Recommended Routine Templates</span><span class="badge muted" id="t-template-count">5 · Trainer only</span></div>
+      <div class="tpl-list" id="t-template-list"></div>
+      <div class="tpl-note">Read-only reference templates adapted from research and classic splits for member prescriptions. <b>Apply to Member</b> as-is, or <b>Copy to My Presets</b> to edit and save your own version. Members never see this library.</div>
     </div>
 
     <div class="card" id="t-prescribed-card">
@@ -3843,6 +3929,7 @@
 
   function renderTrainer() {
     renderCurrentMemberBar();
+    renderRecommendedTemplates();
     var m = curMember();
     if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', appState.members.length + (appState.members.length === 1 ? ' member' : ' members'));
@@ -6272,7 +6359,9 @@
     return appState.presets;
   }
   function visiblePresets() {
-    return presetsOf().filter(function (p) { return p && p.deleted !== true; });
+    return presetsOf().filter(function (p) { return p && p.deleted !== true; }).slice().sort(function (a, b) {
+      return String(a.name || '').localeCompare(String(b.name || ''), 'en');
+    });
   }
   function presetRoutineOf(p, session) {
     if (!p || !p.routine) return [];
@@ -6357,6 +6446,7 @@
     var host = el('t-preset-list');
     if (!host) return;
     var list = visiblePresets();
+    if (presetEditState && !list.some(function (p) { return p && p.id === presetEditState.id; })) presetEditState = null;
     setText('t-preset-count', list.length + ' presets');
     host.innerHTML = '';
     if (!list.length) {
@@ -6381,6 +6471,13 @@
       meta.setAttribute('data-preset-meta', p.id);
       meta.textContent = presetItemCount(p) + ' exercises · routine';
       body.appendChild(meta);
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'preset-edit';
+      edit.setAttribute('data-preset-edit', p.id);
+      edit.setAttribute('aria-label', p.name + ' Edit');
+      edit.setAttribute('aria-expanded', (presetEditState && presetEditState.id === p.id) ? 'true' : 'false');
+      edit.textContent = 'Edit';
       var apply = document.createElement('button');
       apply.type = 'button';
       apply.className = 'preset-apply';
@@ -6391,12 +6488,14 @@
       del.type = 'button';
       del.className = 'preset-del';
       del.setAttribute('data-preset-del', p.id);
-      del.setAttribute('aria-label', p.name + ' delete');
+      del.setAttribute('aria-label', p.name + ' Delete');
       del.textContent = '✕';
       row.appendChild(body);
+      row.appendChild(edit);
       row.appendChild(apply);
       row.appendChild(del);
       host.appendChild(row);
+      if (presetEditState && presetEditState.id === p.id) host.appendChild(renderPresetEditor(p));
     });
   }
   function savePresetFromCurrent() {
@@ -6430,17 +6529,12 @@
     showToast('Preset saved · ' + rec.name + ' (' + presetItemCount(rec) + ' exercises)');
     return rec;
   }
-  function applyPreset(id) {
-    var m = curMember();
-    if (!m || !id) return null;
-    var preset = null;
-    visiblePresets().forEach(function (p) { if (p.id === id) preset = p; });
-    if (!preset) return null;
-    activeTagMemberId = '';
-    activePrescribeTagMemberId = '';
+  function prescribedFromRoutine(routine) {
     var out = [];
     [1, 2, 3, 4].forEach(function (s) {
-      presetRoutineOf(preset, s).forEach(function (it) {
+      var arr = routine ? routine[String(s)] : null;
+      (Array.isArray(arr) ? arr : []).forEach(function (it) {
+        if (!it) return;
         out.push({
           id: 'pr-' + uuidV4().slice(0, 8),
           session: 1,
@@ -6453,12 +6547,28 @@
         });
       });
     });
-    m.prescribed = normalizePrescribed(out);
+    return normalizePrescribed(out);
+  }
+  function applyRoutineToMember(label, routine, verb) {
+    var m = curMember();
+    if (!m) return false;
+    activeTagMemberId = '';
+    activePrescribeTagMemberId = '';
+    m.prescribed = prescribedFromRoutine(routine);
     // The whole prescription changed, so today's homework check restarts on the new routine
     m.homework = { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
     saveState();
     renderAll();
-    showToast('Preset applied · ' + preset.name + ' (' + m.prescribed.length + ' exercises)');
+    showToast(verb + ' · ' + label + ' (' + m.prescribed.length + ' exercises' + ')');
+    return true;
+  }
+  function applyPreset(id) {
+    var m = curMember();
+    if (!m || !id) return null;
+    var preset = null;
+    visiblePresets().forEach(function (p) { if (p.id === id) preset = p; });
+    if (!preset) return null;
+    applyRoutineToMember(preset.name, preset.routine, 'Preset applied');
     return preset;
   }
   function deletePreset(id) {
@@ -6591,6 +6701,1259 @@
         return { ok: !!(pulled && pulled.ok) || !!(pushed && pushed.ok), pulled: pulled, pushed: pushed };
       });
     });
+  }
+
+  // --------------------------------------------------- recommended routine templates (trainer-only, read-only)
+  // 3 science-verified templates (PubMed PMID) + 2 classic bodybuilding concept templates. Never stored in pt_presets / appState.presets.
+  var RECOMMENDED_TEMPLATES = [
+  {
+    "id": "tpl_beginner_fullbody3",
+    "name": "🌱 Beginner Full Body 3-Day (Full Body Foundation)",
+    "presetName": "🌱 Beginner Full Body 3-Day",
+    "level": "beginner",
+    "levelLabel": "General · Beginner",
+    "split": "Full Body 3-Day (3x/week, alternate days)",
+    "volumeNote": "6–9 sets per muscle/week · RPE 7–8 (RIR 2–3) · rest 90–120s",
+    "rationale": "Built on ACSM (2009) and Schoenfeld (2016, 2017) to hit 2–3 sessions per muscle per week and 6–9 weekly sets inside sessions under an hour. Following Grgic (2022), beginners train at RPE 7–8 (RIR 2–3) without failure, focusing on form and progressive overload.",
+    "citations": [
+      "PMID:19204579 (ACSM 2009 Position Stand)",
+      "PMID:27102172 (Schoenfeld et al. 2016, Sports Med)",
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)"
+    ],
+    "days": {
+      "1": "Full Body A",
+      "2": "Full Body B",
+      "3": "Full Body C"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "Lower",
+          "exercise": "Goblet Squat (or Leg Press)",
+          "weight": "RPE 7.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Dumbbell Bench Press",
+          "weight": "RPE 7.5",
+          "reps": "8–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Lat Pulldown",
+          "weight": "RPE 7.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Lower (posterior)",
+          "exercise": "Dumbbell Romanian Deadlift",
+          "weight": "RPE 7",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "120s"
+        },
+        {
+          "cat": "Shoulders",
+          "exercise": "Side Lateral Raise",
+          "weight": "RPE 8",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Core",
+          "exercise": "Plank",
+          "weight": "Bodyweight",
+          "reps": "30–45s",
+          "sets": 2,
+          "rest": "60s"
+        }
+      ],
+      "2": [
+        {
+          "cat": "Lower",
+          "exercise": "Smith / Leg Press",
+          "weight": "RPE 7.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Seated Cable Row",
+          "weight": "RPE 7.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Machine Chest Press (or Incline DB)",
+          "weight": "RPE 7.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Lower (posterior)",
+          "exercise": "Leg Curl Machine",
+          "weight": "RPE 8",
+          "reps": "10–15",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Shoulders",
+          "exercise": "Dumbbell Shoulder Press",
+          "weight": "RPE 7.5",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Arms",
+          "exercise": "Cable Triceps Pushdown",
+          "weight": "RPE 8",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60–90s"
+        }
+      ],
+      "3": [
+        {
+          "cat": "Lower (posterior)",
+          "exercise": "Hip Thrust (or Dumbbell Bridge)",
+          "weight": "RPE 7.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Incline Dumbbell Press",
+          "weight": "RPE 8",
+          "reps": "8–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Single-Arm Dumbbell Row",
+          "weight": "RPE 7.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Lower",
+          "exercise": "Leg Extension",
+          "weight": "RPE 8",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Arms",
+          "exercise": "Dumbbell Biceps Curl",
+          "weight": "RPE 8",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Core",
+          "exercise": "Dead Bug",
+          "weight": "Bodyweight",
+          "reps": "8–10 each",
+          "sets": 2,
+          "rest": "60s"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tpl_intermediate_cbum_ppl",
+    "name": "🏆 Intermediate C.Bum-Style PPL 3-Split (Volume Optimized)",
+    "presetName": "🏆 Intermediate C.Bum PPL",
+    "level": "intermediate",
+    "levelLabel": "Intermediate",
+    "split": "PPL 3-Split (4–6 days/week rotation recommended)",
+    "volumeNote": "10–14 sets per muscle/week · RPE 8–9 (RIR 1–2) · compounds 120–180s / isolation 60–90s",
+    "rationale": "A C.Bum-style PPL structure compressed into one-hour sessions with Arnold-style isolation volume. Applies Schoenfeld (2017) 10+ weekly sets, Schoenfeld (2016)/Singer (2024) rest guidance, and RIR 1–2 (RPE 8–9) for better volume-to-fatigue efficiency.",
+    "citations": [
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)",
+      "PMID:39205815 (Singer et al. 2024, Front Sports Act Living)",
+      "PMID:33671664 (Schoenfeld et al. 2021, Sports)"
+    ],
+    "days": {
+      "1": "Push",
+      "2": "Pull",
+      "3": "Legs"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "Chest",
+          "exercise": "Incline Dumbbell Press",
+          "weight": "RPE 8.5",
+          "reps": "6–10",
+          "sets": 3,
+          "rest": "150s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Flat Barbell/Machine Chest Press",
+          "weight": "RPE 8.5",
+          "reps": "8–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Cable Crossover (or Pec Deck Fly)",
+          "weight": "RPE 9",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Shoulders",
+          "exercise": "Machine/Dumbbell Shoulder Press",
+          "weight": "RPE 8",
+          "reps": "8–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Shoulders",
+          "exercise": "Cable/Dumbbell Side Lateral Raise",
+          "weight": "RPE 9",
+          "reps": "12–15",
+          "sets": 3,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Triceps",
+          "exercise": "Overhead Cable Triceps Extension",
+          "weight": "RPE 9",
+          "reps": "10–15",
+          "sets": 3,
+          "rest": "90s"
+        }
+      ],
+      "2": [
+        {
+          "cat": "Back",
+          "exercise": "Wide-Grip Pulldown (Assisted Pull-Up)",
+          "weight": "RPE 8.5",
+          "reps": "8–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Chest-Supported Row (or Barbell Row)",
+          "weight": "RPE 8.5",
+          "reps": "8–10",
+          "sets": 3,
+          "rest": "150s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Single-Arm Cable Row",
+          "weight": "RPE 8.5",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Rear Delts",
+          "exercise": "Rear Delt Fly (or Face Pull)",
+          "weight": "RPE 9",
+          "reps": "12–15",
+          "sets": 3,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Biceps",
+          "exercise": "Incline Dumbbell Curl",
+          "weight": "RPE 9",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Biceps",
+          "exercise": "Hammer Curl",
+          "weight": "RPE 8.5",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "60–90s"
+        }
+      ],
+      "3": [
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Barbell Back Squat (or Hack Squat)",
+          "weight": "RPE 8.5",
+          "reps": "6–10",
+          "sets": 3,
+          "rest": "180s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Barbell/Dumbbell Romanian Deadlift",
+          "weight": "RPE 8.5",
+          "reps": "8–10",
+          "sets": 3,
+          "rest": "150s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Leg Press",
+          "weight": "RPE 8.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Leg Extension",
+          "weight": "RPE 9",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Seated Leg Curl",
+          "weight": "RPE 9",
+          "reps": "10–15",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Calves",
+          "exercise": "Standing Calf Raise",
+          "weight": "RPE 9",
+          "reps": "12–15",
+          "sets": 3,
+          "rest": "60–90s"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tpl_advanced_coleman_hit4",
+    "name": "💪 Advanced Heavy Compounds + Dorian HIT Top-Set 4-Split",
+    "presetName": "💪 Advanced Compounds + HIT",
+    "level": "advanced",
+    "levelLabel": "Advanced",
+    "split": "Upper A / Lower A / Upper B / Lower B (4 days/week)",
+    "volumeNote": "12–16 sets per muscle/week · RPE 8.5–10 (RIR 0–1.5) · compounds 180s / accessories 90–120s",
+    "rationale": "Ronnie Coleman-style heavy compound lifts first, combined with Dorian Yates HIT (final top set near failure) and tuned to modern sport science. Schoenfeld (2017) supports 5–8 rep heavy compounds; the Grgic (2022) trained-lifter subgroup and Robinson (2024) RIR meta-regression justify limiting RPE 9.5–10 (RIR 0–0.5) to final sets and isolation lifts to control CNS fatigue.",
+    "citations": [
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)",
+      "PMID:28834797 (Schoenfeld et al. 2017, J Strength Cond Res)",
+      "PMID:38970765 (Robinson et al. 2024, Sports Med)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)"
+    ],
+    "days": {
+      "1": "Upper A",
+      "2": "Lower A",
+      "3": "Upper B",
+      "4": "Lower B"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "Chest",
+          "exercise": "Bench Press (1 top set + 2 back-off)",
+          "weight": "RPE 9",
+          "reps": "5–8",
+          "sets": 3,
+          "rest": "180s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Pendlay/Barbell Row",
+          "weight": "RPE 9",
+          "reps": "6–8",
+          "sets": 3,
+          "rest": "180s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Incline Smith Press (HIT final failure)",
+          "weight": "RPE 9.5",
+          "reps": "8–10",
+          "sets": 2,
+          "rest": "150s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Neutral-Grip Pulldown (final RIR 0)",
+          "weight": "RPE 10",
+          "reps": "8–12",
+          "sets": 2,
+          "rest": "120s"
+        },
+        {
+          "cat": "Shoulders",
+          "exercise": "DB Side Lateral Raise (final RIR 0)",
+          "weight": "RPE 10",
+          "reps": "12–15",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Arms",
+          "exercise": "Triceps Pushdown / Biceps Curl Superset",
+          "weight": "RPE 9.5",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "90s"
+        }
+      ],
+      "2": [
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Back Squat (1 top set + 2 back-off)",
+          "weight": "RPE 9",
+          "reps": "5–8",
+          "sets": 3,
+          "rest": "180s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Romanian Deadlift",
+          "weight": "RPE 8.5",
+          "reps": "6–8",
+          "sets": 3,
+          "rest": "180s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Hack Squat (or Leg Press · HIT top)",
+          "weight": "RPE 9.5",
+          "reps": "8–12",
+          "sets": 2,
+          "rest": "150s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Lying Leg Curl (final set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90–120s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Leg Extension (final set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Calves",
+          "exercise": "Standing Calf Raise",
+          "weight": "RPE 9.5",
+          "reps": "10–15",
+          "sets": 3,
+          "rest": "60–90s"
+        }
+      ],
+      "3": [
+        {
+          "cat": "Shoulders",
+          "exercise": "Standing Barbell/Machine Overhead Press",
+          "weight": "RPE 8.5",
+          "reps": "6–8",
+          "sets": 3,
+          "rest": "180s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Weighted Pull-Up (or Lat Pulldown)",
+          "weight": "RPE 9",
+          "reps": "6–10",
+          "sets": 3,
+          "rest": "150s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Weighted Dips (or Decline Press)",
+          "weight": "RPE 9",
+          "reps": "8–10",
+          "sets": 3,
+          "rest": "150s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "T-Bar/Chest-Supported Row (HIT top set)",
+          "weight": "RPE 9.5",
+          "reps": "8–10",
+          "sets": 2,
+          "rest": "120s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Pec Deck Fly (final set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "10–15",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Arms",
+          "exercise": "EZ-Bar Curl / Overhead Extension",
+          "weight": "RPE 9.5",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "90s"
+        }
+      ],
+      "4": [
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Trap-Bar Deadlift (or Hip Thrust)",
+          "weight": "RPE 8.5",
+          "reps": "5–6",
+          "sets": 3,
+          "rest": "180s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Bulgarian Split Squat",
+          "weight": "RPE 9",
+          "reps": "8–10",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Seated Leg Curl (HIT final failure)",
+          "weight": "RPE 10",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90–120s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Leg Press (high-volume finish)",
+          "weight": "RPE 9.5",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "120s"
+        },
+        {
+          "cat": "Calves",
+          "exercise": "Seated Calf Raise",
+          "weight": "RPE 9.5",
+          "reps": "12–15",
+          "sets": 3,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Core",
+          "exercise": "Hanging Leg Raise",
+          "weight": "Bodyweight/Weighted",
+          "reps": "10–15",
+          "sets": 3,
+          "rest": "60–90s"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tpl_classic_arnold_3split",
+    "name": "🔥 Arnold-Style Chest·Back / Shoulders·Arms / Legs 3-Split (General Adaptation)",
+    "presetName": "🔥 Arnold-Style 3-Split",
+    "level": "intermediate",
+    "levelLabel": "Intermediate",
+    "split": "Chest·Back / Shoulders·Arms / Legs (3–4 days/week)",
+    "volumeNote": "8–12 sets per muscle/week · RPE 8 (RIR 2) · compounds 90–120s / isolation 60–90s",
+    "rationale": "An Arnold-style 3-split (antagonist chest/back pairing, shoulders/arms, legs) compressed to 2–3 sets per exercise so general members finish within an hour. Volume and frequency follow Schoenfeld (2017), rest follows Schoenfeld (2016)/Singer (2024), and general progression follows ACSM (2009).",
+    "citations": [
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)",
+      "PMID:39205815 (Singer et al. 2024, Front Sports Act Living)",
+      "PMID:19204579 (ACSM 2009 Position Stand)"
+    ],
+    "days": {
+      "1": "Chest · Back",
+      "2": "Shoulders · Arms",
+      "3": "Legs"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "Chest",
+          "exercise": "Bench Press (or Dumbbell Press)",
+          "weight": "RPE 8",
+          "reps": "8–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Seated Cable Row (or Barbell Row)",
+          "weight": "RPE 8",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Incline Dumbbell Press",
+          "weight": "RPE 8",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Lat Pulldown (or Assisted Pull-Up)",
+          "weight": "RPE 8",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Pec Deck Fly",
+          "weight": "RPE 8",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Straight-Arm Pulldown",
+          "weight": "RPE 8",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60s"
+        }
+      ],
+      "2": [
+        {
+          "cat": "Shoulders",
+          "exercise": "Dumbbell Shoulder Press",
+          "weight": "RPE 8",
+          "reps": "8–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Shoulders",
+          "exercise": "Dumbbell Side Lateral Raise",
+          "weight": "RPE 8.5",
+          "reps": "12–15",
+          "sets": 3,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Rear Delts",
+          "exercise": "Rear Delt Fly (or Face Pull)",
+          "weight": "RPE 8",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60s"
+        },
+        {
+          "cat": "Biceps",
+          "exercise": "Dumbbell Biceps Curl",
+          "weight": "RPE 8.5",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Triceps",
+          "exercise": "Cable Triceps Pushdown",
+          "weight": "RPE 8.5",
+          "reps": "10–15",
+          "sets": 3,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Arms",
+          "exercise": "Hammer Curl",
+          "weight": "RPE 8",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "60s"
+        }
+      ],
+      "3": [
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Barbell/Goblet Squat",
+          "weight": "RPE 8",
+          "reps": "8–12",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Romanian Deadlift",
+          "weight": "RPE 8",
+          "reps": "8–10",
+          "sets": 3,
+          "rest": "120s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Leg Press",
+          "weight": "RPE 8",
+          "reps": "10–12",
+          "sets": 3,
+          "rest": "90s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Leg Curl Machine",
+          "weight": "RPE 8.5",
+          "reps": "10–15",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Leg Extension",
+          "weight": "RPE 8.5",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60–90s"
+        },
+        {
+          "cat": "Calves",
+          "exercise": "Standing Calf Raise",
+          "weight": "RPE 8.5",
+          "reps": "12–15",
+          "sets": 3,
+          "rest": "60s"
+        }
+      ],
+      "4": []
+    }
+  },
+  {
+    "id": "tpl_classic_dorian_hit45",
+    "name": "⚡ Dorian Yates HIT Low-Volume High-Intensity (45-Min Office Cut)",
+    "presetName": "⚡ Dorian HIT 45-Min",
+    "level": "intermediate",
+    "levelLabel": "Intermediate",
+    "split": "3-Day Full Split (3–4 days/week · 45 min)",
+    "volumeNote": "4–8 sets per muscle/week · RPE 9–10 (RIR 0–1) · 2 warm-up sets then top set · 90–150s",
+    "rationale": "Inspired by Dorian Yates HIT (High Intensity Training): after warm-ups, hit the main top set near failure (RIR 0–1) and keep total sets low so busy office workers finish in about 45 minutes. Follows the Grgic (2022) trained-lifter subgroup and Robinson (2024) RIR meta-regression to limit RPE 9.5–10 mostly to isolation lifts, with Schoenfeld (2017) minimum maintenance volume and Schoenfeld (2016) rest guidance across 3–4 weekly sessions.",
+    "citations": [
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)",
+      "PMID:38970765 (Robinson et al. 2024, Sports Med)",
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)"
+    ],
+    "days": {
+      "1": "Chest · Back",
+      "2": "Legs",
+      "3": "Shoulders · Arms · Core"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "Chest",
+          "exercise": "Incline Machine Press (top + back-off)",
+          "weight": "RPE 9.5",
+          "reps": "6–8",
+          "sets": 2,
+          "rest": "120s"
+        },
+        {
+          "cat": "Chest",
+          "exercise": "Pec Deck Fly (top set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "8–10",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Lat Pulldown (1 top + 1 back-off)",
+          "weight": "RPE 9.5",
+          "reps": "8–10",
+          "sets": 2,
+          "rest": "120s"
+        },
+        {
+          "cat": "Back",
+          "exercise": "Chest-Supported Row (top set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "8–10",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Shoulders",
+          "exercise": "Side Lateral Raise (top set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60s"
+        }
+      ],
+      "2": [
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Leg Press (1 top + 1 back-off)",
+          "weight": "RPE 9.5",
+          "reps": "8–10",
+          "sets": 2,
+          "rest": "150s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Romanian Deadlift (1 top + 1 back-off)",
+          "weight": "RPE 9",
+          "reps": "6–8",
+          "sets": 2,
+          "rest": "150s"
+        },
+        {
+          "cat": "Lower (Front)",
+          "exercise": "Leg Extension (top set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Lower (Posterior)",
+          "exercise": "Leg Curl Machine (top set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "10–12",
+          "sets": 2,
+          "rest": "90s"
+        },
+        {
+          "cat": "Calves",
+          "exercise": "Calf Raise (top set RIR 0)",
+          "weight": "RPE 9.5",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60s"
+        }
+      ],
+      "3": [
+        {
+          "cat": "Shoulders",
+          "exercise": "Machine Shoulder Press (top + back-off)",
+          "weight": "RPE 9",
+          "reps": "6–10",
+          "sets": 2,
+          "rest": "120s"
+        },
+        {
+          "cat": "Rear Delts",
+          "exercise": "Rear Delt Fly (top set RIR 0)",
+          "weight": "RPE 10",
+          "reps": "12–15",
+          "sets": 2,
+          "rest": "60s"
+        },
+        {
+          "cat": "Biceps",
+          "exercise": "Cable/Dumbbell Curl (top set RIR 0)",
+          "weight": "RPE 9.5",
+          "reps": "8–12",
+          "sets": 2,
+          "rest": "60s"
+        },
+        {
+          "cat": "Triceps",
+          "exercise": "Overhead Triceps Extension (top RIR 0)",
+          "weight": "RPE 9.5",
+          "reps": "8–12",
+          "sets": 2,
+          "rest": "60s"
+        },
+        {
+          "cat": "Core",
+          "exercise": "Hanging Leg Raise (or Cable Crunch)",
+          "weight": "RPE 9",
+          "reps": "10–15",
+          "sets": 2,
+          "rest": "60s"
+        }
+      ],
+      "4": []
+    }
+  }
+];
+  var recommendedOpenId = '';
+  function recommendedTemplateById(id) {
+    var hit = null;
+    RECOMMENDED_TEMPLATES.forEach(function (t) { if (t && t.id === id) hit = t; });
+    return hit;
+  }
+  function templateItemMemo(it) {
+    var bits = [];
+    var w = String((it && it.weight) || '').trim();
+    if (w) bits.push(w);
+    var r = String((it && it.reps) || '').trim();
+    if (r) bits.push(/\b(reps?|s|secs?|min)$/i.test(r) ? r : r + ' reps');
+    if (it && it.rest) bits.push('rest ' + String(it.rest));
+    return bits.join(' · ').slice(0, 120);
+  }
+  // Convert a template routine (string RPE/reps) into the My Presets schema (numeric weight/reps + memo text)
+  function templateRoutineToPresetRoutine(tpl) {
+    var out = normalizePresetRoutine(null);
+    if (!tpl || !tpl.routine) return out;
+    [1, 2, 3, 4].forEach(function (s) {
+      (Array.isArray(tpl.routine[String(s)]) ? tpl.routine[String(s)] : []).forEach(function (it) {
+        if (!it) return;
+        var st = num(it.sets);
+        out[String(s)].push({
+          cat: String(it.cat || '').slice(0, 20),
+          exercise: String(it.exercise || '').slice(0, 40),
+          weight: null,
+          reps: null,
+          sets: (st !== null && st > 0) ? Math.round(st) : null,
+          text: templateItemMemo(it)
+        });
+      });
+    });
+    return out;
+  }
+  function recommendedLevelClass(level) {
+    if (level === 'beginner') return 'lv-beginner';
+    if (level === 'advanced') return 'lv-advanced';
+    return 'lv-intermediate';
+  }
+  function renderRecommendedTemplates() {
+    var host = el('t-template-list');
+    if (!host) return;
+    setText('t-template-count', RECOMMENDED_TEMPLATES.length + ' · Trainer only');
+    host.innerHTML = '';
+    RECOMMENDED_TEMPLATES.forEach(function (tpl) {
+      var open = recommendedOpenId === tpl.id;
+      var item = document.createElement('div');
+      item.className = 'tpl-item' + (open ? ' is-open' : '');
+      item.setAttribute('data-template-id', tpl.id);
+
+      var head = document.createElement('div');
+      head.className = 'tpl-head';
+      var lvl = document.createElement('span');
+      lvl.className = 'tpl-level ' + recommendedLevelClass(tpl.level);
+      lvl.setAttribute('data-template-level', tpl.level || '');
+      lvl.textContent = tpl.levelLabel;
+      var nm = document.createElement('div');
+      nm.className = 'tpl-name';
+      nm.textContent = tpl.name;
+      head.appendChild(lvl);
+      head.appendChild(nm);
+      item.appendChild(head);
+
+      var split = document.createElement('div');
+      split.className = 'tpl-split';
+      split.textContent = tpl.split;
+      item.appendChild(split);
+      var vol = document.createElement('div');
+      vol.className = 'tpl-volume';
+      vol.textContent = tpl.volumeNote;
+      item.appendChild(vol);
+
+      var acts = document.createElement('div');
+      acts.className = 'tpl-actions';
+      var detail = document.createElement('button');
+      detail.type = 'button';
+      detail.className = 'tpl-detail-btn';
+      detail.setAttribute('data-template-detail', tpl.id);
+      detail.setAttribute('aria-expanded', open ? 'true' : 'false');
+      detail.textContent = open ? 'Hide Details & Citations' : 'Details & Citations';
+      var apply = document.createElement('button');
+      apply.type = 'button';
+      apply.className = 'tpl-apply-btn';
+      apply.setAttribute('data-template-apply', tpl.id);
+      apply.textContent = 'Apply to Member';
+      var copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'tpl-copy-btn';
+      copy.setAttribute('data-template-copy', tpl.id);
+      copy.textContent = 'Copy to My Presets';
+      acts.appendChild(detail);
+      acts.appendChild(apply);
+      acts.appendChild(copy);
+      item.appendChild(acts);
+
+      if (open) {
+        var det = document.createElement('div');
+        det.className = 'tpl-details';
+        det.setAttribute('data-template-details', tpl.id);
+        var rat = document.createElement('div');
+        rat.className = 'tpl-rationale';
+        rat.textContent = tpl.rationale;
+        det.appendChild(rat);
+        var cites = document.createElement('div');
+        cites.className = 'tpl-cites';
+        (tpl.citations || []).forEach(function (c) {
+          var pm = /PMID:\s*(\d+)/.exec(String(c));
+          var a = document.createElement('a');
+          a.href = 'https://pubmed.ncbi.nlm.nih.gov/' + (pm ? pm[1] : '') + '/';
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.setAttribute('data-pmid', pm ? pm[1] : '');
+          a.textContent = '🔬 ' + String(c);
+          cites.appendChild(a);
+        });
+        det.appendChild(cites);
+        [1, 2, 3, 4].forEach(function (s) {
+          var arr = Array.isArray(tpl.routine[String(s)]) ? tpl.routine[String(s)] : [];
+          if (!arr.length) return;
+          var box = document.createElement('div');
+          box.className = 'tpl-session';
+          box.setAttribute('data-template-session', String(s));
+          var st = document.createElement('div');
+          st.className = 'tpl-session-title';
+          var day = (tpl.days && tpl.days[String(s)]) ? (' · ' + tpl.days[String(s)]) : '';
+          st.textContent = 'Day ' + s + day + ' (' + arr.length + ' exercises)';
+          box.appendChild(st);
+          arr.forEach(function (it) {
+            var row = document.createElement('div');
+            row.className = 'tpl-ex';
+            var cat = document.createElement('span');
+            cat.className = 'tpl-ex-cat';
+            cat.textContent = it.cat || '';
+            var body = document.createElement('span');
+            body.className = 'tpl-ex-body';
+            body.textContent = it.exercise;
+            var dose = document.createElement('span');
+            dose.className = 'tpl-ex-dose';
+            dose.textContent = [it.weight, it.reps, (it.sets ? it.sets + ' sets' : ''), (it.rest ? 'rest ' + it.rest : '')].filter(Boolean).join(' · ');
+            row.appendChild(cat);
+            row.appendChild(body);
+            row.appendChild(dose);
+            box.appendChild(row);
+          });
+          det.appendChild(box);
+        });
+        item.appendChild(det);
+      }
+      host.appendChild(item);
+    });
+  }
+  function applyRecommendedTemplate(id) {
+    var tpl = recommendedTemplateById(id);
+    var m = curMember();
+    if (!tpl || !m) return null;
+    applyRoutineToMember(tpl.name, templateRoutineToPresetRoutine(tpl), 'Template applied');
+    return tpl;
+  }
+  function copyTemplateToPresets(id) {
+    var tpl = recommendedTemplateById(id);
+    if (!tpl) return null;
+    var list = presetsOf();
+    var base = String(tpl.presetName || tpl.name).slice(0, 30);
+    var taken = function (nm) {
+      var hit = false;
+      list.forEach(function (p) { if (p && p.deleted !== true && p.name === nm) hit = true; });
+      return hit;
+    };
+    var name = base;
+    var n = 2;
+    while (taken(name)) {
+      var suffix = ' (' + n + ')';
+      name = base.slice(0, 30 - suffix.length).replace(/\s+$/, '') + suffix;
+      n++;
+    }
+    var rec = {
+      id: 'ps-' + uuidV4().slice(0, 8),
+      name: name,
+      split: '3',
+      routine: templateRoutineToPresetRoutine(tpl),
+      deleted: false,
+      updatedAt: Date.now()
+    };
+    list.push(rec);
+    saveState();
+    authQueuePresets();
+    renderAll();
+    showToast('Copied to My Presets' + ' · ' + rec.name + ' (' + presetItemCount(rec) + ' exercises' + ')');
+    return rec;
+  }
+
+  // --------------------------------------------------- my preset inline editor
+  var presetEditState = null;
+  function visiblePresetById(id) {
+    var hit = null;
+    visiblePresets().forEach(function (p) { if (p && p.id === id) hit = p; });
+    return hit;
+  }
+  function clonePresetRoutine(routine) {
+    return normalizePresetRoutine(routine);
+  }
+  function startPresetEdit(id) {
+    var rec = visiblePresetById(id);
+    if (!rec) return false;
+    var routine = clonePresetRoutine(rec.routine);
+    var first = 1, found = false;
+    [1, 2, 3, 4].forEach(function (n) {
+      if (!found && (routine[String(n)] || []).length) { first = n; found = true; }
+    });
+    presetEditState = {
+      id: rec.id,
+      session: first,
+      name: String(rec.name || '').slice(0, 30),
+      routine: routine
+    };
+    renderPresets();
+    return true;
+  }
+  function cancelPresetEdit() {
+    if (!presetEditState) return false;
+    presetEditState = null;
+    renderPresets();
+    return true;
+  }
+  function peInput(idx, field, val, ph, kind) {
+    var inp = document.createElement('input');
+    inp.type = kind === 'number' ? 'number' : 'text';
+    if (kind === 'number') {
+      inp.inputMode = field === 'weight' ? 'decimal' : 'numeric';
+      inp.step = 'any';
+      inp.min = '0';
+    } else {
+      inp.maxLength = field === 'cat' ? 20 : (field === 'exercise' ? 40 : 120);
+    }
+    inp.value = val;
+    inp.placeholder = ph;
+    inp.setAttribute('data-pe-field', field);
+    inp.setAttribute('data-pe-index', String(idx));
+    inp.setAttribute('aria-label', ph);
+    return inp;
+  }
+  function renderPresetEditor(p) {
+    var st = presetEditState;
+    var box = document.createElement('div');
+    box.className = 'preset-editor';
+    box.setAttribute('data-preset-editor', p.id);
+
+    var nameRow = document.createElement('div');
+    nameRow.className = 'pe-name-row';
+    var nameInp = document.createElement('input');
+    nameInp.type = 'text';
+    nameInp.className = 'input-box';
+    nameInp.maxLength = 30;
+    nameInp.value = st.name;
+    nameInp.setAttribute('data-pe-name', p.id);
+    nameInp.setAttribute('aria-label', 'Preset name');
+    nameInp.placeholder = 'Preset name';
+    nameRow.appendChild(nameInp);
+    box.appendChild(nameRow);
+
+    var tabs = document.createElement('div');
+    tabs.className = 'pe-sessions';
+    [1, 2, 3, 4].forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (st.session === n ? ' selected' : '');
+      b.setAttribute('data-pe-session', String(n));
+      b.setAttribute('aria-pressed', st.session === n ? 'true' : 'false');
+      var cnt = (st.routine[String(n)] || []).length;
+      b.textContent = 'Day ' + n + (cnt ? ' · ' + cnt : '');
+      tabs.appendChild(b);
+    });
+    box.appendChild(tabs);
+
+    var rows = st.routine[String(st.session)] || [];
+    if (!rows.length) {
+      var em = document.createElement('div');
+      em.className = 'pe-empty';
+      em.textContent = 'No exercises in this day yet. Use + Add exercise below.';
+      box.appendChild(em);
+    }
+    rows.forEach(function (it, idx) {
+      var rowEl = document.createElement('div');
+      rowEl.className = 'pe-row';
+      rowEl.setAttribute('data-pe-row', String(idx));
+      var top = document.createElement('div');
+      top.className = 'pe-row-top';
+      top.appendChild(peInput(idx, 'cat', it.cat || '', 'Category', 'text'));
+      top.appendChild(peInput(idx, 'exercise', it.exercise || '', 'Exercise', 'text'));
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'pe-del';
+      del.setAttribute('data-pe-del', String(idx));
+      del.setAttribute('aria-label', 'Delete exercise');
+      del.textContent = '✕';
+      top.appendChild(del);
+      rowEl.appendChild(top);
+      var mid = document.createElement('div');
+      mid.className = 'pe-row-mid';
+      mid.appendChild(peInput(idx, 'weight', (it.weight !== null && it.weight !== undefined) ? String(it.weight) : '', 'Weight (kg)', 'number'));
+      mid.appendChild(peInput(idx, 'reps', (it.reps !== null && it.reps !== undefined) ? String(it.reps) : '', 'Reps', 'number'));
+      mid.appendChild(peInput(idx, 'sets', (it.sets !== null && it.sets !== undefined) ? String(it.sets) : '', 'Sets', 'number'));
+      mid.appendChild(peInput(idx, 'text', it.text || '', 'Memo (RPE · rest)', 'text'));
+      rowEl.appendChild(mid);
+      box.appendChild(rowEl);
+    });
+
+    var add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'pe-add';
+    add.setAttribute('data-pe-add', p.id);
+    add.textContent = '+ Add exercise';
+    box.appendChild(add);
+
+    var acts = document.createElement('div');
+    acts.className = 'pe-actions';
+    var save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'primary-btn sm';
+    save.setAttribute('data-pe-save', p.id);
+    save.textContent = 'Save';
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'sec-btn';
+    cancel.setAttribute('data-pe-cancel', p.id);
+    cancel.textContent = 'Cancel';
+    acts.appendChild(save);
+    acts.appendChild(cancel);
+    box.appendChild(acts);
+    return box;
+  }
+  function savePresetEdit() {
+    if (!presetEditState) return null;
+    var rec = visiblePresetById(presetEditState.id);
+    if (!rec) { presetEditState = null; renderPresets(); return null; }
+    var name = String(presetEditState.name || '').trim().slice(0, 30);
+    if (!name) { showToast('Type a preset name first.'); return null; }
+    var clash = false;
+    visiblePresets().forEach(function (p) { if (p && p.id !== rec.id && p.name === name) clash = true; });
+    if (clash) { showToast('A preset with this name already exists. Pick another name.'); return null; }
+    var routine = normalizePresetRoutine(presetEditState.routine);
+    if (presetItemCount({ routine: routine }) < 1) { showToast('Add at least one exercise.'); return null; }
+    rec.name = name;
+    rec.routine = routine;
+    rec.deleted = false;
+    rec.updatedAt = Date.now();
+    presetEditState = null;
+    saveState();
+    authQueuePresets();
+    renderAll();
+    showToast('Preset updated · ' + rec.name + ' (' + presetItemCount(rec) + ' exercises)');
+    return rec;
   }
 
   // --------------------------------------------------- prescribed routine
@@ -6955,10 +8318,73 @@
     var presetList = el('t-preset-list');
     if (presetList) {
       presetList.addEventListener('click', function (e) {
+        var ed = e.target.closest ? e.target.closest('[data-preset-edit]') : null;
+        if (ed) { startPresetEdit(ed.getAttribute('data-preset-edit')); return; }
         var ap = e.target.closest ? e.target.closest('[data-preset-apply]') : null;
         if (ap) { applyPreset(ap.getAttribute('data-preset-apply')); return; }
         var dl = e.target.closest ? e.target.closest('[data-preset-del]') : null;
-        if (dl) deletePreset(dl.getAttribute('data-preset-del'));
+        if (dl) { deletePreset(dl.getAttribute('data-preset-del')); return; }
+        var ps = e.target.closest ? e.target.closest('[data-pe-session]') : null;
+        if (ps && presetEditState) {
+          presetEditState.session = num(ps.getAttribute('data-pe-session')) || 1;
+          renderPresets();
+          return;
+        }
+        var pd = e.target.closest ? e.target.closest('[data-pe-del]') : null;
+        if (pd && presetEditState) {
+          var arr = presetEditState.routine[String(presetEditState.session)] || [];
+          arr.splice(Number(pd.getAttribute('data-pe-del')), 1);
+          renderPresets();
+          return;
+        }
+        if (e.target.closest && e.target.closest('[data-pe-add]') && presetEditState) {
+          var key = String(presetEditState.session);
+          if (!Array.isArray(presetEditState.routine[key])) presetEditState.routine[key] = [];
+          presetEditState.routine[key].push({ cat: '', exercise: '', weight: null, reps: null, sets: null, text: '' });
+          renderPresets();
+          return;
+        }
+        var psv = e.target.closest ? e.target.closest('[data-pe-save]') : null;
+        if (psv) { savePresetEdit(); return; }
+        var pcn = e.target.closest ? e.target.closest('[data-pe-cancel]') : null;
+        if (pcn) { cancelPresetEdit(); return; }
+      });
+      presetList.addEventListener('input', function (e) {
+        if (!presetEditState) return;
+        var t = e.target;
+        if (!t || !t.getAttribute) return;
+        if (t.hasAttribute('data-pe-name')) {
+          presetEditState.name = String(t.value || '').slice(0, 30);
+          return;
+        }
+        var field = t.getAttribute('data-pe-field');
+        var idx = Number(t.getAttribute('data-pe-index'));
+        if (!field || !isFinite(idx)) return;
+        var rows = presetEditState.routine[String(presetEditState.session)] || [];
+        var row = rows[idx];
+        if (!row) return;
+        if (field === 'cat' || field === 'exercise' || field === 'text') {
+          row[field] = String(t.value || '');
+          return;
+        }
+        var v = num(t.value);
+        row[field] = (v !== null && v > 0) ? (field === 'weight' ? round1(v) : Math.round(v)) : null;
+      });
+    }
+    var tplList = el('t-template-list');
+    if (tplList) {
+      tplList.addEventListener('click', function (e) {
+        var td = e.target.closest ? e.target.closest('[data-template-detail]') : null;
+        if (td) {
+          var tid = td.getAttribute('data-template-detail');
+          recommendedOpenId = (recommendedOpenId === tid) ? '' : tid;
+          renderRecommendedTemplates();
+          return;
+        }
+        var ta = e.target.closest ? e.target.closest('[data-template-apply]') : null;
+        if (ta) { applyRecommendedTemplate(ta.getAttribute('data-template-apply')); return; }
+        var tc = e.target.closest ? e.target.closest('[data-template-copy]') : null;
+        if (tc) { copyTemplateToPresets(tc.getAttribute('data-template-copy')); return; }
       });
     }
     var presTags = el('t-prescribe-tags');
@@ -7780,6 +9206,13 @@
     visiblePresets: visiblePresets,
     savePreset: savePresetFromCurrent,
     applyPreset: applyPreset,
+    applyTemplate: applyRecommendedTemplate,
+    copyTemplateToPresets: copyTemplateToPresets,
+    recommendedTemplates: function () { return RECOMMENDED_TEMPLATES; },
+    startEditPreset: startPresetEdit,
+    savePresetEdit: savePresetEdit,
+    cancelPresetEdit: cancelPresetEdit,
+    editingPreset: function () { return presetEditState; },
     deletePreset: deletePreset,
     movePrescribed: movePrescribed,
     prescribedSessionOf: prescribedSessionOf,

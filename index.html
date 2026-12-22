@@ -640,6 +640,84 @@
   }
   .preset-item .preset-apply { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
   .preset-empty { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+
+  /* 내 루틴 프리셋 인라인 편집기 */
+  .preset-item .preset-edit {
+    flex: 0 0 auto; font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 6px 9px; cursor: pointer; white-space: nowrap;
+  }
+  .preset-item .preset-edit[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-ink); }
+  .preset-editor {
+    border: 1.5px solid var(--accent); background: var(--surface); border-radius: 12px;
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .preset-editor .pe-name-row { display: flex; align-items: center; gap: 6px; }
+  .preset-editor .pe-name-row .input-box { flex: 1; min-width: 0; }
+  .preset-editor .pe-sessions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .preset-editor .pe-sessions .chip {
+    padding: 6px 2px; font-size: 11px; font-weight: 800; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--muted); border-radius: 999px; cursor: pointer; font-family: inherit;
+  }
+  .preset-editor .pe-sessions .chip.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .pe-row {
+    border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 7px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .pe-row-top { display: grid; grid-template-columns: 78px 1fr 24px; gap: 5px; align-items: center; }
+  .pe-row-mid { display: grid; grid-template-columns: 0.9fr 0.9fr 0.7fr 1.6fr; gap: 5px; }
+  .pe-row input {
+    width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 8px; padding: 7px 6px; font-family: inherit; font-size: 11.5px; font-weight: 700; outline: none;
+  }
+  .pe-row input:focus { border-color: var(--accent); }
+  .pe-row .pe-del { border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer; padding: 0; line-height: 1; }
+  .pe-actions { display: flex; gap: 6px; }
+  .pe-actions .sec-btn, .pe-actions .primary-btn { flex: 1; }
+  .preset-editor .pe-add {
+    font-family: inherit; font-size: 11.5px; font-weight: 800; border: 1px dashed var(--accent);
+    background: transparent; color: var(--accent-ink); border-radius: 10px; padding: 8px 10px; cursor: pointer;
+  }
+  .pe-empty { font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 4px 2px; }
+
+  /* 📚 추천 루틴 템플릿 (트레이너 전용, 내 프리셋과 분리) */
+  .tpl-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .tpl-item { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px; }
+  .tpl-item.is-open { border-color: var(--accent); }
+  .tpl-head { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+  .tpl-level {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 2px 8px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  }
+  .tpl-level.lv-intermediate { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+  .tpl-level.lv-advanced { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
+  .tpl-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; line-height: 1.35; }
+  .tpl-split { font-size: 11.5px; font-weight: 800; color: var(--ink); margin-top: 4px; }
+  .tpl-volume { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .tpl-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .tpl-actions button {
+    font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 6px 9px; cursor: pointer; white-space: nowrap;
+  }
+  .tpl-actions .tpl-detail-btn { color: var(--muted); }
+  .tpl-actions .tpl-apply-btn { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .tpl-actions .tpl-copy-btn { border-color: var(--accent); background: var(--surface); color: var(--accent-ink); }
+  .tpl-details { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 7px; }
+  .tpl-rationale { font-size: 11.5px; font-weight: 600; line-height: 1.55; color: var(--ink); }
+  .tpl-cites { display: flex; flex-direction: column; gap: 3px; }
+  .tpl-cites a { font-size: 11px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; word-break: break-word; }
+  .tpl-session { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px; }
+  .tpl-session-title { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); margin-bottom: 4px; }
+  .tpl-ex { display: flex; align-items: baseline; gap: 5px; padding: 3px 0; font-size: 11.5px; font-weight: 700; line-height: 1.4; border-top: 1px solid var(--line); }
+  .tpl-ex:first-of-type { border-top: 0; }
+  .tpl-ex .tpl-ex-cat {
+    flex: 0 0 auto; font-size: 9.5px; font-weight: 800; color: var(--accent-ink);
+    background: var(--accent-soft); border-radius: 999px; padding: 1px 6px;
+  }
+  .tpl-ex .tpl-ex-body { flex: 1; min-width: 0; word-break: break-word; }
+  .tpl-ex .tpl-ex-dose { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .tpl-note { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; margin-top: 6px; }
   .hw-move {
     flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
     font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 1px; line-height: 1;
@@ -1093,6 +1171,14 @@
         <button class="sec-btn" id="t-preset-save" type="button">+ 현재 루틴 저장</button>
       </div>
       <div class="delta-note" style="text-align:left">지금 회원의 처방 루틴을 그대로 저장해요. 다른 회원에게 한 번에 적용할 수 있어요.</div>
+    </div>
+
+
+    <!-- 📚 추천 루틴 템플릿: 트레이너 전용 읽기 전용 참고 템플릿 (내 루틴 프리셋과 분리, pt_presets에 저장하지 않음) -->
+    <div class="card" id="t-template-panel">
+      <div class="card-label"><span>📚 추천 루틴 템플릿</span><span class="badge muted" id="t-template-count">5종 · 트레이너 전용</span></div>
+      <div class="tpl-list" id="t-template-list"></div>
+      <div class="tpl-note">과학 논문·클래식 분할을 회원 처방용으로 다듬은 읽기 전용 템플릿이에요. 그대로 <b>회원에게 적용</b>하거나 <b>내 프리셋으로 복사</b>해서 수정·저장할 수 있어요. 회원 화면에는 보이지 않아요.</div>
     </div>
 
     <div class="card" id="t-prescribed-card">
@@ -3807,6 +3893,7 @@
 
   function renderTrainer() {
     renderCurrentMemberBar();
+    renderRecommendedTemplates();
     var m = curMember();
     if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', '회원 ' + appState.members.length + '명');
@@ -6237,7 +6324,9 @@
     return appState.presets;
   }
   function visiblePresets() {
-    return presetsOf().filter(function (p) { return p && p.deleted !== true; });
+    return presetsOf().filter(function (p) { return p && p.deleted !== true; }).slice().sort(function (a, b) {
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+    });
   }
   function presetRoutineOf(p, session) {
     if (!p || !p.routine) return [];
@@ -6322,6 +6411,7 @@
     var host = el('t-preset-list');
     if (!host) return;
     var list = visiblePresets();
+    if (presetEditState && !list.some(function (p) { return p && p.id === presetEditState.id; })) presetEditState = null;
     setText('t-preset-count', list.length + '개');
     host.innerHTML = '';
     if (!list.length) {
@@ -6346,6 +6436,13 @@
       meta.setAttribute('data-preset-meta', p.id);
       meta.textContent = presetItemCount(p) + '종목 · 처방 루틴';
       body.appendChild(meta);
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'preset-edit';
+      edit.setAttribute('data-preset-edit', p.id);
+      edit.setAttribute('aria-label', p.name + ' 수정');
+      edit.setAttribute('aria-expanded', (presetEditState && presetEditState.id === p.id) ? 'true' : 'false');
+      edit.textContent = '수정';
       var apply = document.createElement('button');
       apply.type = 'button';
       apply.className = 'preset-apply';
@@ -6359,9 +6456,11 @@
       del.setAttribute('aria-label', p.name + ' 삭제');
       del.textContent = '✕';
       row.appendChild(body);
+      row.appendChild(edit);
       row.appendChild(apply);
       row.appendChild(del);
       host.appendChild(row);
+      if (presetEditState && presetEditState.id === p.id) host.appendChild(renderPresetEditor(p));
     });
   }
   function savePresetFromCurrent() {
@@ -6395,17 +6494,12 @@
     showToast('프리셋 저장 · ' + rec.name + ' (' + presetItemCount(rec) + '종목)');
     return rec;
   }
-  function applyPreset(id) {
-    var m = curMember();
-    if (!m || !id) return null;
-    var preset = null;
-    visiblePresets().forEach(function (p) { if (p.id === id) preset = p; });
-    if (!preset) return null;
-    activeTagMemberId = '';
-    activePrescribeTagMemberId = '';
+  function prescribedFromRoutine(routine) {
     var out = [];
     [1, 2, 3, 4].forEach(function (s) {
-      presetRoutineOf(preset, s).forEach(function (it) {
+      var arr = routine ? routine[String(s)] : null;
+      (Array.isArray(arr) ? arr : []).forEach(function (it) {
+        if (!it) return;
         out.push({
           id: 'pr-' + uuidV4().slice(0, 8),
           session: 1,
@@ -6418,12 +6512,28 @@
         });
       });
     });
-    m.prescribed = normalizePrescribed(out);
+    return normalizePrescribed(out);
+  }
+  function applyRoutineToMember(label, routine, verb) {
+    var m = curMember();
+    if (!m) return false;
+    activeTagMemberId = '';
+    activePrescribeTagMemberId = '';
+    m.prescribed = prescribedFromRoutine(routine);
     // 처방이 통째로 바뀌었으니 오늘 숙제 체크도 새 루틴 기준으로 다시 시작한다
     m.homework = { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
     saveState();
     renderAll();
-    showToast('프리셋 적용 · ' + preset.name + ' (' + m.prescribed.length + '종목)');
+    showToast(verb + ' · ' + label + ' (' + m.prescribed.length + '종목' + ')');
+    return true;
+  }
+  function applyPreset(id) {
+    var m = curMember();
+    if (!m || !id) return null;
+    var preset = null;
+    visiblePresets().forEach(function (p) { if (p.id === id) preset = p; });
+    if (!preset) return null;
+    applyRoutineToMember(preset.name, preset.routine, '프리셋 적용');
     return preset;
   }
   function deletePreset(id) {
@@ -6556,6 +6666,1319 @@
         return { ok: !!(pulled && pulled.ok) || !!(pushed && pushed.ok), pulled: pulled, pushed: pushed };
       });
     });
+  }
+
+  // --------------------------------------------------- recommended routine templates (trainer-only, read-only)
+  // 과학 검증(PubMed PMID) 3종 + 클래식 보디빌딩 컨셉 2종. pt_presets / appState.presets에 저장하지 않는다.
+  var RECOMMENDED_TEMPLATES = [
+  {
+    "id": "tpl_beginner_fullbody3",
+    "name": "🌱 입문자 전신 3일 (Full Body Foundation)",
+    "presetName": "🌱 입문자 전신 3일",
+    "level": "beginner",
+    "levelLabel": "일반인·입문자",
+    "split": "전신 3일 (주 3회, 격일)",
+    "volumeNote": "근육군당 주 6~9세트 · RPE 7~8 (RIR 2~3) · 휴식 90~120초",
+    "rationale": "ACSM(2009) 및 Schoenfeld(2016, 2017)에 따라 근육군당 주 2~3회 빈도와 주 6~9세트의 적정 볼륨을 1시간 이내 세션으로 구성했습니다. Grgic(2022) 결과에 근거해 초보자는 실패지점 없이 RPE 7~8(RIR 2~3)로 자세와 점진적 과부하에 집중합니다.",
+    "citations": [
+      "PMID:19204579 (ACSM 2009 Position Stand)",
+      "PMID:27102172 (Schoenfeld et al. 2016, Sports Med)",
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)"
+    ],
+    "days": {
+      "1": "전신 A",
+      "2": "전신 B",
+      "3": "전신 C"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "하체",
+          "exercise": "고블릿 스쿼트 (또는 레그 프레스)",
+          "weight": "RPE 7.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 7.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "덤벨 벤치 프레스",
+          "weight": "RPE 7.5",
+          "reps": "8~12",
+          "sets": 3,
+          "rpe": 7.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "등",
+          "exercise": "랫 풀다운",
+          "weight": "RPE 7.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 7.5,
+          "rest": "90초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "덤벨 루마니안 데드리프트",
+          "weight": "RPE 7",
+          "reps": "10~12",
+          "sets": 2,
+          "rpe": 7,
+          "rest": "120초"
+        },
+        {
+          "cat": "어깨",
+          "exercise": "사이드 레터럴 레이즈",
+          "weight": "RPE 8",
+          "reps": "12~15",
+          "sets": 2,
+          "rpe": 8,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "코어",
+          "exercise": "플랭크",
+          "weight": "맨몸",
+          "reps": "30~45초",
+          "sets": 2,
+          "rpe": 7,
+          "rest": "60초"
+        }
+      ],
+      "2": [
+        {
+          "cat": "하체",
+          "exercise": "스미스/레그 프레스",
+          "weight": "RPE 7.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 7.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "등",
+          "exercise": "시티드 케이블 로우",
+          "weight": "RPE 7.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 7.5,
+          "rest": "90초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "머신 체스트 프레스 (또는 인클라인 덤벨)",
+          "weight": "RPE 7.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 7.5,
+          "rest": "90초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "레그 컬 머신",
+          "weight": "RPE 8",
+          "reps": "10~15",
+          "sets": 2,
+          "rpe": 8,
+          "rest": "90초"
+        },
+        {
+          "cat": "어깨",
+          "exercise": "덤벨 숄더 프레스",
+          "weight": "RPE 7.5",
+          "reps": "10~12",
+          "sets": 2,
+          "rpe": 7.5,
+          "rest": "90초"
+        },
+        {
+          "cat": "팔",
+          "exercise": "케이블 트라이셉스 푸시다운",
+          "weight": "RPE 8",
+          "reps": "12~15",
+          "sets": 2,
+          "rpe": 8,
+          "rest": "60~90초"
+        }
+      ],
+      "3": [
+        {
+          "cat": "하체(후면)",
+          "exercise": "힙 쓰러스트 (또는 덤벨 브릿지)",
+          "weight": "RPE 7.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 7.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "인클라인 덤벨 프레스",
+          "weight": "RPE 8",
+          "reps": "8~12",
+          "sets": 3,
+          "rpe": 8,
+          "rest": "120초"
+        },
+        {
+          "cat": "등",
+          "exercise": "원암 덤벨 로우",
+          "weight": "RPE 7.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 7.5,
+          "rest": "90초"
+        },
+        {
+          "cat": "하체",
+          "exercise": "레그 익스텐션",
+          "weight": "RPE 8",
+          "reps": "12~15",
+          "sets": 2,
+          "rpe": 8,
+          "rest": "90초"
+        },
+        {
+          "cat": "팔",
+          "exercise": "덤벨 바이셉스 컬",
+          "weight": "RPE 8",
+          "reps": "12~15",
+          "sets": 2,
+          "rpe": 8,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "코어",
+          "exercise": "데드버그",
+          "weight": "맨몸",
+          "reps": "각 8~10회",
+          "sets": 2,
+          "rpe": 7,
+          "rest": "60초"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tpl_intermediate_cbum_ppl",
+    "name": "🏆 중급자 C.Bum식 PPL 3분할 (볼륨 최적화)",
+    "presetName": "🏆 중급자 C.Bum PPL 3분할",
+    "level": "intermediate",
+    "levelLabel": "중급자",
+    "split": "PPL 3분할 (주 4~6회 순환 권장)",
+    "volumeNote": "근육군당 주 10~14세트 · RPE 8~9 (RIR 1~2) · 복합 120~180초 / 고립 60~90초",
+    "rationale": "C.Bum식 PPL 구조를 기반으로 아놀드식 고립 볼륨 감각을 1시간 세션에 맞게 압축했습니다. Schoenfeld(2017)의 주당 10+세트 볼륨 권고와 Schoenfeld(2016)/Singer(2024)의 휴식 권고를 적용하고 RIR 1~2(RPE 8~9)로 피로 대비 볼륨 효율을 높였습니다.",
+    "citations": [
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)",
+      "PMID:39205815 (Singer et al. 2024, Front Sports Act Living)",
+      "PMID:33671664 (Schoenfeld et al. 2021, Sports)"
+    ],
+    "days": {
+      "1": "Push (가슴·어깨·삼두)",
+      "2": "Pull (등·이두)",
+      "3": "Legs (하체)"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "가슴",
+          "exercise": "인클라인 덤벨 프레스",
+          "weight": "RPE 8.5",
+          "reps": "6~10",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "150초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "플랫 바벨/머신 체스트 프레스",
+          "weight": "RPE 8.5",
+          "reps": "8~12",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "케이블 크로스오버 (또는 펙덱 플라이)",
+          "weight": "RPE 9",
+          "reps": "12~15",
+          "sets": 2,
+          "rpe": 9,
+          "rest": "90초"
+        },
+        {
+          "cat": "어깨",
+          "exercise": "머신/덤벨 숄더 프레스",
+          "weight": "RPE 8",
+          "reps": "8~12",
+          "sets": 3,
+          "rpe": 8,
+          "rest": "120초"
+        },
+        {
+          "cat": "어깨",
+          "exercise": "케이블/덤벨 사이드 레터럴 레이즈",
+          "weight": "RPE 9",
+          "reps": "12~15",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "삼두",
+          "exercise": "오버헤드 케이블 트라이셉스 익스텐션",
+          "weight": "RPE 9",
+          "reps": "10~15",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "90초"
+        }
+      ],
+      "2": [
+        {
+          "cat": "등",
+          "exercise": "와이드 그립 랫 풀다운 (또는 어시스트 풀업)",
+          "weight": "RPE 8.5",
+          "reps": "8~12",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "등",
+          "exercise": "체스트 서포티드 로우 (또는 바벨 로우)",
+          "weight": "RPE 8.5",
+          "reps": "8~10",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "150초"
+        },
+        {
+          "cat": "등",
+          "exercise": "원암 케이블 로우",
+          "weight": "RPE 8.5",
+          "reps": "10~12",
+          "sets": 2,
+          "rpe": 8.5,
+          "rest": "90초"
+        },
+        {
+          "cat": "후면어깨",
+          "exercise": "리어 델트 플라이 (또는 페이스 풀)",
+          "weight": "RPE 9",
+          "reps": "12~15",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "이두",
+          "exercise": "인클라인 덤벨 컬",
+          "weight": "RPE 9",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "90초"
+        },
+        {
+          "cat": "이두",
+          "exercise": "해머 컬",
+          "weight": "RPE 8.5",
+          "reps": "10~12",
+          "sets": 2,
+          "rpe": 8.5,
+          "rest": "60~90초"
+        }
+      ],
+      "3": [
+        {
+          "cat": "하체(전면)",
+          "exercise": "바벨 백 스쿼트 (또는 핵 스쿼트)",
+          "weight": "RPE 8.5",
+          "reps": "6~10",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "180초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "바벨/덤벨 루마니안 데드리프트",
+          "weight": "RPE 8.5",
+          "reps": "8~10",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "150초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "레그 프레스",
+          "weight": "RPE 8.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "레그 익스텐션",
+          "weight": "RPE 9",
+          "reps": "12~15",
+          "sets": 2,
+          "rpe": 9,
+          "rest": "90초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "시티드 레그 컬",
+          "weight": "RPE 9",
+          "reps": "10~15",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "90초"
+        },
+        {
+          "cat": "종아리",
+          "exercise": "스탠딩 카프 레이즈",
+          "weight": "RPE 9",
+          "reps": "12~15",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "60~90초"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tpl_advanced_coleman_hit4",
+    "name": "💪 상급자 고중량 복합 + 도리안 HIT 탑세트 4분할",
+    "presetName": "💪 상급자 복합 + HIT 4분할",
+    "level": "advanced",
+    "levelLabel": "상급자",
+    "split": "상체 A / 하체 A / 상체 B / 하체 B (주 4회)",
+    "volumeNote": "근육군당 주 12~16세트 · RPE 8.5~10 (RIR 0~1.5) · 복합 180초 / 보조 90~120초",
+    "rationale": "로니 콜먼식 고중량 복합관절 우선 배치와 도리안 예이츠 HIT(탑세트 1세트 실패지점 근접)를 현대 스포츠과학에 맞춰 결합했습니다. Schoenfeld(2017)에 따라 복합관절 5~8회 고중량을 배치하고, Grgic(2022) 숙련자 하위분석 및 Robinson(2024) RIR 메타회귀에 근거해 마지막 세트·고립 종목에만 RPE 9.5~10(RIR 0~0.5)을 제한적으로 적용해 CNS 피로를 통제합니다.",
+    "citations": [
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)",
+      "PMID:28834797 (Schoenfeld et al. 2017, J Strength Cond Res)",
+      "PMID:38970765 (Robinson et al. 2024, Sports Med)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)"
+    ],
+    "days": {
+      "1": "상체 A",
+      "2": "하체 A",
+      "3": "상체 B",
+      "4": "하체 B"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "가슴",
+          "exercise": "바벨 벤치 프레스 (탑세트 1 + 백오프 2)",
+          "weight": "RPE 9",
+          "reps": "5~8",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "180초"
+        },
+        {
+          "cat": "등",
+          "exercise": "펜들레이/바벨 로우",
+          "weight": "RPE 9",
+          "reps": "6~8",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "180초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "인클라인 스미스 프레스 (HIT 마지막 세트 실패)",
+          "weight": "RPE 9.5",
+          "reps": "8~10",
+          "sets": 2,
+          "rpe": 9.5,
+          "rest": "150초"
+        },
+        {
+          "cat": "등",
+          "exercise": "뉴트럴 그립 랫 풀다운 (마지막 세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "8~12",
+          "sets": 2,
+          "rpe": 10,
+          "rest": "120초"
+        },
+        {
+          "cat": "어깨",
+          "exercise": "덤벨 사이드 레터럴 레이즈 (마지막 세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "12~15",
+          "sets": 3,
+          "rpe": 10,
+          "rest": "90초"
+        },
+        {
+          "cat": "팔",
+          "exercise": "케이블 트라이셉스 푸시다운 / 이두 컬 슈퍼세트",
+          "weight": "RPE 9.5",
+          "reps": "10~12",
+          "sets": 2,
+          "rpe": 9.5,
+          "rest": "90초"
+        }
+      ],
+      "2": [
+        {
+          "cat": "하체(전면)",
+          "exercise": "바벨 백 스쿼트 (탑세트 1 + 백오프 2)",
+          "weight": "RPE 9",
+          "reps": "5~8",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "180초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "루마니안 데드리프트",
+          "weight": "RPE 8.5",
+          "reps": "6~8",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "180초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "핵 스쿼트 (또는 레그 프레스 · HIT 탑세트)",
+          "weight": "RPE 9.5",
+          "reps": "8~12",
+          "sets": 2,
+          "rpe": 9.5,
+          "rest": "150초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "라잉 레그 컬 (마지막 세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 10,
+          "rest": "90~120초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "레그 익스텐션 (마지막 세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "12~15",
+          "sets": 2,
+          "rpe": 10,
+          "rest": "90초"
+        },
+        {
+          "cat": "종아리",
+          "exercise": "스탠딩 카프 레이즈",
+          "weight": "RPE 9.5",
+          "reps": "10~15",
+          "sets": 3,
+          "rpe": 9.5,
+          "rest": "60~90초"
+        }
+      ],
+      "3": [
+        {
+          "cat": "어깨",
+          "exercise": "스탠딩 바벨/머신 오버헤드 프레스",
+          "weight": "RPE 8.5",
+          "reps": "6~8",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "180초"
+        },
+        {
+          "cat": "등",
+          "exercise": "중량 풀업 (또는 랫 풀다운)",
+          "weight": "RPE 9",
+          "reps": "6~10",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "150초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "중량 딥스 (또는 디클라인 머신 프레스)",
+          "weight": "RPE 9",
+          "reps": "8~10",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "150초"
+        },
+        {
+          "cat": "등",
+          "exercise": "T바/체스트 서포티드 로우 (HIT 탑세트)",
+          "weight": "RPE 9.5",
+          "reps": "8~10",
+          "sets": 2,
+          "rpe": 9.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "펙덱 플라이 (마지막 세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "10~15",
+          "sets": 2,
+          "rpe": 10,
+          "rest": "90초"
+        },
+        {
+          "cat": "팔",
+          "exercise": "이지바 컬 / 케이블 오버헤드 익스텐션 슈퍼세트",
+          "weight": "RPE 9.5",
+          "reps": "10~12",
+          "sets": 2,
+          "rpe": 9.5,
+          "rest": "90초"
+        }
+      ],
+      "4": [
+        {
+          "cat": "하체(후면)",
+          "exercise": "컨벤셔널/트랩바 데드리프트 (또는 힙 쓰러스트)",
+          "weight": "RPE 8.5",
+          "reps": "5~6",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "180초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "불가리안 스플릿 스쿼트",
+          "weight": "RPE 9",
+          "reps": "8~10",
+          "sets": 3,
+          "rpe": 9,
+          "rest": "120초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "시티드 레그 컬 (HIT 마지막 세트 실패)",
+          "weight": "RPE 10",
+          "reps": "10~12",
+          "sets": 3,
+          "rpe": 10,
+          "rest": "90~120초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "레그 프레스 (하이 볼륨 마무리)",
+          "weight": "RPE 9.5",
+          "reps": "12~15",
+          "sets": 2,
+          "rpe": 9.5,
+          "rest": "120초"
+        },
+        {
+          "cat": "종아리",
+          "exercise": "시티드 카프 레이즈",
+          "weight": "RPE 9.5",
+          "reps": "12~15",
+          "sets": 3,
+          "rpe": 9.5,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "코어",
+          "exercise": "행잉 레그 레이즈",
+          "weight": "맨몸/중량",
+          "reps": "10~15",
+          "sets": 3,
+          "rpe": 8.5,
+          "rest": "60~90초"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tpl_classic_arnold_3split",
+    "name": "🔥 아놀드식 상·하체/길항근 3분할 (일반인 변형)",
+    "presetName": "🔥 아놀드식 3분할 (일반인)",
+    "level": "intermediate",
+    "levelLabel": "중급자",
+    "split": "가슴·등 / 어깨·팔 / 하체 (주 3~4회)",
+    "volumeNote": "근육군당 주 8~12세트 · RPE 8 (RIR 2) · 복합 90~120초 / 고립 60~90초",
+    "rationale": "아놀드식 가슴·등 길항근(슈퍼세트), 어깨·팔, 하체 순의 3분할을 일반 회원이 1시간 안에 끝낼 수 있도록 종목당 2~3세트로 압축했습니다. Schoenfeld(2017)의 주당 볼륨·빈도 근거와 Schoenfeld(2016)/Singer(2024)의 휴식 권고, ACSM(2009)의 일반인 저항운동 권고를 반영했습니다.",
+    "citations": [
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)",
+      "PMID:39205815 (Singer et al. 2024, Front Sports Act Living)",
+      "PMID:19204579 (ACSM 2009 Position Stand)"
+    ],
+    "days": {
+      "1": "가슴·등 (길항근)",
+      "2": "어깨·팔",
+      "3": "하체"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "가슴",
+          "exercise": "벤치 프레스 (또는 덤벨 프레스)",
+          "weight": "RPE 8",
+          "reps": "8~12",
+          "sets": 3,
+          "rest": "120초"
+        },
+        {
+          "cat": "등",
+          "exercise": "시티드 케이블 로우 (또는 바벨 로우)",
+          "weight": "RPE 8",
+          "reps": "10~12",
+          "sets": 3,
+          "rest": "120초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "인클라인 덤벨 프레스",
+          "weight": "RPE 8",
+          "reps": "10~12",
+          "sets": 3,
+          "rest": "90초"
+        },
+        {
+          "cat": "등",
+          "exercise": "랫 풀다운 (또는 어시스트 풀업)",
+          "weight": "RPE 8",
+          "reps": "10~12",
+          "sets": 3,
+          "rest": "90초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "펙덱 플라이",
+          "weight": "RPE 8",
+          "reps": "12~15",
+          "sets": 2,
+          "rest": "60초"
+        },
+        {
+          "cat": "등",
+          "exercise": "스트레이트 암 풀다운",
+          "weight": "RPE 8",
+          "reps": "12~15",
+          "sets": 2,
+          "rest": "60초"
+        }
+      ],
+      "2": [
+        {
+          "cat": "어깨",
+          "exercise": "덤벨 숄더 프레스",
+          "weight": "RPE 8",
+          "reps": "8~12",
+          "sets": 3,
+          "rest": "90초"
+        },
+        {
+          "cat": "어깨",
+          "exercise": "덤벨 사이드 레터럴 레이즈",
+          "weight": "RPE 8.5",
+          "reps": "12~15",
+          "sets": 3,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "후면어깨",
+          "exercise": "리어 델트 플라이 (또는 페이스 풀)",
+          "weight": "RPE 8",
+          "reps": "12~15",
+          "sets": 2,
+          "rest": "60초"
+        },
+        {
+          "cat": "이두",
+          "exercise": "덤벨 바이셉스 컬",
+          "weight": "RPE 8.5",
+          "reps": "10~12",
+          "sets": 3,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "삼두",
+          "exercise": "케이블 트라이셉스 푸시다운",
+          "weight": "RPE 8.5",
+          "reps": "10~15",
+          "sets": 3,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "팔",
+          "exercise": "해머 컬",
+          "weight": "RPE 8",
+          "reps": "10~12",
+          "sets": 2,
+          "rest": "60초"
+        }
+      ],
+      "3": [
+        {
+          "cat": "하체(전면)",
+          "exercise": "바벨/고블릿 스쿼트",
+          "weight": "RPE 8",
+          "reps": "8~12",
+          "sets": 3,
+          "rest": "120초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "루마니안 데드리프트",
+          "weight": "RPE 8",
+          "reps": "8~10",
+          "sets": 3,
+          "rest": "120초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "레그 프레스",
+          "weight": "RPE 8",
+          "reps": "10~12",
+          "sets": 3,
+          "rest": "90초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "레그 컬 머신",
+          "weight": "RPE 8.5",
+          "reps": "10~15",
+          "sets": 2,
+          "rest": "90초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "레그 익스텐션",
+          "weight": "RPE 8.5",
+          "reps": "12~15",
+          "sets": 2,
+          "rest": "60~90초"
+        },
+        {
+          "cat": "종아리",
+          "exercise": "스탠딩 카프 레이즈",
+          "weight": "RPE 8.5",
+          "reps": "12~15",
+          "sets": 3,
+          "rest": "60초"
+        }
+      ],
+      "4": []
+    }
+  },
+  {
+    "id": "tpl_classic_dorian_hit45",
+    "name": "⚡ 도리안 예이츠 HIT 저볼륨 고강도 (직장인 45분 컷)",
+    "presetName": "⚡ 도리안 HIT 45분",
+    "level": "intermediate",
+    "levelLabel": "중급자",
+    "split": "전신 3분할 (주 3~4회 · 45분 컷)",
+    "volumeNote": "근육군당 주 4~8세트 · RPE 9~10 (RIR 0~1) · 워밍업 2세트 후 탑세트 집중 · 90~150초",
+    "rationale": "도리안 예이츠의 HIT(High Intensity Training) 철학처럼 워밍업 후 메인 탑세트를 실패지점 근처(RIR 0~1)까지 가져가고, 세트 수를 줄여 바쁜 직장인도 45분 안에 끝내는 저볼륨·고강도 변형입니다. Grgic(2022) 숙련자 하위분석과 Robinson(2024) RIR 메타회귀를 참고해 고립 종목 위주로 RPE 9.5~10을 제한 적용하고, Schoenfeld(2017)의 최소 유지 볼륨과 Schoenfeld(2016)의 휴식 권고를 함께 고려해 주 3~4회로 순환합니다.",
+    "citations": [
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)",
+      "PMID:38970765 (Robinson et al. 2024, Sports Med)",
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)"
+    ],
+    "days": {
+      "1": "가슴·등",
+      "2": "하체",
+      "3": "어깨·팔·코어"
+    },
+    "routine": {
+      "1": [
+        {
+          "cat": "가슴",
+          "exercise": "인클라인 머신 프레스 (탑세트 1 + 백오프 1)",
+          "weight": "RPE 9.5",
+          "reps": "6~8",
+          "sets": 2,
+          "rest": "120초"
+        },
+        {
+          "cat": "가슴",
+          "exercise": "펙덱 플라이 (탑세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "8~10",
+          "sets": 2,
+          "rest": "90초"
+        },
+        {
+          "cat": "등",
+          "exercise": "랫 풀다운 (탑세트 1 + 백오프 1)",
+          "weight": "RPE 9.5",
+          "reps": "8~10",
+          "sets": 2,
+          "rest": "120초"
+        },
+        {
+          "cat": "등",
+          "exercise": "체스트 서포티드 로우 (탑세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "8~10",
+          "sets": 2,
+          "rest": "90초"
+        },
+        {
+          "cat": "어깨",
+          "exercise": "사이드 레터럴 레이즈 (탑세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "12~15",
+          "sets": 2,
+          "rest": "60초"
+        }
+      ],
+      "2": [
+        {
+          "cat": "하체(전면)",
+          "exercise": "레그 프레스 (탑세트 1 + 백오프 1)",
+          "weight": "RPE 9.5",
+          "reps": "8~10",
+          "sets": 2,
+          "rest": "150초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "루마니안 데드리프트 (탑세트 1 + 백오프 1)",
+          "weight": "RPE 9",
+          "reps": "6~8",
+          "sets": 2,
+          "rest": "150초"
+        },
+        {
+          "cat": "하체(전면)",
+          "exercise": "레그 익스텐션 (탑세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "10~12",
+          "sets": 2,
+          "rest": "90초"
+        },
+        {
+          "cat": "하체(후면)",
+          "exercise": "레그 컬 머신 (탑세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "10~12",
+          "sets": 2,
+          "rest": "90초"
+        },
+        {
+          "cat": "종아리",
+          "exercise": "카프 레이즈 (탑세트 RIR 0)",
+          "weight": "RPE 9.5",
+          "reps": "12~15",
+          "sets": 2,
+          "rest": "60초"
+        }
+      ],
+      "3": [
+        {
+          "cat": "어깨",
+          "exercise": "머신 숄더 프레스 (탑세트 1 + 백오프 1)",
+          "weight": "RPE 9",
+          "reps": "6~10",
+          "sets": 2,
+          "rest": "120초"
+        },
+        {
+          "cat": "후면어깨",
+          "exercise": "리어 델트 플라이 (탑세트 RIR 0)",
+          "weight": "RPE 10",
+          "reps": "12~15",
+          "sets": 2,
+          "rest": "60초"
+        },
+        {
+          "cat": "이두",
+          "exercise": "케이블/덤벨 컬 (탑세트 RIR 0)",
+          "weight": "RPE 9.5",
+          "reps": "8~12",
+          "sets": 2,
+          "rest": "60초"
+        },
+        {
+          "cat": "삼두",
+          "exercise": "오버헤드 트라이셉스 익스텐션 (탑세트 RIR 0)",
+          "weight": "RPE 9.5",
+          "reps": "8~12",
+          "sets": 2,
+          "rest": "60초"
+        },
+        {
+          "cat": "코어",
+          "exercise": "행잉 레그 레이즈 (또는 케이블 크런치)",
+          "weight": "RPE 9",
+          "reps": "10~15",
+          "sets": 2,
+          "rest": "60초"
+        }
+      ],
+      "4": []
+    }
+  }
+];
+  var recommendedOpenId = '';
+  function recommendedTemplateById(id) {
+    var hit = null;
+    RECOMMENDED_TEMPLATES.forEach(function (t) { if (t && t.id === id) hit = t; });
+    return hit;
+  }
+  function templateItemMemo(it) {
+    var bits = [];
+    var w = String((it && it.weight) || '').trim();
+    if (w) bits.push(w);
+    var r = String((it && it.reps) || '').trim();
+    if (r) bits.push(/[회초]$/.test(r) ? r : r + '회');
+    if (it && it.rest) bits.push('휴식 ' + String(it.rest));
+    return bits.join(' · ').slice(0, 120);
+  }
+  // 템플릿 routine(문자열 RPE/횟수)을 내 프리셋 스키마(숫자 무게·횟수 + 메모 text)로 변환한다
+  function templateRoutineToPresetRoutine(tpl) {
+    var out = normalizePresetRoutine(null);
+    if (!tpl || !tpl.routine) return out;
+    [1, 2, 3, 4].forEach(function (s) {
+      (Array.isArray(tpl.routine[String(s)]) ? tpl.routine[String(s)] : []).forEach(function (it) {
+        if (!it) return;
+        var st = num(it.sets);
+        out[String(s)].push({
+          cat: String(it.cat || '').slice(0, 20),
+          exercise: String(it.exercise || '').slice(0, 40),
+          weight: null,
+          reps: null,
+          sets: (st !== null && st > 0) ? Math.round(st) : null,
+          text: templateItemMemo(it)
+        });
+      });
+    });
+    return out;
+  }
+  function recommendedLevelClass(level) {
+    if (level === 'beginner') return 'lv-beginner';
+    if (level === 'advanced') return 'lv-advanced';
+    return 'lv-intermediate';
+  }
+  function renderRecommendedTemplates() {
+    var host = el('t-template-list');
+    if (!host) return;
+    setText('t-template-count', RECOMMENDED_TEMPLATES.length + '종 · 트레이너 전용');
+    host.innerHTML = '';
+    RECOMMENDED_TEMPLATES.forEach(function (tpl) {
+      var open = recommendedOpenId === tpl.id;
+      var item = document.createElement('div');
+      item.className = 'tpl-item' + (open ? ' is-open' : '');
+      item.setAttribute('data-template-id', tpl.id);
+
+      var head = document.createElement('div');
+      head.className = 'tpl-head';
+      var lvl = document.createElement('span');
+      lvl.className = 'tpl-level ' + recommendedLevelClass(tpl.level);
+      lvl.setAttribute('data-template-level', tpl.level || '');
+      lvl.textContent = tpl.levelLabel;
+      var nm = document.createElement('div');
+      nm.className = 'tpl-name';
+      nm.textContent = tpl.name;
+      head.appendChild(lvl);
+      head.appendChild(nm);
+      item.appendChild(head);
+
+      var split = document.createElement('div');
+      split.className = 'tpl-split';
+      split.textContent = tpl.split;
+      item.appendChild(split);
+      var vol = document.createElement('div');
+      vol.className = 'tpl-volume';
+      vol.textContent = tpl.volumeNote;
+      item.appendChild(vol);
+
+      var acts = document.createElement('div');
+      acts.className = 'tpl-actions';
+      var detail = document.createElement('button');
+      detail.type = 'button';
+      detail.className = 'tpl-detail-btn';
+      detail.setAttribute('data-template-detail', tpl.id);
+      detail.setAttribute('aria-expanded', open ? 'true' : 'false');
+      detail.textContent = open ? '근거·종목 접기' : '근거·종목 보기';
+      var apply = document.createElement('button');
+      apply.type = 'button';
+      apply.className = 'tpl-apply-btn';
+      apply.setAttribute('data-template-apply', tpl.id);
+      apply.textContent = '회원에게 적용';
+      var copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'tpl-copy-btn';
+      copy.setAttribute('data-template-copy', tpl.id);
+      copy.textContent = '내 프리셋으로 복사';
+      acts.appendChild(detail);
+      acts.appendChild(apply);
+      acts.appendChild(copy);
+      item.appendChild(acts);
+
+      if (open) {
+        var det = document.createElement('div');
+        det.className = 'tpl-details';
+        det.setAttribute('data-template-details', tpl.id);
+        var rat = document.createElement('div');
+        rat.className = 'tpl-rationale';
+        rat.textContent = tpl.rationale;
+        det.appendChild(rat);
+        var cites = document.createElement('div');
+        cites.className = 'tpl-cites';
+        (tpl.citations || []).forEach(function (c) {
+          var pm = /PMID:\s*(\d+)/.exec(String(c));
+          var a = document.createElement('a');
+          a.href = 'https://pubmed.ncbi.nlm.nih.gov/' + (pm ? pm[1] : '') + '/';
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.setAttribute('data-pmid', pm ? pm[1] : '');
+          a.textContent = '🔬 ' + String(c);
+          cites.appendChild(a);
+        });
+        det.appendChild(cites);
+        [1, 2, 3, 4].forEach(function (s) {
+          var arr = Array.isArray(tpl.routine[String(s)]) ? tpl.routine[String(s)] : [];
+          if (!arr.length) return;
+          var box = document.createElement('div');
+          box.className = 'tpl-session';
+          box.setAttribute('data-template-session', String(s));
+          var st = document.createElement('div');
+          st.className = 'tpl-session-title';
+          var day = (tpl.days && tpl.days[String(s)]) ? (' · ' + tpl.days[String(s)]) : '';
+          st.textContent = s + '일차' + day + ' (' + arr.length + '종목)';
+          box.appendChild(st);
+          arr.forEach(function (it) {
+            var row = document.createElement('div');
+            row.className = 'tpl-ex';
+            var cat = document.createElement('span');
+            cat.className = 'tpl-ex-cat';
+            cat.textContent = it.cat || '';
+            var body = document.createElement('span');
+            body.className = 'tpl-ex-body';
+            body.textContent = it.exercise;
+            var dose = document.createElement('span');
+            dose.className = 'tpl-ex-dose';
+            dose.textContent = [it.weight, it.reps, (it.sets ? it.sets + '세트' : ''), (it.rest ? '휴식 ' + it.rest : '')].filter(Boolean).join(' · ');
+            row.appendChild(cat);
+            row.appendChild(body);
+            row.appendChild(dose);
+            box.appendChild(row);
+          });
+          det.appendChild(box);
+        });
+        item.appendChild(det);
+      }
+      host.appendChild(item);
+    });
+  }
+  function applyRecommendedTemplate(id) {
+    var tpl = recommendedTemplateById(id);
+    var m = curMember();
+    if (!tpl || !m) return null;
+    applyRoutineToMember(tpl.name, templateRoutineToPresetRoutine(tpl), '템플릿 적용');
+    return tpl;
+  }
+  function copyTemplateToPresets(id) {
+    var tpl = recommendedTemplateById(id);
+    if (!tpl) return null;
+    var list = presetsOf();
+    var base = String(tpl.presetName || tpl.name).slice(0, 30);
+    var taken = function (nm) {
+      var hit = false;
+      list.forEach(function (p) { if (p && p.deleted !== true && p.name === nm) hit = true; });
+      return hit;
+    };
+    var name = base;
+    var n = 2;
+    while (taken(name)) {
+      var suffix = ' (' + n + ')';
+      name = base.slice(0, 30 - suffix.length).replace(/\s+$/, '') + suffix;
+      n++;
+    }
+    var rec = {
+      id: 'ps-' + uuidV4().slice(0, 8),
+      name: name,
+      split: '3',
+      routine: templateRoutineToPresetRoutine(tpl),
+      deleted: false,
+      updatedAt: Date.now()
+    };
+    list.push(rec);
+    saveState();
+    authQueuePresets();
+    renderAll();
+    showToast('내 프리셋으로 복사' + ' · ' + rec.name + ' (' + presetItemCount(rec) + '종목' + ')');
+    return rec;
+  }
+
+  // --------------------------------------------------- my preset inline editor
+  var presetEditState = null;
+  function visiblePresetById(id) {
+    var hit = null;
+    visiblePresets().forEach(function (p) { if (p && p.id === id) hit = p; });
+    return hit;
+  }
+  function clonePresetRoutine(routine) {
+    return normalizePresetRoutine(routine);
+  }
+  function startPresetEdit(id) {
+    var rec = visiblePresetById(id);
+    if (!rec) return false;
+    var routine = clonePresetRoutine(rec.routine);
+    var first = 1, found = false;
+    [1, 2, 3, 4].forEach(function (n) {
+      if (!found && (routine[String(n)] || []).length) { first = n; found = true; }
+    });
+    presetEditState = {
+      id: rec.id,
+      session: first,
+      name: String(rec.name || '').slice(0, 30),
+      routine: routine
+    };
+    renderPresets();
+    return true;
+  }
+  function cancelPresetEdit() {
+    if (!presetEditState) return false;
+    presetEditState = null;
+    renderPresets();
+    return true;
+  }
+  function peInput(idx, field, val, ph, kind) {
+    var inp = document.createElement('input');
+    inp.type = kind === 'number' ? 'number' : 'text';
+    if (kind === 'number') {
+      inp.inputMode = field === 'weight' ? 'decimal' : 'numeric';
+      inp.step = 'any';
+      inp.min = '0';
+    } else {
+      inp.maxLength = field === 'cat' ? 20 : (field === 'exercise' ? 40 : 120);
+    }
+    inp.value = val;
+    inp.placeholder = ph;
+    inp.setAttribute('data-pe-field', field);
+    inp.setAttribute('data-pe-index', String(idx));
+    inp.setAttribute('aria-label', ph);
+    return inp;
+  }
+  function renderPresetEditor(p) {
+    var st = presetEditState;
+    var box = document.createElement('div');
+    box.className = 'preset-editor';
+    box.setAttribute('data-preset-editor', p.id);
+
+    var nameRow = document.createElement('div');
+    nameRow.className = 'pe-name-row';
+    var nameInp = document.createElement('input');
+    nameInp.type = 'text';
+    nameInp.className = 'input-box';
+    nameInp.maxLength = 30;
+    nameInp.value = st.name;
+    nameInp.setAttribute('data-pe-name', p.id);
+    nameInp.setAttribute('aria-label', '프리셋 이름');
+    nameInp.placeholder = '프리셋 이름';
+    nameRow.appendChild(nameInp);
+    box.appendChild(nameRow);
+
+    var tabs = document.createElement('div');
+    tabs.className = 'pe-sessions';
+    [1, 2, 3, 4].forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (st.session === n ? ' selected' : '');
+      b.setAttribute('data-pe-session', String(n));
+      b.setAttribute('aria-pressed', st.session === n ? 'true' : 'false');
+      var cnt = (st.routine[String(n)] || []).length;
+      b.textContent = n + '회차' + (cnt ? ' · ' + cnt : '');
+      tabs.appendChild(b);
+    });
+    box.appendChild(tabs);
+
+    var rows = st.routine[String(st.session)] || [];
+    if (!rows.length) {
+      var em = document.createElement('div');
+      em.className = 'pe-empty';
+      em.textContent = '이 회차에는 종목이 없어요. 아래 + 종목 추가로 넣어 주세요.';
+      box.appendChild(em);
+    }
+    rows.forEach(function (it, idx) {
+      var rowEl = document.createElement('div');
+      rowEl.className = 'pe-row';
+      rowEl.setAttribute('data-pe-row', String(idx));
+      var top = document.createElement('div');
+      top.className = 'pe-row-top';
+      top.appendChild(peInput(idx, 'cat', it.cat || '', '부위', 'text'));
+      top.appendChild(peInput(idx, 'exercise', it.exercise || '', '종목', 'text'));
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'pe-del';
+      del.setAttribute('data-pe-del', String(idx));
+      del.setAttribute('aria-label', '종목 삭제');
+      del.textContent = '✕';
+      top.appendChild(del);
+      rowEl.appendChild(top);
+      var mid = document.createElement('div');
+      mid.className = 'pe-row-mid';
+      mid.appendChild(peInput(idx, 'weight', (it.weight !== null && it.weight !== undefined) ? String(it.weight) : '', '무게(kg)', 'number'));
+      mid.appendChild(peInput(idx, 'reps', (it.reps !== null && it.reps !== undefined) ? String(it.reps) : '', '횟수', 'number'));
+      mid.appendChild(peInput(idx, 'sets', (it.sets !== null && it.sets !== undefined) ? String(it.sets) : '', '세트', 'number'));
+      mid.appendChild(peInput(idx, 'text', it.text || '', '메모(RPE·휴식)', 'text'));
+      rowEl.appendChild(mid);
+      box.appendChild(rowEl);
+    });
+
+    var add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'pe-add';
+    add.setAttribute('data-pe-add', p.id);
+    add.textContent = '+ 종목 추가';
+    box.appendChild(add);
+
+    var acts = document.createElement('div');
+    acts.className = 'pe-actions';
+    var save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'primary-btn sm';
+    save.setAttribute('data-pe-save', p.id);
+    save.textContent = '저장';
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'sec-btn';
+    cancel.setAttribute('data-pe-cancel', p.id);
+    cancel.textContent = '취소';
+    acts.appendChild(save);
+    acts.appendChild(cancel);
+    box.appendChild(acts);
+    return box;
+  }
+  function savePresetEdit() {
+    if (!presetEditState) return null;
+    var rec = visiblePresetById(presetEditState.id);
+    if (!rec) { presetEditState = null; renderPresets(); return null; }
+    var name = String(presetEditState.name || '').trim().slice(0, 30);
+    if (!name) { showToast('프리셋 이름을 먼저 적어 주세요.'); return null; }
+    var clash = false;
+    visiblePresets().forEach(function (p) { if (p && p.id !== rec.id && p.name === name) clash = true; });
+    if (clash) { showToast('같은 이름의 프리셋이 이미 있어요. 다른 이름을 써 주세요.'); return null; }
+    var routine = normalizePresetRoutine(presetEditState.routine);
+    if (presetItemCount({ routine: routine }) < 1) { showToast('종목을 1개 이상 넣어 주세요.'); return null; }
+    rec.name = name;
+    rec.routine = routine;
+    rec.deleted = false;
+    rec.updatedAt = Date.now();
+    presetEditState = null;
+    saveState();
+    authQueuePresets();
+    renderAll();
+    showToast('프리셋 수정 저장 · ' + rec.name + ' (' + presetItemCount(rec) + '종목)');
+    return rec;
   }
 
   // --------------------------------------------------- prescribed routine
@@ -6920,10 +8343,73 @@
     var presetList = el('t-preset-list');
     if (presetList) {
       presetList.addEventListener('click', function (e) {
+        var ed = e.target.closest ? e.target.closest('[data-preset-edit]') : null;
+        if (ed) { startPresetEdit(ed.getAttribute('data-preset-edit')); return; }
         var ap = e.target.closest ? e.target.closest('[data-preset-apply]') : null;
         if (ap) { applyPreset(ap.getAttribute('data-preset-apply')); return; }
         var dl = e.target.closest ? e.target.closest('[data-preset-del]') : null;
-        if (dl) deletePreset(dl.getAttribute('data-preset-del'));
+        if (dl) { deletePreset(dl.getAttribute('data-preset-del')); return; }
+        var ps = e.target.closest ? e.target.closest('[data-pe-session]') : null;
+        if (ps && presetEditState) {
+          presetEditState.session = num(ps.getAttribute('data-pe-session')) || 1;
+          renderPresets();
+          return;
+        }
+        var pd = e.target.closest ? e.target.closest('[data-pe-del]') : null;
+        if (pd && presetEditState) {
+          var arr = presetEditState.routine[String(presetEditState.session)] || [];
+          arr.splice(Number(pd.getAttribute('data-pe-del')), 1);
+          renderPresets();
+          return;
+        }
+        if (e.target.closest && e.target.closest('[data-pe-add]') && presetEditState) {
+          var key = String(presetEditState.session);
+          if (!Array.isArray(presetEditState.routine[key])) presetEditState.routine[key] = [];
+          presetEditState.routine[key].push({ cat: '', exercise: '', weight: null, reps: null, sets: null, text: '' });
+          renderPresets();
+          return;
+        }
+        var psv = e.target.closest ? e.target.closest('[data-pe-save]') : null;
+        if (psv) { savePresetEdit(); return; }
+        var pcn = e.target.closest ? e.target.closest('[data-pe-cancel]') : null;
+        if (pcn) { cancelPresetEdit(); return; }
+      });
+      presetList.addEventListener('input', function (e) {
+        if (!presetEditState) return;
+        var t = e.target;
+        if (!t || !t.getAttribute) return;
+        if (t.hasAttribute('data-pe-name')) {
+          presetEditState.name = String(t.value || '').slice(0, 30);
+          return;
+        }
+        var field = t.getAttribute('data-pe-field');
+        var idx = Number(t.getAttribute('data-pe-index'));
+        if (!field || !isFinite(idx)) return;
+        var rows = presetEditState.routine[String(presetEditState.session)] || [];
+        var row = rows[idx];
+        if (!row) return;
+        if (field === 'cat' || field === 'exercise' || field === 'text') {
+          row[field] = String(t.value || '');
+          return;
+        }
+        var v = num(t.value);
+        row[field] = (v !== null && v > 0) ? (field === 'weight' ? round1(v) : Math.round(v)) : null;
+      });
+    }
+    var tplList = el('t-template-list');
+    if (tplList) {
+      tplList.addEventListener('click', function (e) {
+        var td = e.target.closest ? e.target.closest('[data-template-detail]') : null;
+        if (td) {
+          var tid = td.getAttribute('data-template-detail');
+          recommendedOpenId = (recommendedOpenId === tid) ? '' : tid;
+          renderRecommendedTemplates();
+          return;
+        }
+        var ta = e.target.closest ? e.target.closest('[data-template-apply]') : null;
+        if (ta) { applyRecommendedTemplate(ta.getAttribute('data-template-apply')); return; }
+        var tc = e.target.closest ? e.target.closest('[data-template-copy]') : null;
+        if (tc) { copyTemplateToPresets(tc.getAttribute('data-template-copy')); return; }
       });
     }
     var presTags = el('t-prescribe-tags');
@@ -7745,6 +9231,13 @@
     visiblePresets: visiblePresets,
     savePreset: savePresetFromCurrent,
     applyPreset: applyPreset,
+    applyTemplate: applyRecommendedTemplate,
+    copyTemplateToPresets: copyTemplateToPresets,
+    recommendedTemplates: function () { return RECOMMENDED_TEMPLATES; },
+    startEditPreset: startPresetEdit,
+    savePresetEdit: savePresetEdit,
+    cancelPresetEdit: cancelPresetEdit,
+    editingPreset: function () { return presetEditState; },
     deletePreset: deletePreset,
     movePrescribed: movePrescribed,
     prescribedSessionOf: prescribedSessionOf,
