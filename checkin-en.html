@@ -1867,7 +1867,8 @@
     return n;
   }
   // Remove one item; when items remain, recalculate the day's kcal / carbs / protein / fat from the remaining list
-  //   · When the list becomes empty, keep any manually entered kcal / macros untouched
+  //   · When the last item is removed: if it was an AI / FatSecret item, clear the day's totals too (no ghost calories)
+  //   · When only manual items were removed and the list is empty, keep any manually entered kcal / macros untouched
   function deleteMeal(id) {
     if (!id) return false;
     var items = currentDraftMeals();
@@ -1883,6 +1884,13 @@
       if (kIn) kIn.value = String(draft.kcal);
       draft.carbs = sum.carbs; draft.protein = sum.protein; draft.fat = sum.fat;
       MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, String(draft[key])); });
+      showMacroInputs(true);
+    } else if (removed.source === 'ai' || removed.source === 'fatsecret') {
+      // Every AI / FatSecret item is gone — clear the day's totals (do not leave ghost calories)
+      setKcalFromInput('');
+      var kIn2 = el('m-kcal-input');
+      if (kIn2) kIn2.value = '';
+      MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, ''); });
       showMacroInputs(true);
     }
     markDraftDirty();
@@ -1943,6 +1951,9 @@
 
   // Only one fatsecret sync runs at a time
   var fsSyncing = null;
+  var fsSyncSeq = 0;          // bumped per sync request — discards a late response for an old date
+  var fsSyncDate = '';        // date of the in-flight request
+  var fsSyncMemberId = '';    // member id of the in-flight request
   // Keep the value just synced from fatsecret even if a cloud pull lands later
   var fsPending = null;
 
@@ -2158,18 +2169,38 @@
     return txt;
   }
 
+  // Total carbs/protein/fat (g) -> energy ratio (%) — same largest-remainder rule as the FatSecret response (integer sum 100)
+  function fsRatioOf(carbs, protein, fat) {
+    var cE = (Number(carbs) || 0) * 4, pE = (Number(protein) || 0) * 4, fE = (Number(fat) || 0) * 9;
+    var sumE = cE + pE + fE;
+    if (!isFinite(sumE) || sumE <= 0) return null;
+    var raw = [cE / sumE * 100, pE / sumE * 100, fE / sumE * 100];
+    var fl = raw.map(function (v) { return Math.floor(v); });
+    var rem = 100 - (fl[0] + fl[1] + fl[2]);
+    var order = [0, 1, 2].sort(function (a, b) { return (raw[b] - fl[b]) - (raw[a] - fl[a]); });
+    for (var i = 0; i < order.length && rem > 0; i++, rem--) fl[order[i]] += 1;
+    return { carbs_pct: fl[0], protein_pct: fl[1], fat_pct: fl[2] };
+  }
+
   // Today calories sync: fill #m-kcal-input and also apply carbs/protein/fat (g) + ratio (%)
+  //   · remembers reqDate at request start — a response arriving after the date changed never touches the new draft
+  //   · when kept items stay alongside nextFsMeals, daily totals are recomputed from the displayed list (mealSum)
   function fsSync() {
     if (!fsReady()) {
       showToast(cloudOn() ? 'Open the check-in link from your trainer to connect fatsecret.' : 'Get a check-in link with cloud setup from your trainer first.');
       return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
-    if (fsSyncing) return fsSyncing;
+    var reqDate = selDate();
+    var reqMemberId = fsMemberId();
+    if (fsSyncing && fsSyncDate === reqDate && fsSyncMemberId === reqMemberId) return fsSyncing;
     fsBusy(true);
-    fsSyncing = fetch(fsBase() + '?action=sync', {
+    var mySeq = ++fsSyncSeq;
+    fsSyncDate = reqDate;
+    fsSyncMemberId = reqMemberId;
+    var p = fetch(fsBase() + '?action=sync', {
       method: 'POST',
       headers: fsHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ client_id: fsMemberId(), date: selDate() })
+      body: JSON.stringify({ client_id: reqMemberId, date: reqDate })
     }).then(fsReadJson).then(function (r) {
       var data = r.data || {};
       if (data.error === 'fatsecret_secrets_not_configured' || data.configured === false) {
@@ -2185,10 +2216,15 @@
         showToast('Could not load calories from fatsecret. Please try again in a moment.');
         return { ok: false, reason: data.error || 'failed' };
       }
+      // While waiting, the date changed or a newer sync started — leave the current draft untouched
+      if (mySeq !== fsSyncSeq || selDate() !== reqDate || fsMemberId() !== reqMemberId) {
+        showToast(dateLabelOf(reqDate) + ' fatsecret entries were not applied because the screen switched dates. Please load again.');
+        return { ok: false, reason: 'date-changed', date: reqDate };
+      }
       var k = num(data.kcal);
       k = k === null ? 0 : Math.round(k);
       setKcalFromInput(String(k));
-      fsPending = { date: selDate(), value: k };
+      fsPending = { date: reqDate, value: k };
       showKcalInputValue();
       var kIn = el('m-kcal-input');
       if (kIn) kIn.value = String(k);
@@ -2227,7 +2263,19 @@
         });
         if (nextFsMeals.length > 0) {
           var keptMeals = currentDraftMeals().filter(function (it) { return it.source !== 'fatsecret'; });
-          draft.meals = normalizeMealList(keptMeals.concat(nextFsMeals));
+          var nextMeals = normalizeMealList(keptMeals.concat(nextFsMeals));
+          draft.meals = nextMeals;
+          // Recompute daily totals from the displayed list so the list and the totals never disagree
+          var sum = mealSum(nextMeals);
+          k = sum.kcal; mc = sum.carbs; mp = sum.protein; mf = sum.fat;
+          setKcalFromInput(String(k));
+          if (kIn) kIn.value = String(k);
+          draft.carbs = mc; draft.protein = mp; draft.fat = mf;
+          MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, String(draft[key])); });
+          showMacroInputs(true);
+          fsPending = { date: reqDate, value: k };
+          wroteMacro = true;
+          fsSetRatio(fsRatioOf(mc, mp, mf));
           renderMealsList();
           markDraftDirty();
         }
@@ -2243,11 +2291,14 @@
       showToast('Could not load calories from fatsecret. Please try again in a moment.');
       return { ok: false, reason: String((err && err.message) || err) };
     }).then(function (res) {
-      fsSyncing = null;
-      fsBusy(false);
+      if (mySeq === fsSyncSeq) {
+        fsSyncing = null;
+        fsBusy(false);
+      }
       return res;
     });
-    return fsSyncing;
+    fsSyncing = p;
+    return p;
   }
 
   // Page load: ?fs=connected return syncs right away, otherwise check the status only

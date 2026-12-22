@@ -1825,7 +1825,8 @@
     return n;
   }
   // 항목 하나를 지우고, 남은 항목이 있으면 하루 kcal·탄·단·지를 남은 목록 합계로 다시 맞춘다
-  //   · 목록이 비면 직접 입력해 둔 kcal·탄단지는 건드리지 않는다
+  //   · 마지막 항목을 지워 목록이 비면: 그 항목이 AI·팻시크릿이면 총합도 함께 비워 유령 칼로리가 남지 않게 한다
+  //   · 직접 입력(manual) 항목만 지워 목록이 비면 직접 입력해 둔 kcal·탄단지는 건드리지 않는다
   function deleteMeal(id) {
     if (!id) return false;
     var items = currentDraftMeals();
@@ -1841,6 +1842,13 @@
       if (kIn) kIn.value = String(draft.kcal);
       draft.carbs = sum.carbs; draft.protein = sum.protein; draft.fat = sum.fat;
       MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, String(draft[key])); });
+      showMacroInputs(true);
+    } else if (removed.source === 'ai' || removed.source === 'fatsecret') {
+      // AI·팻시크릿 항목을 모두 지웠으면 하루 총합도 비운다 (직접 입력값은 저장하지 않는다)
+      setKcalFromInput('');
+      var kIn2 = el('m-kcal-input');
+      if (kIn2) kIn2.value = '';
+      MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, ''); });
       showMacroInputs(true);
     }
     markDraftDirty();
@@ -1901,6 +1909,9 @@
 
   // 팻시크릿 동기화는 한 번에 하나만 돈다
   var fsSyncing = null;
+  var fsSyncSeq = 0;          // 요청마다 증가 — 늦게 도착한 이전 날짜 응답을 버린다
+  var fsSyncDate = '';        // 진행 중인 요청의 날짜
+  var fsSyncMemberId = '';    // 진행 중인 요청의 회원 id
   // 팻시크릿에서 막 불러온 값: 클라우드 pull 이 뒤늦게 들어와도 이 값은 지킨다
   var fsPending = null;
 
@@ -2115,18 +2126,38 @@
     return txt;
   }
 
+  // 합계 탄·단·지(g) → 에너지 비율(%) — 팻시크릿 응답과 같은 최대잔여법(정수 합 100)
+  function fsRatioOf(carbs, protein, fat) {
+    var cE = (Number(carbs) || 0) * 4, pE = (Number(protein) || 0) * 4, fE = (Number(fat) || 0) * 9;
+    var sumE = cE + pE + fE;
+    if (!isFinite(sumE) || sumE <= 0) return null;
+    var raw = [cE / sumE * 100, pE / sumE * 100, fE / sumE * 100];
+    var fl = raw.map(function (v) { return Math.floor(v); });
+    var rem = 100 - (fl[0] + fl[1] + fl[2]);
+    var order = [0, 1, 2].sort(function (a, b) { return (raw[b] - fl[b]) - (raw[a] - fl[a]); });
+    for (var i = 0; i < order.length && rem > 0; i++, rem--) fl[order[i]] += 1;
+    return { carbs_pct: fl[0], protein_pct: fl[1], fat_pct: fl[2] };
+  }
+
   // 오늘 칼로리 동기화: 응답 kcal 을 #m-kcal-input 에 채우고, 탄·단·지(g)·비율(%)도 함께 반영한다
+  //   · 요청 시작 시점의 날짜(reqDate)를 기억해, 응답이 오기 전에 날짜가 바뀌면 새 날짜 draft 는 건드리지 않는다
+  //   · 유지된 다른 항목(keptMeals)이 있으면 표시 목록(nextMeals) 합계로 하루 총합을 다시 맞춘다
   function fsSync() {
     if (!fsReady()) {
       showToast(cloudOn() ? '트레이너에게 받은 체크인 링크로 열면 팻시크릿을 연결할 수 있어요.' : '먼저 트레이너에게 클라우드 연결이 포함된 체크인 링크를 받아 주세요.');
       return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
-    if (fsSyncing) return fsSyncing;
+    var reqDate = selDate();
+    var reqMemberId = fsMemberId();
+    if (fsSyncing && fsSyncDate === reqDate && fsSyncMemberId === reqMemberId) return fsSyncing;
     fsBusy(true);
-    fsSyncing = fetch(fsBase() + '?action=sync', {
+    var mySeq = ++fsSyncSeq;
+    fsSyncDate = reqDate;
+    fsSyncMemberId = reqMemberId;
+    var p = fetch(fsBase() + '?action=sync', {
       method: 'POST',
       headers: fsHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ client_id: fsMemberId(), date: selDate() })
+      body: JSON.stringify({ client_id: reqMemberId, date: reqDate })
     }).then(fsReadJson).then(function (r) {
       var data = r.data || {};
       if (data.error === 'fatsecret_secrets_not_configured' || data.configured === false) {
@@ -2142,10 +2173,15 @@
         showToast('팻시크릿에서 칼로리를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
         return { ok: false, reason: data.error || 'failed' };
       }
+      // 응답 대기 중 날짜가 바뀌었거나 새 요청이 시작됐으면 지금 화면의 draft 는 그대로 둔다
+      if (mySeq !== fsSyncSeq || selDate() !== reqDate || fsMemberId() !== reqMemberId) {
+        showToast(dateLabelOf(reqDate) + ' 팻시크릿 기록은 화면이 다른 날짜로 바뀌어 반영하지 않았어요. 다시 불러와 주세요.');
+        return { ok: false, reason: 'date-changed', date: reqDate };
+      }
       var k = num(data.kcal);
       k = k === null ? 0 : Math.round(k);
       setKcalFromInput(String(k));
-      fsPending = { date: selDate(), value: k };
+      fsPending = { date: reqDate, value: k };
       showKcalInputValue();
       var kIn = el('m-kcal-input');
       if (kIn) kIn.value = String(k);
@@ -2184,7 +2220,19 @@
         });
         if (nextFsMeals.length > 0) {
           var keptMeals = currentDraftMeals().filter(function (it) { return it.source !== 'fatsecret'; });
-          draft.meals = normalizeMealList(keptMeals.concat(nextFsMeals));
+          var nextMeals = normalizeMealList(keptMeals.concat(nextFsMeals));
+          draft.meals = nextMeals;
+          // 화면 목록(nextMeals)과 하루 총합이 어긋나지 않게 목록에서 다시 합산한다 (AI·직접 항목 유지분 포함)
+          var sum = mealSum(nextMeals);
+          k = sum.kcal; mc = sum.carbs; mp = sum.protein; mf = sum.fat;
+          setKcalFromInput(String(k));
+          if (kIn) kIn.value = String(k);
+          draft.carbs = mc; draft.protein = mp; draft.fat = mf;
+          MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, String(draft[key])); });
+          showMacroInputs(true);
+          fsPending = { date: reqDate, value: k };
+          wroteMacro = true;
+          fsSetRatio(fsRatioOf(mc, mp, mf));
           renderMealsList();
           markDraftDirty();
         }
@@ -2200,11 +2248,14 @@
       showToast('팻시크릿에서 칼로리를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
       return { ok: false, reason: String((err && err.message) || err) };
     }).then(function (res) {
-      fsSyncing = null;
-      fsBusy(false);
+      if (mySeq === fsSyncSeq) {
+        fsSyncing = null;
+        fsBusy(false);
+      }
       return res;
     });
-    return fsSyncing;
+    fsSyncing = p;
+    return p;
   }
 
   // 페이지 로드: ?fs=connected 복귀이면 바로 sync, 아니면 연결 상태만 확인

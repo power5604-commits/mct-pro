@@ -191,9 +191,19 @@ function fsEntryKcal(v: unknown): number {
 }
 
 function fsEntryName(item: Record<string, unknown>): string {
-  const raw = item?.food_entry_name ?? item?.food_name ?? item?.name ?? item?.food_entry_description ?? "";
-  const s = String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_MEAL_NAME).trim();
-  return s || "음식";
+  // 빈 문자열·공백만 있는 이름은 없는 것으로 보고 다음 후보 필드로 넘어간다 (food_entry_name → food_name → name → description)
+  const candidates = [
+    item?.food_entry_name,
+    item?.food_name,
+    item?.name,
+    item?.food_entry_description,
+  ];
+  for (const raw of candidates) {
+    if (raw === null || raw === undefined) continue;
+    const s = String(raw).replace(/\s+/g, " ").trim().slice(0, MAX_MEAL_NAME).trim();
+    if (s) return s;
+  }
+  return "음식";
 }
 
 function fsEntryGram(v: unknown): number {
@@ -507,25 +517,10 @@ Deno.serve(async (req: Request) => {
       : rawEntry
       ? [rawEntry]
       : [];
-    const totalKcal = Math.round(
-      entries.reduce((sum: number, item: Record<string, unknown>) => {
-        const cal = Number(item?.calories ?? 0);
-        return sum + (Number.isFinite(cal) ? cal : 0);
-      }, 0),
-    );
-    // 탄·단·지(g): 항목별 carbohydrate · protein · fat 합계 (소수 1자리)
-    const carbs = round1(
-      entries.reduce((sum, item) => sum + fsGram(item?.carbohydrate), 0),
-    );
-    const protein = round1(
-      entries.reduce((sum, item) => sum + fsGram(item?.protein), 0),
-    );
-    const fat = round1(
-      entries.reduce((sum, item) => sum + fsGram(item?.fat), 0),
-    );
-    const macro_ratio = macroRatio(carbs, protein, fat);
 
-    // 음식 목록(entries): 항목별 이름·kcal·탄단지·식사 구분 — 최대 50개, 기존 필드는 그대로 유지
+    // 음식 목록(entries): 항목별 이름·kcal·탄단지·식사 구분 — 최대 50개, 기존 필드는 그대로 유지 (v9)
+    //   · 하루 총합(kcal·탄·단·지·비율)도 이 정제된 mealEntries 와 같은 규칙·같은 50개 상한으로 합산해
+    //     응답의 total 과 entries 합계가 항상 일치한다 (entries_count 는 팻시크릿 원본 전체 개수 그대로)
     const mealEntries = entries.slice(0, MAX_MEAL_ENTRIES).map((item) => ({
       name: fsEntryName(item),
       kcal: fsEntryKcal(item?.calories),
@@ -534,6 +529,15 @@ Deno.serve(async (req: Request) => {
       fat: fsEntryGram(item?.fat),
       meal: fsMealLabel(item?.meal),
     }));
+    const totalKcal = mealEntries.reduce((sum, item) => sum + item.kcal, 0);
+    const carbs = round1(
+      mealEntries.reduce((sum, item) => sum + item.carbs, 0),
+    );
+    const protein = round1(
+      mealEntries.reduce((sum, item) => sum + item.protein, 0),
+    );
+    const fat = round1(mealEntries.reduce((sum, item) => sum + item.fat, 0));
+    const macro_ratio = macroRatio(carbs, protein, fat);
 
     return jsonRes({
       ok: true,

@@ -788,7 +788,7 @@
       </span>
     </div>
     <div class="sub-title" style="margin-top:0"><span>Email</span></div>
-    <input class="input-box" id="gate-email" type="email" value="power5604@gmail.com" autocomplete="username" spellcheck="false" aria-label="Trainer email">
+    <input class="input-box" id="gate-email" type="email" value="" placeholder="trainer@example.com" autocomplete="username" spellcheck="false" aria-label="Trainer email">
     <div class="sub-title"><span>Password</span></div>
     <input class="input-box" id="gate-password" type="password" autocomplete="current-password" aria-label="Trainer password">
     <div class="cloud-status" id="gate-status">Sign in to sync your member list, goals, routines and prescriptions to the cloud (pt_clients) across devices.</div>
@@ -1273,7 +1273,7 @@
       <button class="icon-btn" id="auth-close" type="button" aria-label="Close">✕</button>
     </div>
     <div class="sub-title" style="margin-top:0"><span>Email</span></div>
-    <input class="input-box" id="auth-email" type="email" value="power5604@gmail.com" autocomplete="username" spellcheck="false">
+    <input class="input-box" id="auth-email" type="email" value="" placeholder="trainer@example.com" autocomplete="username" spellcheck="false">
     <div class="sub-title"><span>Password</span></div>
     <input class="input-box" id="auth-password" type="password" autocomplete="current-password">
     <div class="cloud-status" id="auth-status">Sign in to keep the member list, goals, routines and prescriptions in the cloud (pt_clients) and open them the same on any phone or PC.</div>
@@ -5703,6 +5703,28 @@
   }
   function authOn() { return !!(authSession && authSession.access_token); }
   function authEmail() { return String((authSession && authSession.email) || ''); }
+  var AUTH_EMAIL_KEY = 'mct_trainer_last_email_v1';
+  // Recall the email only from this browser's localStorage after a previous sign-in — never hardcoded in HTML
+  function authRememberEmail(email) {
+    var em = String(email || '').trim();
+    if (!em) return '';
+    try { localStorage.setItem(AUTH_EMAIL_KEY, em); } catch (e) {}
+    return em;
+  }
+  function authRecallEmail() {
+    var em = authSession && authSession.email ? String(authSession.email) : '';
+    if (!em) { try { em = String(localStorage.getItem(AUTH_EMAIL_KEY) || ''); } catch (e) {} }
+    return String(em || '').trim();
+  }
+  function authPrefillEmail() {
+    var em = authRecallEmail();
+    if (!em) return '';
+    ['gate-email', 'auth-email'].forEach(function (id) {
+      var n = el(id);
+      if (n && !String(n.value || '').trim()) n.value = em;
+    });
+    return em;
+  }
   function authSetStatus(text, kind) {
     ['auth-status', 'gate-status'].forEach(function (id) {
       var n = el(id);
@@ -5789,7 +5811,10 @@
     var m = el('trainer-auth-modal');
     if (m) m.hidden = false;
     var e = el('auth-email');
-    if (e && !String(e.value || '').trim()) e.value = 'power5604@gmail.com';
+    if (e && !String(e.value || '').trim()) {
+      var recall = (el('gate-email') && String(el('gate-email').value || '').trim()) || authRecallEmail();
+      if (recall) e.value = recall;
+    }
     authSetStatus(authOn() ? ('Signed in · ' + authEmail()) : 'Sign in to keep the member list, goals, routines and prescriptions in the cloud (pt_clients) and open them the same on any phone or PC.');
     return true;
   }
@@ -5821,6 +5846,7 @@
         email: (d.user && d.user.email) || email,
         expires_at: Date.now() + (Number(d.expires_in) || 3600) * 1000
       });
+      authRememberEmail(authEmail() || email);
       authPushed = {};
       if (pwEl) pwEl.value = '';
       authModalClose();
@@ -5853,6 +5879,7 @@
           email: (d.user && d.user.email) || email,
           expires_at: Date.now() + (Number(d.expires_in) || 3600) * 1000
         });
+        authRememberEmail(authEmail() || email);
         authPushed = {};
         if (pwEl) pwEl.value = '';
         authModalClose();
@@ -5860,6 +5887,7 @@
         return authSync(true).then(function () { return { ok: true, email: authEmail() }; });
       }
       if (res.ok) {
+        authRememberEmail(email);
         authSetStatus('Confirmation email sent. Open its link, then sign in.', 'ok');
         return { ok: true, confirm: true };
       }
@@ -7110,6 +7138,7 @@
     loadCloudConfig();
     authLoad();
     authGateApply();
+    authPrefillEmail();
     loadUI();
     appState = loadState();
     if (!appState.members.length) appState.members.push(createMember('Member'));

@@ -89,7 +89,7 @@ comment on column public.pt_checkins.renewal_intent is '회원이 고른 재등�
 comment on column public.pt_checkins.period is '여성 회원 전용 🩸 생리 중 표시 (날짜별 boolean, 기본 false · 회원 체크인에서만 켜고 끔)';
 comment on column public.pt_checkins.workouts is '회원 운동일지 JSONB (daily/dailyLogs: 하루 단위 자유 일일 일지·태그·종목·세트별 무게/횟수/RPE/메모 + 레거시 two/twox2/three 분할별 기록 + homework: 오늘 숙제 완료·조절 중량 + weekDone: 이번 주 회차 완료)';
 comment on column public.pt_checkins.macros is '회원이 입력한 하루 탄수화물·단백질·지방(g) JSONB — {"carbs": number, "protein": number, "fat": number} | null (미입력 시 null, AI 식단 추정 + 더하기/덮어쓰기를 포함해 회원 체크인에서만 기록)';
-comment on column public.pt_checkins.meals is '회원이 하루 동안 먹은 음식 목록 JSONB — [{id, name, kcal, carbs, protein, fat, source: ai|fatsecret|manual, at}] (최대 50개, 사진 미저장)'
+comment on column public.pt_checkins.meals is '회원이 하루 동안 먹은 음식 목록 JSONB — [{id, name, kcal, carbs, protein, fat, source: ai|fatsecret|manual, at}] (최대 50개, 사진 미저장)';
 -- 2) 인덱스 -----------------------------------------------------------------
 create index if not exists pt_checkins_client_date_idx
   on public.pt_checkins (client_id, log_date desc);
