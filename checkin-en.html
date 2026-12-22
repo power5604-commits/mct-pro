@@ -236,6 +236,72 @@
     background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap;
   }
   .fs-hint { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .ai-meal { margin: 8px 0 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+  .ai-meal-toggle {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border: 0; background: transparent; color: var(--ink); font-family: inherit;
+    font-size: 12.5px; font-weight: 800; padding: 10px 12px; cursor: pointer; text-align: left;
+  }
+  .ai-meal-toggle-hint { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .ai-meal-panel { padding: 0 12px 12px; border-top: 1px solid var(--line); }
+  .ai-meal-panel [hidden] { display: none !important; }
+  .ai-meal-text { margin-top: 10px; }
+  .ai-meal-photo-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ai-photo-btn {
+    border: 1px dashed var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 10px; padding: 7px 11px; font-family: inherit; font-size: 12px;
+    font-weight: 800; cursor: pointer; min-height: 32px;
+  }
+  .ai-photo-btn:active { transform: scale(0.98); }
+  .ai-photo-btn:disabled { opacity: 0.55; cursor: default; }
+  .ai-photo-thumb-wrap { position: relative; display: inline-flex; align-items: center; }
+  .ai-photo-thumb-wrap[hidden] { display: none !important; }
+  .ai-photo-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--surface); }
+  .ai-photo-remove {
+    position: absolute; top: -7px; right: -7px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink); border-radius: 999px; width: 22px; height: 22px; font-size: 11px;
+    font-weight: 800; cursor: pointer; line-height: 1; padding: 0;
+  }
+  .ai-meal-run {
+    width: 100%; margin-top: 10px; border: 1px solid var(--accent); border-radius: 12px;
+    background: var(--accent-soft); color: var(--accent-ink); font-family: inherit;
+    font-size: 13px; font-weight: 800; padding: 11px 12px; cursor: pointer;
+  }
+  .ai-meal-run:active { transform: scale(0.99); }
+  .ai-meal-run:disabled { opacity: 0.6; cursor: default; transform: none; }
+  .ai-meal-run.loading::before {
+    content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px;
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    vertical-align: -1px; animation: ai-meal-spin 0.7s linear infinite;
+  }
+  @keyframes ai-meal-spin { to { transform: rotate(360deg); } }
+  .ai-meal-demo { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--accent-ink); line-height: 1.45; }
+  .ai-meal-error { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--warn-ink); line-height: 1.45; }
+  .ai-meal-result { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .ai-result-list { margin: 0; padding: 0; list-style: none; }
+  .ai-result-item { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .ai-result-item:last-child { border-bottom: 0; }
+  .ai-item-left { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+  .ai-item-name { font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+  .ai-item-portion { font-weight: 700; color: var(--muted); font-size: 11.5px; }
+  .ai-result-item em { font-style: normal; font-weight: 800; white-space: nowrap; }
+  .ai-result-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 800; }
+  .ai-result-total small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .ai-result-edit { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .ai-result-edit label { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .ai-result-edit input {
+    flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 10px; padding: 8px 10px; text-align: right;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 16px; font-weight: 800; outline: none;
+  }
+  .ai-result-edit input:focus { border-color: var(--accent); }
+  .ai-result-edit .unit { font-size: 12px; }
+  .ai-result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+  .ai-result-actions .sec-btn { padding: 11px 8px; font-weight: 800; }
+  .ai-result-actions .ai-apply-overwrite { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+  .ai-result-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .ai-result-disclaimer { margin-top: 4px; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.4; }
   .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .chips.three { grid-template-columns: repeat(3, 1fr); }
   .chip {
@@ -932,6 +998,41 @@
         <button class="fs-btn" type="button" id="m-fs-sync-btn" hidden>🔄 Sync from fatsecret</button>
         <span class="fs-badge" id="m-fs-status" hidden>Connected</span>
         <span class="fs-hint" id="m-fs-hint">Connect once and today’s calories load automatically</span>
+      </div>
+      <!-- 📸 AI Meal Estimator (Supabase Edge Function ai-coach · Gemini) -->
+      <div class="ai-meal" id="m-ai-meal">
+        <button class="ai-meal-toggle" id="m-ai-toggle" type="button" aria-expanded="false" aria-controls="m-ai-panel">
+          <span>📸 AI Meal Estimator</span><span class="ai-meal-toggle-hint">Calories from a photo or text</span>
+        </button>
+        <div class="ai-meal-panel" id="m-ai-panel" hidden>
+          <input class="input-box ai-meal-text" id="m-ai-text" type="text" maxlength="300" autocomplete="off" placeholder="e.g. chicken breast 150g, 1 bowl of rice, americano" aria-label="Food name and amount">
+          <div class="ai-meal-photo-row">
+            <input type="file" id="m-ai-photo-input" accept="image/*" hidden aria-label="Choose a meal photo">
+            <button class="ai-photo-btn" id="m-ai-photo-btn" type="button">📷 Add photo (optional)</button>
+            <span class="ai-photo-thumb-wrap" id="m-ai-thumb-wrap" hidden>
+              <img class="ai-photo-thumb" id="m-ai-thumb" alt="Attached meal photo preview">
+              <button class="ai-photo-remove" id="m-ai-photo-remove" type="button" aria-label="Remove attached photo">✕</button>
+            </span>
+          </div>
+          <button class="ai-meal-run" id="m-ai-run" type="button">✨ Estimate calories</button>
+          <div class="ai-meal-demo" id="m-ai-demo-note" hidden>In demo mode you can preview a sample result instead of calling the real AI.</div>
+          <div class="ai-meal-error" id="m-ai-error" role="alert" hidden></div>
+          <div class="ai-meal-result" id="m-ai-result" hidden>
+            <ul class="ai-result-list" id="m-ai-items"></ul>
+            <div class="ai-result-total"><span id="m-ai-total-kcal">0 kcal</span><small id="m-ai-total-macro"></small></div>
+            <div class="ai-result-edit">
+              <label for="m-ai-kcal-edit">Calories to apply</label>
+              <input id="m-ai-kcal-edit" type="number" inputmode="numeric" min="0" max="15000" step="10" aria-label="Calories to apply">
+              <span class="unit">kcal</span>
+            </div>
+            <div class="ai-result-actions">
+              <button class="sec-btn" id="m-ai-add" type="button">+ Add</button>
+              <button class="sec-btn ai-apply-overwrite" id="m-ai-overwrite" type="button">Overwrite</button>
+            </div>
+            <div class="ai-result-note" id="m-ai-note"></div>
+            <div class="ai-result-disclaimer">AI estimates are approximate and may differ from actual calories and macros.</div>
+          </div>
+        </div>
       </div>
       <div class="steps-note" id="m-kcal-note">Type just the number. Leave it blank to skip today’s calories.</div>
     </div>
@@ -1648,6 +1749,485 @@
     fsStatus();
   }
 
+  // =========================================================================
+  // 3-1. AI meal estimation (Supabase Edge Function ai-coach · Gemini)
+  //   · Lives inside the member check-in card. Estimates are approximate and the
+  //     photo/text is never saved to DB or localStorage (sent from memory on tap only).
+  // =========================================================================
+  var AI_MEAL_MAX_SIDE = 1024;
+  var AI_MEAL_JPEG_QUALITY = 0.8;
+  var AI_MEAL_MAX_FILE_BYTES = 25 * 1024 * 1024;   // max picked file size (before compression)
+  var AI_MEAL_MAX_IMAGE_BYTES = 2500000;            // server limit 2.5MB (after compression)
+  var AI_MEAL_MAX_TEXT = 300;
+  var AI_MEAL_LANG = 'en';
+  var AI_MEAL_LABEL_RUN = '✨ Estimate calories';
+  var AI_MEAL_LABEL_RUNNING = 'Estimating…';
+  var AI_MEAL_CONFIDENCE = {"high": "High", "medium": "Medium", "low": "Low"};
+  var AI_MEAL_MSG = {
+    empty: 'Enter a meal description or attach a photo.',
+    textLong: 'Please keep the description within 300 characters.',
+    notImage: 'Only image files can be attached.',
+    tooLarge: 'The photo is too large. Please choose a smaller one.',
+    photoFailed: 'Could not load the photo. Please try another one.',
+    notLinked: 'Open the check-in link from your trainer to use AI meal estimation.',
+    pinRequired: 'Please check your PIN and try again.',
+    pinLocked: 'PIN is locked for 5 minutes. Please try again later.',
+    unauthorized: 'Authentication failed. Please reopen the check-in link from your trainer.',
+    rateLimited: 'Rate limit reached — please try again shortly.',
+    badKcal: 'Please enter calories as a number to apply.',
+    network: 'Check your network connection and try again.',
+    failed: 'Could not estimate calories. Please try again shortly.'
+  };
+  var AI_MEAL_SAMPLE = {"items": [{"name": "Chicken breast", "portion": "150g", "kcal": 230, "carbs": 0, "protein": 43, "fat": 5}, {"name": "Cooked white rice", "portion": "1 bowl (210g)", "kcal": 315, "carbs": 70, "protein": 6, "fat": 1}, {"name": "Americano", "portion": "1 cup", "kcal": 10, "carbs": 2, "protein": 0, "fat": 0}], "total": {"kcal": 555, "carbs": 72, "protein": 49, "fat": 6}, "confidence": "medium", "note": "Sample result for demo mode. With a real member link, your food and photo are estimated by AI."};
+  var aiMealPhoto = null;       // { mime, base64, dataUrl, width, height } — memory only
+  var aiMealResult = null;      // last estimate { items, total, confidence, note }
+  var aiMealBusy = false;
+  var aiMealPhotoToken = 0;
+  var aiMealRequestSeq = 0;
+
+  function aiMealBase() {
+    var u = cloudCfg && cloudCfg.url ? String(cloudCfg.url) : '';
+    return u ? u.replace(/\/+$/, '') + '/functions/v1/ai-coach' : '';
+  }
+
+  function aiMealDemoMode() {
+    if (demoForced) return true;
+    var m = curMember();
+    return !!(m && m.demo === true);
+  }
+
+  function aiMealReady() {
+    return !!aiMealBase() && !!fsMemberId() && cloudLinked();
+  }
+
+  function aiMealReadJson(res) {
+    return res.text().then(function (txt) {
+      var data = null;
+      try { data = JSON.parse(txt); } catch (e) { data = null; }
+      return { status: res.status, data: data };
+    });
+  }
+
+  function aiMealShowError(text) {
+    var box = el('m-ai-error');
+    if (!box) return false;
+    box.textContent = String(text || '');
+    box.hidden = !text;
+    return !!text;
+  }
+
+  function aiMealClearError() {
+    var box = el('m-ai-error');
+    if (!box) return false;
+    box.textContent = '';
+    box.hidden = true;
+    return true;
+  }
+
+  function aiMealSetBusy(on) {
+    aiMealBusy = !!on;
+    var run = el('m-ai-run');
+    if (run) {
+      run.disabled = !!on;
+      run.classList.toggle('loading', !!on);
+      run.textContent = on ? AI_MEAL_LABEL_RUNNING : AI_MEAL_LABEL_RUN;
+    }
+    var txt = el('m-ai-text');
+    if (txt) txt.disabled = !!on;
+    var ph = el('m-ai-photo-btn');
+    if (ph) ph.disabled = !!on;
+    var rm = el('m-ai-photo-remove');
+    if (rm) rm.disabled = !!on;
+    var add = el('m-ai-add');
+    if (add) add.disabled = !!on;
+    var ow = el('m-ai-overwrite');
+    if (ow) ow.disabled = !!on;
+    return aiMealBusy;
+  }
+
+  function aiMealSyncDemoNote() {
+    var n = el('m-ai-demo-note');
+    if (n) n.hidden = !aiMealDemoMode();
+    return !!(n && n.hidden === false);
+  }
+
+  function aiMealSetOpen(open) {
+    var panel = el('m-ai-panel');
+    if (!panel) return false;
+    var want = !!open;
+    panel.hidden = !want;
+    var tog = el('m-ai-toggle');
+    if (tog) tog.setAttribute('aria-expanded', want ? 'true' : 'false');
+    if (want) aiMealSyncDemoNote();
+    return want;
+  }
+
+  function aiMealTogglePanel() {
+    var panel = el('m-ai-panel');
+    if (!panel) return false;
+    return aiMealSetOpen(panel.hidden === true);
+  }
+
+  function aiMealB64Bytes(b64) {
+    var s = String(b64 || '');
+    var pad = s.slice(-2) === '==' ? 2 : (s.slice(-1) === '=' ? 1 : 0);
+    return Math.floor((s.length / 4) * 3) - pad;
+  }
+
+  function aiMealLoadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('decode-failed')); };
+      img.src = src;
+    });
+  }
+
+  // Photo stays in memory only: compress to max side 1024px JPEG 0.8 (never stored in DB or localStorage)
+  function aiMealCompressFile(file) {
+    var objUrl = '';
+    try { objUrl = URL.createObjectURL(file); } catch (e) { objUrl = ''; }
+    var srcPromise;
+    if (objUrl) {
+      srcPromise = aiMealLoadImage(objUrl);
+    } else {
+      srcPromise = new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () { aiMealLoadImage(String(fr.result || '')).then(resolve, reject); };
+        fr.onerror = function () { reject(new Error('read-failed')); };
+        fr.readAsDataURL(file);
+      });
+    }
+    return srcPromise.then(function (img) {
+      var cv = null;
+      try {
+        var w = img.naturalWidth || img.width || 0;
+        var h = img.naturalHeight || img.height || 0;
+        if (!w || !h) throw new Error('bad-image-size');
+        var scale = Math.min(1, AI_MEAL_MAX_SIDE / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale));
+        var ch = Math.max(1, Math.round(h * scale));
+        cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var ctx = cv.getContext('2d');
+        if (!ctx) throw new Error('no-canvas');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        var dataUrl = String(cv.toDataURL('image/jpeg', AI_MEAL_JPEG_QUALITY) || '');
+        if (!/^data:image\/jpeg;base64,/i.test(dataUrl)) throw new Error('encode-failed');
+        return {
+          mime: 'image/jpeg',
+          base64: dataUrl.slice(dataUrl.indexOf(',') + 1),
+          dataUrl: dataUrl,
+          width: cw,
+          height: ch
+        };
+      } finally {
+        if (cv) { try { cv.width = 0; cv.height = 0; } catch (e) {} }
+        if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
+      }
+    }, function (err) {
+      if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
+      throw err;
+    });
+  }
+
+  function aiMealSyncPhotoUI() {
+    var wrap = el('m-ai-thumb-wrap');
+    var img = el('m-ai-thumb');
+    if (aiMealPhoto) {
+      if (img) img.src = aiMealPhoto.dataUrl;
+      if (wrap) wrap.hidden = false;
+    } else {
+      if (img) { try { img.removeAttribute('src'); } catch (e) {} }
+      if (wrap) wrap.hidden = true;
+    }
+    return !!aiMealPhoto;
+  }
+
+  function aiMealPickPhoto(file) {
+    if (!file) return Promise.resolve({ ok: false, reason: 'no-file' });
+    var ftype = String(file.type || '');
+    var fname = String(file.name || '');
+    // Some mobile pickers leave file.type empty (e.g. HEIC): allow by extension, decoding decides if it is a real image
+    var looksImage = ftype ? /^image\//i.test(ftype) : /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(fname);
+    if (!looksImage) {
+      aiMealShowError(AI_MEAL_MSG.notImage);
+      var badIn = el('m-ai-photo-input');
+      if (badIn) { try { badIn.value = ''; } catch (e) {} }
+      return Promise.resolve({ ok: false, reason: 'not-image' });
+    }
+    if (file.size && file.size > AI_MEAL_MAX_FILE_BYTES) {
+      aiMealShowError(AI_MEAL_MSG.tooLarge);
+      var bigIn = el('m-ai-photo-input');
+      if (bigIn) { try { bigIn.value = ''; } catch (e) {} }
+      return Promise.resolve({ ok: false, reason: 'too-large' });
+    }
+    var token = (aiMealPhotoToken || 0) + 1;
+    aiMealPhotoToken = token;
+    aiMealClearError();
+    return aiMealCompressFile(file).then(function (res) {
+      if (aiMealPhotoToken !== token) return { ok: false, reason: 'superseded' };
+      if (aiMealB64Bytes(res.base64) > AI_MEAL_MAX_IMAGE_BYTES) {
+        aiMealShowError(AI_MEAL_MSG.tooLarge);
+        return { ok: false, reason: 'too-large' };
+      }
+      aiMealPhoto = res;
+      aiMealSyncPhotoUI();
+      var inp = el('m-ai-photo-input');
+      if (inp) { try { inp.value = ''; } catch (e) {} }
+      return { ok: true, photo: res };
+    }).catch(function (err) {
+      if (aiMealPhotoToken === token) {
+        aiMealShowError(AI_MEAL_MSG.photoFailed);
+        var inp2 = el('m-ai-photo-input');
+        if (inp2) { try { inp2.value = ''; } catch (e) {} }
+      }
+      return { ok: false, reason: String((err && err.message) || 'failed') };
+    });
+  }
+
+  function aiMealRemovePhoto() {
+    aiMealPhotoToken = (aiMealPhotoToken || 0) + 1;
+    aiMealPhoto = null;
+    aiMealSyncPhotoUI();
+    var inp = el('m-ai-photo-input');
+    if (inp) { try { inp.value = ''; } catch (e) {} }
+    return true;
+  }
+
+  // Test/recovery helper: set a JPEG/PNG/WebP data URL directly (the app uses the file picker -> aiMealPickPhoto compression)
+  function aiMealSetPhotoData(dataUrl) {
+    var s = String(dataUrl || '');
+    var m = /^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/i.exec(s);
+    if (!m) return false;
+    var mime = /jpg/i.test(m[1]) ? 'image/jpeg' : m[1].toLowerCase();
+    aiMealPhoto = { mime: mime, base64: m[2], dataUrl: s, width: 0, height: 0 };
+    aiMealSyncPhotoUI();
+    aiMealClearError();
+    return true;
+  }
+
+  function aiMealSampleResult() {
+    return JSON.parse(JSON.stringify(AI_MEAL_SAMPLE));
+  }
+
+  function aiMealCleanMacro(v) {
+    var n = num(v);
+    if (n === null || !isFinite(n)) return 0;
+    return Math.max(0, Math.min(1000, Math.round(n * 10) / 10));
+  }
+
+  function aiMealCleanResult(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var items = [];
+    var list = Array.isArray(raw.items) ? raw.items.slice(0, 20) : [];
+    list.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var kcal = num(it.kcal);
+      var name = String(it.name === undefined || it.name === null ? '' : it.name).trim().slice(0, 80);
+      if (!name && (kcal === null || kcal <= 0)) return;
+      items.push({
+        name: name || 'Food',
+        portion: String(it.portion === undefined || it.portion === null ? '' : it.portion).trim().slice(0, 60),
+        kcal: kcal === null || !isFinite(kcal) ? 0 : Math.max(0, Math.min(5000, Math.round(kcal))),
+        carbs: aiMealCleanMacro(it.carbs),
+        protein: aiMealCleanMacro(it.protein),
+        fat: aiMealCleanMacro(it.fat)
+      });
+    });
+    var tot = { kcal: 0, carbs: 0, protein: 0, fat: 0 };
+    items.forEach(function (it) {
+      tot.kcal += it.kcal; tot.carbs += it.carbs; tot.protein += it.protein; tot.fat += it.fat;
+    });
+    tot.kcal = Math.round(tot.kcal);
+    tot.carbs = Math.round(tot.carbs * 10) / 10;
+    tot.protein = Math.round(tot.protein * 10) / 10;
+    tot.fat = Math.round(tot.fat * 10) / 10;
+    var conf = (raw.confidence === 'high' || raw.confidence === 'low') ? raw.confidence : 'medium';
+    var note = String(raw.note === undefined || raw.note === null ? '' : raw.note).trim().slice(0, 240);
+    return { items: items, total: tot, confidence: conf, note: note };
+  }
+
+  function aiMealConfidenceLabel(c) {
+    return AI_MEAL_CONFIDENCE[c] || AI_MEAL_CONFIDENCE.medium;
+  }
+
+  function aiMealG(v) {
+    var n = Number(v);
+    if (!isFinite(n)) n = 0;
+    return String(Math.round(n * 10) / 10);
+  }
+
+  function aiMealMacroText(tot) {
+    return 'Carbs ' + aiMealG(tot.carbs) + 'g · Protein ' + aiMealG(tot.protein) + 'g · Fat ' + aiMealG(tot.fat) + 'g';
+  }
+
+  function aiMealNoteText(res) {
+    var conf = 'Confidence: ' + aiMealConfidenceLabel(res.confidence);
+    return res.note ? (conf + ' · ' + res.note) : conf;
+  }
+
+  function aiMealAddToast(val, next) {
+    return 'Added ' + fmtInt(val) + ' kcal (' + fmtInt(next) + ' kcal total)';
+  }
+
+  function aiMealOverwriteToast(next) {
+    return 'Calories set to ' + fmtInt(next) + ' kcal';
+  }
+
+  function aiMealRenderResult(res) {
+    if (!res) return false;
+    aiMealResult = res;
+    var list = el('m-ai-items');
+    if (list) {
+      while (list.firstChild) list.removeChild(list.firstChild);
+      (res.items || []).forEach(function (it) {
+        var li = document.createElement('li');
+        li.className = 'ai-result-item';
+        var left = document.createElement('div');
+        left.className = 'ai-item-left';
+        var nm = document.createElement('b');
+        nm.className = 'ai-item-name';
+        nm.textContent = String(it.name || '');
+        left.appendChild(nm);
+        if (it.portion) {
+          var pt = document.createElement('span');
+          pt.className = 'ai-item-portion';
+          pt.textContent = String(it.portion);
+          left.appendChild(pt);
+        }
+        var kc = document.createElement('em');
+        kc.textContent = fmtInt(it.kcal) + ' kcal';
+        li.appendChild(left);
+        li.appendChild(kc);
+        list.appendChild(li);
+      });
+    }
+    var tot = res.total || { kcal: 0, carbs: 0, protein: 0, fat: 0 };
+    setText('m-ai-total-kcal', fmtInt(tot.kcal) + ' kcal');
+    setText('m-ai-total-macro', aiMealMacroText(tot));
+    var ed = el('m-ai-kcal-edit');
+    if (ed) ed.value = String(Math.round(num(tot.kcal) || 0));
+    setText('m-ai-note', aiMealNoteText(res));
+    var box = el('m-ai-result');
+    if (box) box.hidden = false;
+    return true;
+  }
+
+  function aiMealShowResult(res) {
+    aiMealClearError();
+    return aiMealRenderResult(aiMealCleanResult(res));
+  }
+
+  function aiMealErrorText(status, data) {
+    var e = data && typeof data === 'object' ? String(data.error || '') : '';
+    if (status === 401) {
+      if (e === 'pin_locked') return AI_MEAL_MSG.pinLocked;
+      if (e === 'pin_required') return AI_MEAL_MSG.pinRequired;
+      return AI_MEAL_MSG.unauthorized;
+    }
+    if (status === 429) return (data && data.message) ? String(data.message) : AI_MEAL_MSG.rateLimited;
+    if (status === 413) return AI_MEAL_MSG.tooLarge;
+    if (data && typeof data.message === 'string' && data.message) return data.message;
+    return AI_MEAL_MSG.failed;
+  }
+
+  function aiMealEstimate() {
+    if (aiMealBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    aiMealClearError();
+    var txtEl = el('m-ai-text');
+    var text = txtEl ? String(txtEl.value || '').replace(/\s+/g, ' ').trim() : '';
+    if (text.length > AI_MEAL_MAX_TEXT) {
+      aiMealShowError(AI_MEAL_MSG.textLong);
+      return Promise.resolve({ ok: false, reason: 'text-long' });
+    }
+    if (!text && !aiMealPhoto) {
+      aiMealShowError(AI_MEAL_MSG.empty);
+      return Promise.resolve({ ok: false, reason: 'empty' });
+    }
+
+    // Demo mode: show a sample result without calling the real AI
+    if (aiMealDemoMode()) {
+      aiMealShowResult(aiMealSampleResult());
+      return Promise.resolve({ ok: true, demo: true, result: aiMealResult });
+    }
+    if (!aiMealReady()) {
+      aiMealShowError(AI_MEAL_MSG.notLinked);
+      return Promise.resolve({ ok: false, reason: 'not-linked' });
+    }
+
+    var payload = { action: 'estimate_meal', client_id: fsMemberId(), lang: AI_MEAL_LANG, text: text };
+    if (aiMealPhoto) {
+      payload.image_base64 = aiMealPhoto.base64;
+      payload.image_mime = aiMealPhoto.mime;
+    }
+    var seq = ++aiMealRequestSeq;
+    aiMealSetBusy(true);
+    return fetch(aiMealBase(), {
+      method: 'POST',
+      headers: cloudHeaders(curMember(), { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload)
+    }).then(aiMealReadJson).then(function (r) {
+      if (seq !== aiMealRequestSeq) return { ok: false, reason: 'superseded' };
+      var data = r.data;
+      if (r.status === 200 && data && data.ok === true && data.result) {
+        if (aiMealShowResult(data.result)) return { ok: true, result: aiMealResult };
+        aiMealShowError(AI_MEAL_MSG.failed);
+        return { ok: false, reason: 'bad-result' };
+      }
+      var msg = aiMealErrorText(r.status, data);
+      aiMealShowError(msg);
+      return { ok: false, status: r.status, reason: (data && data.error) || 'failed', message: msg };
+    }).catch(function () {
+      if (seq === aiMealRequestSeq) aiMealShowError(AI_MEAL_MSG.network);
+      return { ok: false, reason: 'network' };
+    }).then(function (out) {
+      aiMealSetBusy(false);
+      return out;
+    });
+  }
+
+  // 'add' = add to the current intake kcal · 'overwrite' = replace with the (editable) estimate
+  function aiMealApply(mode) {
+    if (!aiMealResult) return false;
+    var ed = el('m-ai-kcal-edit');
+    var raw = ed ? String(ed.value === null || ed.value === undefined ? '' : ed.value).replace(/,/g, '').trim() : '';
+    var n = raw === '' ? NaN : Number(raw);
+    if (isNaN(n) || n < 0) {
+      aiMealShowError(AI_MEAL_MSG.badKcal);
+      return false;
+    }
+    var val = Math.min(15000, Math.max(0, Math.round(n)));
+    var cur = num(draft.kcal);
+    cur = cur === null ? 0 : Math.max(0, Math.round(cur));
+    var next = mode === 'add' ? Math.min(15000, cur + val) : val;
+    setKcalFromInput(String(next));
+    var kIn = el('m-kcal-input');
+    if (kIn) kIn.value = String(draft.kcal);
+    aiMealClearError();
+    showToast(mode === 'add' ? aiMealAddToast(val, next) : aiMealOverwriteToast(next));
+    return draft.kcal;
+  }
+
+  // On date change drop the previous estimate/photo so calories never mix across dates
+  function aiMealResetForDate() {
+    aiMealRequestSeq = (aiMealRequestSeq || 0) + 1;
+    aiMealPhotoToken = (aiMealPhotoToken || 0) + 1;
+    aiMealResult = null;
+    aiMealPhoto = null;
+    var txt = el('m-ai-text');
+    if (txt) txt.value = '';
+    aiMealSyncPhotoUI();
+    var res = el('m-ai-result');
+    if (res) res.hidden = true;
+    var list = el('m-ai-items');
+    if (list) { while (list.firstChild) list.removeChild(list.firstChild); }
+    aiMealClearError();
+    return true;
+  }
+
   function uuidV4() {
     try {
       if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
@@ -2227,7 +2807,7 @@
     var next = clampLogDate(raw);
     var changed = next !== checkinDate;
     checkinDate = next;
-    if (changed) fsPending = null;
+    if (changed) { fsPending = null; aiMealResetForDate(); }
     syncDraft(true);
     renderAll();
     return checkinDate;
@@ -6031,6 +6611,23 @@
     on('m-kcal-input', 'input', function (e) { setKcalFromInput(e.target.value); });
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
+    // AI meal estimation (photo/text -> Gemini)
+    on('m-ai-toggle', 'click', function () { aiMealTogglePanel(); });
+    on('m-ai-photo-btn', 'click', function () {
+      var aiPhotoInp = el('m-ai-photo-input');
+      if (aiPhotoInp) aiPhotoInp.click();
+    });
+    on('m-ai-photo-input', 'change', function (e) {
+      var aiFile = e && e.target && e.target.files && e.target.files[0];
+      if (aiFile) aiMealPickPhoto(aiFile);
+      else if (e && e.target) { try { e.target.value = ''; } catch (err) {} }
+    });
+    on('m-ai-photo-remove', 'click', function () { aiMealRemovePhoto(); });
+    on('m-ai-run', 'click', function () { aiMealEstimate(); });
+    on('m-ai-add', 'click', function () { aiMealApply('add'); });
+    on('m-ai-overwrite', 'click', function () { aiMealApply('overwrite'); });
+    on('m-ai-text', 'input', function () { aiMealClearError(); });
+    on('m-ai-kcal-edit', 'input', function () { aiMealClearError(); });
     on('m-save', 'click', function () { saveCheckin({ date: selDate() }); });
     on('m-period-toggle', 'click', function () { setPeriod(); });
     on('m-video-url', 'input', function (e) { draft.videoUrl = e.target.value; markDraftDirty(); });
@@ -6292,6 +6889,28 @@
     langSwitch: { target: langSwitchTarget, go: goLangSwitch }, // One-touch KO/EN switch: swap only the file name and keep the query and hash
     syncDraft: syncDraft,
     applyRoute: applyRoute,
+    aiMeal: {
+      open: function () { return aiMealSetOpen(true); },
+      close: function () { return aiMealSetOpen(false); },
+      toggle: aiMealTogglePanel,
+      estimate: aiMealEstimate,
+      apply: aiMealApply,
+      pickPhoto: aiMealPickPhoto,
+      setPhotoData: aiMealSetPhotoData,
+      removePhoto: aiMealRemovePhoto,
+      reset: aiMealResetForDate,
+      showResult: aiMealShowResult,
+      normalize: aiMealCleanResult,
+      result: function () { return aiMealResult; },
+      photo: function () { return aiMealPhoto; },
+      isDemo: aiMealDemoMode,
+      busy: function () { return aiMealBusy; },
+      sample: aiMealSampleResult,
+      base: aiMealBase,
+      panelOpen: function () { var p = el('m-ai-panel'); return !!p && p.hidden === false; },
+      resultVisible: function () { var r = el('m-ai-result'); return !!r && r.hidden === false; },
+      errorText: function () { var e = el('m-ai-error'); return e && e.hidden === false ? String(e.textContent || '') : ''; }
+    },
     fatsecret: {
       status: fsStatus,
       sync: fsSync,
