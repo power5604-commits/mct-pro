@@ -24,8 +24,16 @@
 //
 // 모델 (2026-12-22 무료 키로 라이브 확인)
 //   · gemini-2.5-flash-lite / gemini-2.5-flash → 404 (신규 사용자 제공 종료)
-//   · gemini-3.5-flash-lite → 텍스트 · 이미지 모두 200 OK
+//   · gemini-3.5-flash-lite → 텍스트 · 이미지 모두 200 OK (~5초)
+//   · gemini-3.5-flash · gemini-3.8-flash → 무료 키에서 20초 이상(thinking 설정과 무관) → 회원 25초 스피너에 너무 느림
 //   · GEMINI_MODEL 환경변수로 바꿀 수 있고 기본값은 gemini-3.5-flash-lite
+//   · GEMINI_FALLBACK_MODEL(선택): 주 모델과 다르면 429 · 503 · 타임아웃 시 그 모델로 1회 재시도
+//
+// 추정 정확도 (2026-12-22 업그레이드)
+//   · 응답 스키마 속성 순서를 "판단 순서"로 고정: name → est_grams → cooking_method →
+//     basis_per_100g → portion → carbs → protein → fat → kcal (kcal 은 맨 마지막)
+//   · 회원 화면에 돌려주는 정리 결과(items[])는 기존 { name, portion, kcal, carbs, protein, fat }
+//     그대로라서 구버전 클라이언트와 100% 호환된다.
 // ============================================================================
 
 const CORS_HEADERS: Record<string, string> = {
@@ -36,6 +44,7 @@ const CORS_HEADERS: Record<string, string> = {
 };
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const MODEL_NAME_RE = /^[a-z0-9._-]{3,80}$/i;
 const MAX_BODY_BYTES = 4 * 1024 * 1024; // JSON 본문 상한 (이미지 2.5MB base64 ≈ 3.4MB + 여유)
 const MAX_TEXT_CHARS = 300;
 const MAX_IMAGE_BYTES = 2_500_000; // 디코딩 후 사진 원본 상한 2.5MB
@@ -322,15 +331,30 @@ const RESPONSE_SCHEMA = {
       type: "ARRAY",
       items: {
         type: "OBJECT",
+        // 속성 순서 = 모델이 채우는 판단 순서 (kcal 을 맨 마지막에 둔다)
+        //   name → est_grams → cooking_method → basis_per_100g → portion → carbs → protein → fat → kcal
         properties: {
           name: { type: "STRING" },
+          est_grams: { type: "NUMBER" },
+          cooking_method: { type: "STRING" },
+          basis_per_100g: { type: "STRING" },
           portion: { type: "STRING" },
-          kcal: { type: "NUMBER" },
           carbs: { type: "NUMBER" },
           protein: { type: "NUMBER" },
           fat: { type: "NUMBER" },
+          kcal: { type: "NUMBER" },
         },
-        required: ["name", "portion", "kcal", "carbs", "protein", "fat"],
+        required: [
+          "name",
+          "est_grams",
+          "cooking_method",
+          "basis_per_100g",
+          "portion",
+          "carbs",
+          "protein",
+          "fat",
+          "kcal",
+        ],
       },
     },
     total: {
@@ -354,13 +378,15 @@ function systemPrompt(lang: Lang): string {
     return [
       "You are a nutrition estimation assistant inside a fitness check-in app. Estimate calories (kcal) and macronutrients (carbs, protein, fat in grams) for the food the user describes and/or photographs.",
       "MANDATORY RULES — STRICT, NON-NEGOTIABLE (follow every one of them):",
+      "0. STEP-BY-STEP ESTIMATION ORDER (decide every item's fields in this exact order and emit kcal last): (1) name — food name (2) est_grams — actual weight in grams estimated from bowls, spoons, chopsticks or hand size in the photo, or from standard Korean serving sizes (e.g. a steamed-rice bowl is 210g, palm-sized meat about 100g) (3) cooking_method — one of raw / boiled / steamed / grilled / stir-fried / deep-fried / soup / drink (4) basis_per_100g — short kcal basis per 100g (e.g. \"110 kcal per 100g\") (5) portion — human-friendly display portion (e.g. \"1 bowl 210g\") (6) carbs -> protein -> fat -> kcal. kcal must agree with est_grams x basis_per_100g and with carbs*4 + protein*4 + fat*9.",
+      "Watch especially for common undercount traps: fried batter and dipping sauces, fat in soup broth, syrups and cream in cafe drinks, stir-fry oil, and restaurant/delivery rice bowls (gonggibap 210g is about 300-315 kcal).",
       "1. WHOLE-PHOTO RULE FOR GROUP/SHARED MEALS (CRITICAL): Unless the user's text explicitly states what share they ate (e.g. \"half\", \"shared by 3\", \"only 1/3\"), ALWAYS estimate 100% of the visible food in the photo/table — never silently assume a single-person serving on a shared plate. In that case, state \"whole photo basis\" in note. If the user explicitly states their share, apply that share and say so in note.",
       "2. HIDDEN CALORIES: Unless the text explicitly says \"no oil\", \"unsweetened\" or \"no sauce\", include realistic Korean restaurant/home-cooking defaults for cooking oil (stir-fried, pan-fried, grilled), salad dressing, dipping sauces (ssamjang, mayo, tartar sauce, etc.) and fat in soups/stews. Do NOT systematically underestimate.",
       "3. RAW VS. COOKED WEIGHT & KOREAN SERVING STANDARD: Treat ambiguous meat/rice weights consistently: generic/packaged labels such as \"chicken breast 150g\" mean the standard raw/label weight unless \"cooked / grilled / after cooking\" is stated. A Korean steamed-rice bowl (gonggibap 210g) is about 300–315 kcal. Restaurant/delivery bowls should reflect realistic Korean portion sizes rather than undersized textbook portions. State any major assumption briefly in note.",
       "4. MACRO-CALORIE CONSISTENCY & UNCERTAINTY: Keep each item's kcal consistent with carbs*4 + protein*4 + fat*9 (within rounding tolerance). For ambiguous items where sugar/oil/remaining broth cannot be verified visually (e.g. sweetened iced latte/coffee, soup oil, obscured fillings), set confidence to \"low\" and briefly state the assumption in note.",
       "5. SAFETY BOUNDARY: Never give medical diagnoses, allergy clearance, or clinical/prescription diet advice. Return empty items (the app maps that to a no-food-detected response) for non-food inputs.",
       "- If amounts are missing, use realistic Korean serving sizes and standard nutrition data.",
-      "- Return 1 to 12 items. Each item has a short name, a portion description, kcal and carbs/protein/fat in grams (numbers only).",
+      "- Return 1 to 12 items. Fill every field from rule 0 in order (name, est_grams, cooking_method, basis_per_100g, portion, carbs, protein, fat, kcal; numbers only for numeric fields).",
       "- total must equal the sum of all items.",
       "- confidence: high (food and amounts are clear), medium (some amounts guessed), low (vague, unrecognized, or ambiguous items as in rule 4).",
       "- note: one short helpful sentence about your assumptions (include \"whole photo basis\" when rule 1 applies); empty string if none.",
@@ -372,13 +398,15 @@ function systemPrompt(lang: Lang): string {
   return [
     "너는 피트니스 체크인 앱 안의 영양 추정 도우미다. 사용자가 설명하거나 사진으로 보여 준 음식의 칼로리(kcal)와 탄수화물·단백질·지방(g)을 추정해라.",
     "반드시 지켜야 할 규칙 — 엄격·필수 (하나도 예외 없이 모두 따라라):",
+    "0. 단계별 추정 순서 (items의 각 항목을 반드시 이 순서로 하나씩 정하고 kcal은 맨 마지막에 낸다): ① name — 음식 이름 ② est_grams — 사진 속 그릇·숟가락·젓가락·손 크기, 또는 한국 표준 1인분 기준으로 실제 무게(g) 추정 (예: 공깃밥 210g, 손바닥만 한 고기 100g) ③ cooking_method — 생/삶음/찜/구이/볶음/튀김/국물/음료 중 하나 ④ basis_per_100g — 100g당 kcal 기준을 짧게 (예: \"100g당 110kcal\") ⑤ portion — 화면에 보여 줄 분량 (예: \"1공기 210g\") ⑥ carbs → protein → fat → kcal 순서. kcal은 est_grams × basis_per_100g 과 carbs*4 + protein*4 + fat*9 에 모두 맞아야 한다.",
+    "자주 과소 추정하는 함정을 특히 조심해라: 튀김옷·튀김 소스, 국물 기름, 카페 음료의 시럽·크림, 볶음 요리의 기름, 식당·배달의 공깃밥 210g(약 300~315kcal).",
     "1. 단체·공유 식사는 사진 전체 기준 (매우 중요): 사용자 글이 자기 몫을 명시적으로 말하지 않은 한(예: \"반만 먹음\", \"3명이서 쉐어\", \"1/3만\"), 사진이나 테이블에 보이는 음식 전체의 100%를 기준으로 추정해라. 공유 접시를 임의로 1인분 기준으로 줄여 추정하지 마라. 이 경우 note에 \"전체 기준\"이라고 적어라. 사용자가 자기 몫을 명시하면 그 몫을 적용하고 note에 적어라.",
     "2. 숨은 칼로리: 글이 \"노오일\", \"무가당\", \"소스 없음\"이라고 명시하지 않은 한, 조리용 기름(볶음·부침·구이), 샐러드 드레싱, 쌈장·마요네즈·타르타르 등 찍어 먹는 소스, 국·찌개의 국물 기름을 한국 식당·가정식의 현실적인 기본값으로 반드시 포함해라. 체계적으로 과소 추정하지 마라.",
     "3. 생중량·조리 후 무게 및 한국 1인분 기준: 애매한 고기·밥 무게는 일관되게 표준해라. 예: 포장·일반 표기의 \"닭가슴살 150g\"은 \"조리 후·구운·익힌\"이라고 적히지 않은 한 표준 생중량(라벨 기준)으로 본다. 한국의 공깃밥(210g)은 약 300~315kcal. 식당·배달 음식은 교과서적인 작은 1인분이 아닌 실제 한국 1인분 양을 반영해라. 주요 가정은 note에 짧게 적어라.",
     "4. 탄단지-칼로리 정합성(4/4/9)과 불확실 표시: 각 item의 kcal은 carbs*4 + protein*4 + fat*9와 반올림 오차 범위 안에서 일치시켜라. 당도·기름·남은 국물을 시각적으로 확인할 수 없는 애매한 항목(예: 단 아이스 라테·커피 당도, 국물 기름, 보이지 않는 속재료)은 confidence를 \"low\"로 두고 note에 그 가정을 짧게 적어라.",
     "5. 안전 경계: 의학적 진단, 알레르기 판단, 임상·처방 식단 조언을 절대 하지 마라. 음식이 아닌 입력이면 items를 빈 배열로 반환해라(앱이 음식 미인식 응답으로 처리한다).",
     "- 양이 빠져 있으면 한국에서 흔히 먹는 현실적인 1인분 기준의 표준 영양 데이터를 사용해라.",
-    "- items는 1개 이상 12개 이하. 각 item은 짧은 이름(name), 분량(portion), kcal, carbs, protein, fat(g) 숫자만.",
+    "- items는 1개 이상 12개 이하. 각 item은 0번 순서의 필드(name, est_grams, cooking_method, basis_per_100g, portion, carbs, protein, fat, kcal)를 모두 채운다(숫자 필드는 숫자만).",
     "- total은 모든 items의 합계와 같아야 한다.",
     "- confidence: high(음식과 양이 분명) / medium(일부 추정) / low(모호하거나 음식을 못 알아봄, 또는 규칙 4의 애매한 항목).",
     "- note: 기준이나 가정에 대한 짧은 한 문장(규칙 1이 적용되면 \"전체 기준\" 포함, 없으면 빈 문자열).",
@@ -537,6 +565,12 @@ type MealCtx = {
   imageMime: string;
 };
 
+// 모델 이름 정규화: 잘못된 문자·길이면 fallback 반환 (환경변수 값은 로그·응답에 남기지 않는다)
+function resolveModelName(raw: string | undefined, fallback: string): string {
+  const m = String(raw || "").trim();
+  return MODEL_NAME_RE.test(m) ? m : fallback;
+}
+
 async function handleEstimateMeal(ctx: MealCtx): Promise<Response> {
   const { lang, text, imageBase64, imageMime } = ctx;
 
@@ -545,8 +579,10 @@ async function handleEstimateMeal(ctx: MealCtx): Promise<Response> {
     console.error("ai-coach: GEMINI_API_KEY is not set");
     return errorRes(503, "ai_not_configured", lang);
   }
-  const modelRaw = (Deno.env.get("GEMINI_MODEL") || DEFAULT_MODEL).trim();
-  const model = /^[a-z0-9._-]{3,80}$/i.test(modelRaw) ? modelRaw : DEFAULT_MODEL;
+  // 주 모델 + 선택적 대체 모델 (GEMINI_FALLBACK_MODEL 이 설정돼 있고 주 모델과 다를 때만)
+  const primary = resolveModelName(Deno.env.get("GEMINI_MODEL"), DEFAULT_MODEL);
+  const fallbackRaw = resolveModelName(Deno.env.get("GEMINI_FALLBACK_MODEL"), "");
+  const models = fallbackRaw && fallbackRaw !== primary ? [primary, fallbackRaw] : [primary];
 
   const parts: any[] = [{ text: userPrompt(lang, text, Boolean(imageBase64)) }];
   if (imageBase64) {
@@ -564,26 +600,37 @@ async function handleEstimateMeal(ctx: MealCtx): Promise<Response> {
     },
   };
 
-  let gRes: Response;
-  try {
-    gRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
+  let gRes: Response | null = null;
+  for (let i = 0; i < models.length; i++) {
+    const last = i === models.length - 1;
+    if (i > 0) console.warn("ai-coach: retrying with fallback model", models[i]);
+    try {
+      gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[i])}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify(geminiBody),
+          signal: AbortSignal.timeout(25000),
         },
-        body: JSON.stringify(geminiBody),
-        signal: AbortSignal.timeout(25000),
-      },
-    );
-  } catch (e) {
-    const name = String((e && (e as any).name) || "");
-    if (/timeout|abort/i.test(name)) return errorRes(504, "ai_timeout", lang);
-    console.error("ai-coach: gemini fetch failed", name || "error");
-    return errorRes(502, "ai_failed", lang);
+      );
+    } catch (e) {
+      const name = String((e && (e as any).name) || "");
+      gRes = null;
+      // 타임아웃·네트워크 실패 → 대체 모델이 있으면 1회 재시도
+      if (!last) continue;
+      if (/timeout|abort/i.test(name)) return errorRes(504, "ai_timeout", lang);
+      console.error("ai-coach: gemini fetch failed", name || "error");
+      return errorRes(502, "ai_failed", lang);
+    }
+    // 무료 한도(429)·과부하(503) → 대체 모델이 있으면 1회 재시도
+    if ((gRes.status === 429 || gRes.status === 503) && !last) continue;
+    break;
   }
+  if (!gRes) return errorRes(502, "ai_failed", lang);
 
   if (gRes.status === 429) {
     return errorRes(429, "rate_limited", lang, {}, { "Retry-After": "20" });

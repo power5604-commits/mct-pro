@@ -236,7 +236,24 @@
     background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap;
   }
   .fs-hint { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .fs-bar[hidden] { display: none !important; }
+  .fs-ratio { flex-basis: 100%; font-size: 11px; font-weight: 800; color: var(--muted); line-height: 1.3; }
   .ai-meal { margin: 8px 0 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+  .ai-meal[hidden] { display: none !important; }
+  /* 🔀 칼로리 기록 방식 2선택 토글 (🥑 팻시크릿 | 📸 AI 사진·글) */
+  .kcal-src { margin: 10px 0 2px; }
+  .kcal-src-seg {
+    display: flex; gap: 4px; padding: 3px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--surface-2);
+  }
+  .kcal-src-btn {
+    flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
+    border: 0; background: transparent; color: var(--muted); font-family: inherit;
+    font-size: 12px; font-weight: 800; padding: 8px 4px; border-radius: 10px;
+    cursor: pointer; line-height: 1.25; white-space: nowrap;
+  }
+  .kcal-src-btn.active { background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(20, 26, 18, 0.18); }
+  .kcal-src-note { margin-top: 5px; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.35; }
   .ai-meal-toggle {
     width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
     border: 0; background: transparent; color: var(--ink); font-family: inherit;
@@ -247,6 +264,7 @@
   .ai-meal-panel [hidden] { display: none !important; }
   .ai-meal-text { margin-top: 10px; }
   .ai-meal-photo-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ai-photo-tip { margin-top: 5px; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.35; }
   .ai-photo-btn {
     border: 1px dashed var(--line); background: var(--surface); color: var(--ink);
     border-radius: 10px; padding: 7px 11px; font-family: inherit; font-size: 12px;
@@ -1032,11 +1050,20 @@
           <div class="macro-track-item" id="m-macro-track-fat"><div class="macro-track-head"><b id="m-macro-fat-text">지 0 / 0g</b></div><div class="macro-track-bar"><div class="macro-track-fill" id="m-macro-fat-fill"></div></div></div>
         </div>
       </div>
+      <!-- 🔀 칼로리 기록 방식 2선택 토글 (🥑 팻시크릿 | 📸 AI 사진·글) — 한 번에 한 방식만 보여 중복 합산을 막는다 -->
+      <div class="kcal-src" id="m-kcal-src">
+        <div class="kcal-src-seg" id="m-kcal-src-seg" role="tablist" aria-label="칼로리 기록 방식">
+          <button class="kcal-src-btn" type="button" id="m-kcal-src-fs" role="tab" aria-selected="false" aria-controls="m-fs-bar">🥑 팻시크릿</button>
+          <button class="kcal-src-btn active" type="button" id="m-kcal-src-ai" role="tab" aria-selected="true" aria-controls="m-ai-meal">📸 AI 사진·글</button>
+        </div>
+        <div class="kcal-src-note" id="m-kcal-src-note">한 가지 방식만 선택해 중복 기록을 막아요 (언제든 바꿀 수 있어요).</div>
+      </div>
       <div class="fs-bar" id="m-fs-bar">
         <button class="fs-btn" type="button" id="m-fs-connect-btn">🥑 팻시크릿 연결하기</button>
         <button class="fs-btn" type="button" id="m-fs-sync-btn" hidden>🔄 팻시크릿에서 불러오기</button>
         <span class="fs-badge" id="m-fs-status" hidden>연결됨</span>
         <span class="fs-hint" id="m-fs-hint">한 번만 연결하면 오늘 칼로리를 자동으로 불러와요</span>
+        <div class="fs-ratio" id="m-fs-ratio" hidden></div>
       </div>
       <!-- 📸 AI 식단 추정 (Supabase Edge Function ai-coach · Gemini) -->
       <div class="ai-meal" id="m-ai-meal">
@@ -1053,6 +1080,7 @@
               <button class="ai-photo-remove" id="m-ai-photo-remove" type="button" aria-label="첨부한 사진 삭제">✕</button>
             </span>
           </div>
+          <div class="ai-photo-tip" id="m-ai-photo-tip">위에서 수저·손이 같이 보이게 찍으면 크기가 더 정확해요.</div>
           <button class="ai-meal-run" id="m-ai-run" type="button">✨ 칼로리 추정</button>
           <div class="ai-meal-demo" id="m-ai-demo-note" hidden>체험 모드에서는 실제 AI 호출 대신 예시 결과만 볼 수 있어요.</div>
           <div class="ai-meal-error" id="m-ai-error" role="alert" hidden></div>
@@ -1698,6 +1726,66 @@
   // 팻시크릿에서 막 불러온 값: 클라우드 pull 이 뒤늦게 들어와도 이 값은 지킨다
   var fsPending = null;
 
+  // ---------------------------------------------------------------------
+  // 🔀 칼로리 기록 방식 2선택 토글 [🥑 팻시크릿 | 📸 AI 사진·글]
+  //   · 한 번에 한 방식만 보여 같은 식사가 두 번 합산되는 것을 막는다
+  //   · 선택은 회원별 localStorage(mct_kcal_src_v1:<memberId>)에 저장 (체험 모드에서는 저장 안 함)
+  //   · 저장된 선택이 없으면 팻시크릿 연결됨 → 'fatsecret', 아니면 → 'ai'
+  //   · 토글을 바꿔도 이미 입력한 kcal · 탄·단·지 값은 그대로 둔다
+  // ---------------------------------------------------------------------
+  var KCAL_SRC_KEY_PREFIX = 'mct_kcal_src_v1:';
+  var kcalSrc = 'ai';             // 'fatsecret' | 'ai'
+  var kcalSrcUserPicked = false;  // 회원이 이 화면에서 직접 고른 경우
+  var fsConnected = false;        // 팻시크릿 연결 상태 (status · sync 결과)
+
+  function kcalSrcKey() {
+    var id = fsMemberId();
+    return id ? KCAL_SRC_KEY_PREFIX + id : '';
+  }
+  function kcalSrcRead() {
+    var key = kcalSrcKey();
+    if (!key) return '';
+    try {
+      var v = localStorage.getItem(key);
+      return v === 'fatsecret' || v === 'ai' ? v : '';
+    } catch (e) { return ''; }
+  }
+  function kcalSrcSave(mode) {
+    // ?demo=1·미연동(체험) 화면에서는 기기에 저장하지 않는다
+    if (demoForced || !fsReady()) return;
+    var key = kcalSrcKey();
+    if (!key) return;
+    try { localStorage.setItem(key, mode); } catch (e) {}
+  }
+  function kcalSrcApply(mode) {
+    kcalSrc = mode === 'fatsecret' ? 'fatsecret' : 'ai';
+    var fBar = el('m-fs-bar'), aBox = el('m-ai-meal');
+    var bFs = el('m-kcal-src-fs'), bAi = el('m-kcal-src-ai');
+    if (fBar) fBar.hidden = kcalSrc !== 'fatsecret';
+    if (aBox) aBox.hidden = kcalSrc !== 'ai';
+    if (bFs) { bFs.classList.toggle('active', kcalSrc === 'fatsecret'); bFs.setAttribute('aria-selected', kcalSrc === 'fatsecret' ? 'true' : 'false'); }
+    if (bAi) { bAi.classList.toggle('active', kcalSrc === 'ai'); bAi.setAttribute('aria-selected', kcalSrc === 'ai' ? 'true' : 'false'); }
+    // AI 방식은 접기 클릭 없이 바로 입력할 수 있게 펼쳐 둔다 (입력값·결과는 그대로 유지)
+    if (kcalSrc === 'ai') aiMealSetOpen(true);
+    return kcalSrc;
+  }
+  function kcalSrcSet(mode) {
+    var m = kcalSrcApply(mode);
+    kcalSrcUserPicked = true;
+    kcalSrcSave(m);
+    return m;
+  }
+  // 회원이 직접 고른 적이 없을 때만 연결 상태에 따라 기본값을 맞춘다
+  function kcalSrcAutoDefault() {
+    if (kcalSrcUserPicked || kcalSrcRead()) return kcalSrc;
+    return kcalSrcApply(fsConnected ? 'fatsecret' : 'ai');
+  }
+  function kcalSrcInit() {
+    var saved = kcalSrcRead();
+    if (saved) return kcalSrcApply(saved);
+    return kcalSrcApply(fsConnected ? 'fatsecret' : 'ai');
+  }
+
   // 팻시크릿 Edge Function 주소 (Supabase URL + /functions/v1/fatsecret-sync)
   function fsBase() {
     var u = cloudCfg && cloudCfg.url ? String(cloudCfg.url) : '';
@@ -1725,6 +1813,7 @@
 
   // 연결 여부에 따라 [연결하기] / [불러오기] + [연결됨] 배지를 바꾼다
   function fsSetConnected(connected) {
+    fsConnected = !!connected;
     var c = el('m-fs-connect-btn');
     var s = el('m-fs-sync-btn');
     var b = el('m-fs-status');
@@ -1733,6 +1822,8 @@
     if (s) s.hidden = !connected;
     if (b) b.hidden = !connected;
     if (h) h.hidden = !!connected;
+    // 회원이 토글을 고른 적이 없으면, 연결된 경우 팻시크릿을 바로 보여 준다
+    kcalSrcAutoDefault();
   }
 
   function fsBusy(on) {
@@ -1802,7 +1893,31 @@
       });
   }
 
-  // 오늘 칼로리 동기화: 응답 kcal 을 #m-kcal-input 에 채운다
+  // 팻시크릿 탄·단·지(g): 빠졌거나 NaN·음수면 0, 0~1000g 범위로 소수 1자리 반올림
+  function fsMacroNum(v) {
+    if (v === '' || v === null || v === undefined) return 0;
+    var n = num(v);
+    if (n === null || !isFinite(n) || n < 0) return 0;
+    return Math.round(Math.min(1000, n) * 10) / 10;
+  }
+
+  // 에너지 비율(macro_ratio) → "비율 탄 45% · 단 30% · 지 25%" (값이 없으면 숨김)
+  function fsSetRatio(r) {
+    var box = el('m-fs-ratio');
+    if (!box) return '';
+    var txt = '';
+    if (r && typeof r === 'object') {
+      var c = num(r.carbs_pct), p = num(r.protein_pct), f = num(r.fat_pct);
+      if (c !== null && p !== null && f !== null && c + p + f > 0) {
+        txt = '비율 탄 ' + Math.round(c) + '% · 단 ' + Math.round(p) + '% · 지 ' + Math.round(f) + '%';
+      }
+    }
+    box.textContent = txt;
+    box.hidden = !txt;
+    return txt;
+  }
+
+  // 오늘 칼로리 동기화: 응답 kcal 을 #m-kcal-input 에 채우고, 탄·단·지(g)·비율(%)도 함께 반영한다
   function fsSync() {
     if (!fsReady()) {
       showToast(cloudOn() ? '트레이너에게 받은 체크인 링크로 열면 팻시크릿을 연결할 수 있어요.' : '먼저 트레이너에게 클라우드 연결이 포함된 체크인 링크를 받아 주세요.');
@@ -1837,9 +1952,27 @@
       var kIn = el('m-kcal-input');
       if (kIn) kIn.value = String(k);
       fsSetConnected(true);
-      if (k > 0) showToast('팻시크릿에서 ' + k.toLocaleString() + 'kcal를 불러왔어요!');
+      // 탄·단·지(g) + 에너지 비율(%) — 탄단지 필드가 있는 응답에서만 반영한다 (구버전 응답은 kcal만)
+      var hasMacro = data.carbs !== undefined || data.protein !== undefined || data.fat !== undefined;
+      var mc = fsMacroNum(data.carbs), mp = fsMacroNum(data.protein), mf = fsMacroNum(data.fat);
+      var entries = num(data.entries_count);
+      entries = entries === null ? 0 : entries;
+      var wroteMacro = false;
+      // 식단이 0건이고 kcal·탄단지도 모두 0이면 직접 입력해 둔 탄·단·지를 지우지 않는다
+      if (hasMacro && (entries > 0 || k > 0 || mc > 0 || mp > 0 || mf > 0)) {
+        draft.carbs = mc; draft.protein = mp; draft.fat = mf;
+        MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, String(draft[key])); });
+        showMacroInputs(true);
+        wroteMacro = true;
+      }
+      fsSetRatio(data.macro_ratio);
+      if (k > 0) {
+        showToast(wroteMacro
+          ? '팻시크릿에서 ' + k.toLocaleString() + 'kcal를 불러왔어요! (탄 ' + macroG(mc) + ' · 단 ' + macroG(mp) + ' · 지 ' + macroG(mf) + 'g)'
+          : '팻시크릿에서 ' + k.toLocaleString() + 'kcal를 불러왔어요!');
+      }
       else showToast(dateLabel() + ' 팻시크릿에 기록된 식단이 아직 없어요.');
-      return { ok: true, kcal: k };
+      return { ok: true, kcal: k, carbs: mc, protein: mp, fat: mf };
     }).catch(function (err) {
       showToast('팻시크릿에서 칼로리를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
       return { ok: false, reason: String((err && err.message) || err) };
@@ -3035,7 +3168,7 @@
     var next = clampLogDate(raw);
     var changed = next !== checkinDate;
     checkinDate = next;
-    if (changed) { fsPending = null; aiMealResetForDate(); }
+    if (changed) { fsPending = null; aiMealResetForDate(); fsSetRatio(null); }
     syncDraft(true);
     renderAll();
     return checkinDate;
@@ -6874,6 +7007,8 @@
     on('m-fat-input', 'input', function (e) { setMacroFromInput('fat', e.target.value); });
     on('m-fs-connect-btn', 'click', function () { fsConnect(); });
     on('m-fs-sync-btn', 'click', function () { fsSync(); });
+    on('m-kcal-src-fs', 'click', function () { kcalSrcSet('fatsecret'); });
+    on('m-kcal-src-ai', 'click', function () { kcalSrcSet('ai'); });
     // AI meal estimation (photo/text -> Gemini)
     on('m-ai-toggle', 'click', function () { aiMealTogglePanel(); });
     on('m-ai-photo-btn', 'click', function () {
@@ -6997,6 +7132,7 @@
       maybeOpenProfileSetup();
     }
     fsInit();
+    kcalSrcInit();
     // ?ot=1 로 열면 입구 화면에서 무료 OT/상담 설문이 바로 열린다
     // (cid 가 없는 ?ot=1 은 명시적 비대면 OT 진입이라 이전에 회원 링크를 열어 linked 여도 연다)
     try {
@@ -7196,6 +7332,13 @@
       sync: fsSync,
       connectUrl: fsConnectUrl,
       isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }
+    },
+    kcalSrc: {
+      get: function () { return kcalSrc; },
+      set: kcalSrcSet,
+      init: kcalSrcInit,
+      connected: function () { return fsConnected; },
+      ratioText: function () { var r = el('m-fs-ratio'); return r && r.hidden === false ? String(r.textContent || '') : ''; }
     },
     cloud: {
       config: function () { return cloudCfg; },
