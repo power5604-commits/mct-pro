@@ -484,8 +484,21 @@
   }
   .daily-day .daily-day-period { font-size: 9px; line-height: 1; }
   .daily-day.has-period { border-color: var(--period); }
-  .daily-add-row { display: flex; }
-  .daily-add-row .primary-btn { flex: 1; }
+  .refresh-bar { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
+  .refresh-pill {
+    border: 1px solid var(--line); background: var(--surface); color: var(--accent-ink);
+    font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1;
+    padding: 9px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    flex: 0 0 auto; box-shadow: var(--shadow);
+  }
+  .refresh-pill:hover { border-color: var(--accent); }
+  .refresh-pill:active { transform: scale(0.97); }
+  .refresh-pill:disabled { opacity: .55; cursor: default; transform: none; }
+  .refresh-pill.is-off { color: var(--muted); background: var(--surface-2); box-shadow: none; }
+  .daily-add-row { display: flex; gap: 6px; align-items: stretch; justify-content: flex-end; }
+  .daily-add-row .primary-btn { flex: 1; min-width: 0; margin-top: 0; }
+  .daily-add-row .refresh-pill { min-height: 38px; padding: 11px 13px; }
   .daily-editor-head { align-items: center; }
   .daily-day-title { font-size: 14px; font-weight: 800; color: var(--ink); }
   .routine-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
@@ -736,6 +749,7 @@
   body.pin-locked #v-member,
   body.pin-locked #m-panel-workout,
   body.pin-locked #m-tabs,
+  body.pin-locked #m-refresh-bar,
   body.pin-locked #m-date-bar,
   body.pin-locked #m-coach-card { display: none !important; }
   .member-mode .trainer-only { display: none !important; }
@@ -774,7 +788,7 @@
   .ot-consent-tx b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
   #m-ot-consent-msg { margin-top: 8px; }
   body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
-  body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
+  body.ot-open #m-refresh-bar, body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
   body.ot-open #m-saved-banner { display: none !important; }
   body:not(.ot-open) #m-ot-panel { display: none !important; }
   @media (max-width: 380px) {
@@ -784,6 +798,7 @@
   }
   /* First-visit entry screen - the dashboard hides only without a check-in link */
   body.entry-mode #m-tabs,
+  body.entry-mode #m-refresh-bar,
   body.entry-mode #m-date-bar,
   body.entry-mode #m-coach-card,
   body.entry-mode #v-member,
@@ -922,6 +937,9 @@
     <button id="m-tab-checkin" class="active" type="button" role="tab">Check-in</button>
     <button id="m-tab-workout" type="button" role="tab">Workouts</button>
   </nav>
+  <div class="refresh-bar" id="m-refresh-bar">
+    <button class="refresh-pill" id="m-refresh-btn" type="button" data-refresh-btn aria-label="Refresh the latest records">↻ Refresh</button>
+  </div>
 
   <!-- Trainer coaching & prescribed routine -->
   <div class="card" id="m-coach-card" hidden>
@@ -1261,6 +1279,7 @@
       <div class="daily-week" id="m-daily-week" role="group" aria-label="This week’s workout log dates"></div>
       <div class="daily-add-row">
         <button class="primary-btn" id="m-daily-add" type="button">+ Add today's log</button>
+        <button class="refresh-pill" id="m-wo-refresh-btn" type="button" data-refresh-btn aria-label="Refresh the latest records">↻ Refresh</button>
       </div>
       <div class="delta-note" style="text-align:left">Add a log on each day you work out. Tap a date to switch to that day’s log.</div>
     </div>
@@ -2715,6 +2734,8 @@
   var draftDirty = false;
   var DRAFT_KEY_PREFIX = 'mct_pro_draft_v1:';
   var pendingSilentRender = false;
+  var pendingWorkoutRender = false; // workout list redraw held back while a workout field has focus
+  var refreshBusy = false;          // manual ↻ refresh in flight
   // Backfill date the member picked (defaults to today, up to LOG_DATE_DAYS days back)
   var LOG_DATE_DAYS = 30;
   var checkinDate = todayISO();
@@ -3098,14 +3119,23 @@
     }
     if (cloudBusy) return Promise.resolve({ ok: false, reason: 'busy' });
     cloudBusy = true;
+    updateRefreshButtons();
     return cloudPullCheckins().then(function (rows) {
       var res = mergeCloudRows(rows);
       saveState();
       if (memberInputBusy()) {
-        // Keep the unsaved draft, workout inputs and the open tab: defer syncDraft/renderAll until idle
+        // Keep the unsaved draft and focused check-in field: defer syncDraft/renderAll until idle
         pendingSilentRender = true;
+        // But the workout list can refresh right away when no workout input has focus
+        if (workoutEditingElement()) {
+          pendingWorkoutRender = true;
+        } else {
+          pendingWorkoutRender = false;
+          woRenderList();
+        }
       } else {
         pendingSilentRender = false;
+        pendingWorkoutRender = false;
         syncDraft();
         renderAll();
       }
@@ -3118,6 +3148,7 @@
       return { ok: false, reason: err.message };
     }).then(function (r) {
       cloudBusy = false;
+      updateRefreshButtons();
       return r;
     });
   }
@@ -3145,6 +3176,53 @@
     }
     s.textContent = text || 'Save to send it straight to the trainer screen.';
     s.className = 'cloud-status ok';
+  }
+
+  // -------------------------------------------------------------------------
+  // Manual ↻ refresh — reload the workouts, prescription and goals the trainer just changed.
+  // Never overwrites an unsaved check-in draft; the workout list updates right away when no workout field has focus.
+  // -------------------------------------------------------------------------
+  function refreshLabelIdle() { return '↻ Refresh'; }
+  function refreshLabelBusy() { return 'Syncing…'; }
+  function refreshAvailable() { return !demoForced && cloudOn() && !!(appState && appState.linked); }
+  function updateRefreshButtons() {
+    var btns = document.querySelectorAll('[data-refresh-btn]');
+    var off = !refreshAvailable();
+    var busy = refreshBusy || cloudBusy;
+    Array.prototype.forEach.call(btns, function (b) {
+      b.disabled = busy;
+      b.classList.toggle('is-off', off && !busy);
+      b.setAttribute('aria-busy', busy ? 'true' : 'false');
+      b.setAttribute('aria-disabled', (off && !busy) ? 'true' : 'false');
+      b.textContent = busy ? refreshLabelBusy() : refreshLabelIdle();
+    });
+  }
+  function manualRefresh() {
+    if (refreshBusy || cloudBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    if (!refreshAvailable()) {
+      showToast('Refresh is not needed in demo mode.');
+      return Promise.resolve({ ok: false, reason: 'not-linked' });
+    }
+    refreshBusy = true;
+    updateRefreshButtons();
+    return pullCloudNow(false).then(function (res) {
+      if (!res || !res.ok) return res;
+      // Also reload goals and prescription (profile); a profile failure never cancels the workout refresh
+      return refreshProfile().catch(function () { return null; }).then(function (pr) {
+        res.profile = pr || null;
+        return res;
+      });
+    }).then(function (res) {
+      refreshBusy = false;
+      updateRefreshButtons();
+      if (res && res.ok) showToast('Updated!');
+      return res || { ok: false };
+    }).catch(function (err) {
+      refreshBusy = false;
+      updateRefreshButtons();
+      showToast('Refresh failed: ' + ((err && err.message) || 'please try again'));
+      return { ok: false, reason: (err && err.message) || 'fail' };
+    });
   }
 
   // =========================================================================
@@ -3334,10 +3412,27 @@
     } catch (e) { return null; }
   }
   function memberInputBusy() { return draftDirty || !!editingElement(); }
+  // Is focus inside the workout tab (list / edit fields)? Even with an unsaved check-in draft,
+  // the workout list can be redrawn right away unless a workout field is being edited.
+  function workoutEditingElement() {
+    var a = editingElement();
+    if (!a) return null;
+    var panel = el('m-panel-workout');
+    if (panel && panel.contains(a)) return a;
+    var list = el('m-workout-list');
+    if (list && list.contains(a)) return a;
+    return null;
+  }
   // If a cloud pull finished while typing, redraw once the focus leaves / the draft is saved
   function flushDeferredRender() {
-    if (!pendingSilentRender) return false;
-    if (memberInputBusy()) return false;
+    var did = false;
+    if (pendingWorkoutRender && !workoutEditingElement()) {
+      pendingWorkoutRender = false;
+      woRenderList();
+      did = true;
+    }
+    if (!pendingSilentRender) return did;
+    if (memberInputBusy()) return did;
     pendingSilentRender = false;
     syncDraft();
     renderAll();
@@ -4107,6 +4202,7 @@
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
+    pendingWorkoutRender = false;
     renderPeriodUI(m);
     var cur = selDate();
     var has = woDailyExists(m, cur);
@@ -4763,6 +4859,7 @@
     var tc = el('m-tab-checkin'), tw = el('m-tab-workout');
     if (tc) tc.classList.toggle('active', checkin);
     if (tw) tw.classList.toggle('active', !checkin);
+    updateRefreshButtons();
   }
   function switchMemberTab(tab) {
     memberTab = tab === 'workout' ? 'workout' : 'checkin';
@@ -4771,6 +4868,7 @@
     if (memberTab === 'workout') {
       woRenderList();
     } else {
+      if (pendingWorkoutRender) flushDeferredRender();
       renderHomeworkBanner(curMember());
     }
   }
@@ -5682,10 +5780,12 @@
     if (pendingSilentRender) {
       // Saving ends the edit, so apply the remote update that was held back right away
       pendingSilentRender = false;
+      pendingWorkoutRender = false;
       syncDraft();
       renderAll();
     } else {
       renderMember();
+      if (pendingWorkoutRender) flushDeferredRender();
     }
     var t = el('m-save');
     if (t) t.textContent = labelSave(existed);
@@ -6600,7 +6700,20 @@
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
     saveState();
-    if (memberInputBusy()) { pendingSilentRender = true; setMemberCloudStatus(''); return true; }
+    if (memberInputBusy()) {
+      pendingSilentRender = true;
+      // The prescribed routine may have changed: refresh the workout list now unless a workout field has focus
+      if (workoutEditingElement()) {
+        pendingWorkoutRender = true;
+      } else {
+        pendingWorkoutRender = false;
+        woRenderList();
+      }
+      setMemberCloudStatus('');
+      return true;
+    }
+    pendingSilentRender = false;
+    pendingWorkoutRender = false;
     syncDraft();
     renderAll();
     return true;
@@ -7010,6 +7123,9 @@
     on('m-date-today', 'click', function () { setCheckinDate(todayISO()); });
     on('m-tab-checkin', 'click', function () { switchMemberTab('checkin'); });
     on('m-tab-workout', 'click', function () { switchMemberTab('workout'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-refresh-btn]'), function (b) {
+      b.addEventListener('click', function () { manualRefresh(); });
+    });
     on('m-hw-summary', 'click', function () { switchMemberTab('workout'); });
     on('m-coach-hw-link', 'click', function () { switchMemberTab('workout'); });
     woBindEvents();
@@ -7153,7 +7269,7 @@
       if (document.visibilityState === 'visible' && cloudLinked()) pullCloudNow(true);
     });
     document.addEventListener('focusout', function () {
-      if (!pendingSilentRender) return;
+      if (!pendingSilentRender && !pendingWorkoutRender) return;
       setTimeout(function () { flushDeferredRender(); }, 0);
     });
   }
@@ -7402,6 +7518,7 @@
       save: saveCloudConfig,
       on: cloudOn,
       pull: pullCloudNow,
+      refresh: manualRefresh,
       upsert: cloudUpsertCheckin,
       pullRows: cloudPullCheckins,
       merge: mergeCloudRows

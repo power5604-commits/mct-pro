@@ -484,8 +484,21 @@
   }
   .daily-day .daily-day-period { font-size: 9px; line-height: 1; }
   .daily-day.has-period { border-color: var(--period); }
-  .daily-add-row { display: flex; }
-  .daily-add-row .primary-btn { flex: 1; }
+  .refresh-bar { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
+  .refresh-pill {
+    border: 1px solid var(--line); background: var(--surface); color: var(--accent-ink);
+    font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1;
+    padding: 9px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    flex: 0 0 auto; box-shadow: var(--shadow);
+  }
+  .refresh-pill:hover { border-color: var(--accent); }
+  .refresh-pill:active { transform: scale(0.97); }
+  .refresh-pill:disabled { opacity: .55; cursor: default; transform: none; }
+  .refresh-pill.is-off { color: var(--muted); background: var(--surface-2); box-shadow: none; }
+  .daily-add-row { display: flex; gap: 6px; align-items: stretch; justify-content: flex-end; }
+  .daily-add-row .primary-btn { flex: 1; min-width: 0; margin-top: 0; }
+  .daily-add-row .refresh-pill { min-height: 38px; padding: 11px 13px; }
   .daily-editor-head { align-items: center; }
   .daily-day-title { font-size: 14px; font-weight: 800; color: var(--ink); }
   .routine-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
@@ -736,6 +749,7 @@
   body.pin-locked #v-member,
   body.pin-locked #m-panel-workout,
   body.pin-locked #m-tabs,
+  body.pin-locked #m-refresh-bar,
   body.pin-locked #m-date-bar,
   body.pin-locked #m-coach-card { display: none !important; }
   .member-mode .trainer-only { display: none !important; }
@@ -774,7 +788,7 @@
   .ot-consent-tx b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
   #m-ot-consent-msg { margin-top: 8px; }
   body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
-  body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
+  body.ot-open #m-refresh-bar, body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
   body.ot-open #m-saved-banner { display: none !important; }
   body:not(.ot-open) #m-ot-panel { display: none !important; }
   @media (max-width: 380px) {
@@ -784,6 +798,7 @@
   }
   /* 처음 방문 입구 화면 — 체크인 링크 없이 열렸을 때만 대시보드를 숨긴다 */
   body.entry-mode #m-tabs,
+  body.entry-mode #m-refresh-bar,
   body.entry-mode #m-date-bar,
   body.entry-mode #m-coach-card,
   body.entry-mode #v-member,
@@ -922,6 +937,9 @@
     <button id="m-tab-checkin" class="active" type="button" role="tab">오늘 체크인</button>
     <button id="m-tab-workout" type="button" role="tab">운동일지</button>
   </nav>
+  <div class="refresh-bar" id="m-refresh-bar">
+    <button class="refresh-pill" id="m-refresh-btn" type="button" data-refresh-btn aria-label="최신 기록 새로고침">↻ 새로고침</button>
+  </div>
 
   <!-- 트레이너 코칭 & 처방 루틴 -->
   <div class="card" id="m-coach-card" hidden>
@@ -1261,6 +1279,7 @@
       <div class="daily-week" id="m-daily-week" role="group" aria-label="이번 주 운동일지 날짜"></div>
       <div class="daily-add-row">
         <button class="primary-btn" id="m-daily-add" type="button">+ 오늘 일지 추가</button>
+        <button class="refresh-pill" id="m-wo-refresh-btn" type="button" data-refresh-btn aria-label="최신 기록 새로고침">↻ 새로고침</button>
       </div>
       <div class="delta-note" style="text-align:left">운동한 날마다 일지를 추가해 기록해요. 날짜를 누르면 그날 일지로 넘어가요.</div>
     </div>
@@ -2672,6 +2691,8 @@
   var draftDirty = false;
   var DRAFT_KEY_PREFIX = 'mct_pro_draft_v1:';
   var pendingSilentRender = false;
+  var pendingWorkoutRender = false; // 운동일지 입력칸에 포커스가 있어 보류해 둔 운동일지 목록 갱신
+  var refreshBusy = false;          // 수동 ↻ 새로고침 요청 진행 중
   // Backfill date the member picked (defaults to today, up to LOG_DATE_DAYS days back)
   var LOG_DATE_DAYS = 30;
   var checkinDate = todayISO();
@@ -3055,14 +3076,23 @@
     }
     if (cloudBusy) return Promise.resolve({ ok: false, reason: 'busy' });
     cloudBusy = true;
+    updateRefreshButtons();
     return cloudPullCheckins().then(function (rows) {
       var res = mergeCloudRows(rows);
       saveState();
       if (memberInputBusy()) {
-        // Keep the unsaved draft, workout inputs and the open tab: defer syncDraft/renderAll until idle
+        // 체크인 초안·입력 중인 체크인 값은 지키고 syncDraft/renderAll 은 입력이 끝날 때까지 보류한다.
         pendingSilentRender = true;
+        // 다만 운동일지 입력칸에 포커스가 없으면 새로 받은 운동일지는 바로 보여 준다.
+        if (workoutEditingElement()) {
+          pendingWorkoutRender = true;
+        } else {
+          pendingWorkoutRender = false;
+          woRenderList();
+        }
       } else {
         pendingSilentRender = false;
+        pendingWorkoutRender = false;
         syncDraft();
         renderAll();
       }
@@ -3075,6 +3105,7 @@
       return { ok: false, reason: err.message };
     }).then(function (r) {
       cloudBusy = false;
+      updateRefreshButtons();
       return r;
     });
   }
@@ -3102,6 +3133,53 @@
     }
     s.textContent = text || '저장하면 트레이너 화면으로 바로 전송돼요.';
     s.className = 'cloud-status ok';
+  }
+
+  // -------------------------------------------------------------------------
+  // 수동 ↻ 새로고침 — 트레이너가 방금 바꾼 운동일지·처방·목표를 바로 다시 불러온다.
+  // 체크인 초안(draftDirty)은 덮지 않고, 운동일지 입력칸에 포커스가 없으면 운동일지 목록은 즉시 갱신한다.
+  // -------------------------------------------------------------------------
+  function refreshLabelIdle() { return '↻ 새로고침'; }
+  function refreshLabelBusy() { return '불러오는 중…'; }
+  function refreshAvailable() { return !demoForced && cloudOn() && !!(appState && appState.linked); }
+  function updateRefreshButtons() {
+    var btns = document.querySelectorAll('[data-refresh-btn]');
+    var off = !refreshAvailable();
+    var busy = refreshBusy || cloudBusy;
+    Array.prototype.forEach.call(btns, function (b) {
+      b.disabled = busy;
+      b.classList.toggle('is-off', off && !busy);
+      b.setAttribute('aria-busy', busy ? 'true' : 'false');
+      b.setAttribute('aria-disabled', (off && !busy) ? 'true' : 'false');
+      b.textContent = busy ? refreshLabelBusy() : refreshLabelIdle();
+    });
+  }
+  function manualRefresh() {
+    if (refreshBusy || cloudBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+    if (!refreshAvailable()) {
+      showToast('체험 모드에서는 새로고침이 필요 없어요.');
+      return Promise.resolve({ ok: false, reason: 'not-linked' });
+    }
+    refreshBusy = true;
+    updateRefreshButtons();
+    return pullCloudNow(false).then(function (res) {
+      if (!res || !res.ok) return res;
+      // 처방·목표(프로필)도 함께 새로고침 — 실패해도 운동일지 갱신 결과는 그대로 유지한다
+      return refreshProfile().catch(function () { return null; }).then(function (pr) {
+        res.profile = pr || null;
+        return res;
+      });
+    }).then(function (res) {
+      refreshBusy = false;
+      updateRefreshButtons();
+      if (res && res.ok) showToast('최신 기록을 불러왔어요!');
+      return res || { ok: false };
+    }).catch(function (err) {
+      refreshBusy = false;
+      updateRefreshButtons();
+      showToast('새로고침 실패: ' + ((err && err.message) || '다시 시도해 주세요'));
+      return { ok: false, reason: (err && err.message) || 'fail' };
+    });
   }
 
   // =========================================================================
@@ -3291,10 +3369,27 @@
     } catch (e) { return null; }
   }
   function memberInputBusy() { return draftDirty || !!editingElement(); }
+  // 입력 포커스가 운동일지 탭(목록·편집칸) 안에 있는지 — 체크인 초안(draftDirty)이 남아 있어도
+  // 운동일지 입력칸을 편집 중이 아니면 운동일지 목록은 최신 내용으로 바로 다시 그릴 수 있다.
+  function workoutEditingElement() {
+    var a = editingElement();
+    if (!a) return null;
+    var panel = el('m-panel-workout');
+    if (panel && panel.contains(a)) return a;
+    var list = el('m-workout-list');
+    if (list && list.contains(a)) return a;
+    return null;
+  }
   // If a cloud pull finished while typing, redraw once the focus leaves / the draft is saved
   function flushDeferredRender() {
-    if (!pendingSilentRender) return false;
-    if (memberInputBusy()) return false;
+    var did = false;
+    if (pendingWorkoutRender && !workoutEditingElement()) {
+      pendingWorkoutRender = false;
+      woRenderList();
+      did = true;
+    }
+    if (!pendingSilentRender) return did;
+    if (memberInputBusy()) return did;
     pendingSilentRender = false;
     syncDraft();
     renderAll();
@@ -4064,6 +4159,7 @@
     var m = curMember();
     var box = woEl('workout-list');
     if (!m || !box) return;
+    pendingWorkoutRender = false;
     renderPeriodUI(m);
     var cur = selDate();
     var has = woDailyExists(m, cur);
@@ -4720,6 +4816,7 @@
     var tc = el('m-tab-checkin'), tw = el('m-tab-workout');
     if (tc) tc.classList.toggle('active', checkin);
     if (tw) tw.classList.toggle('active', !checkin);
+    updateRefreshButtons();
   }
   function switchMemberTab(tab) {
     memberTab = tab === 'workout' ? 'workout' : 'checkin';
@@ -4728,6 +4825,7 @@
     if (memberTab === 'workout') {
       woRenderList();
     } else {
+      if (pendingWorkoutRender) flushDeferredRender();
       renderHomeworkBanner(curMember());
     }
   }
@@ -5647,10 +5745,12 @@
     if (pendingSilentRender) {
       // 저장으로 입력이 끝났으니 보류해 둔 원격 갱신을 바로 반영한다
       pendingSilentRender = false;
+      pendingWorkoutRender = false;
       syncDraft();
       renderAll();
     } else {
       renderMember();
+      if (pendingWorkoutRender) flushDeferredRender();
     }
     var t = el('m-save');
     if (t) t.textContent = labelSave(existed);
@@ -6565,7 +6665,20 @@
     if (p.name) m.name = String(p.name);
     m.ptUsed = Math.max(0, Math.min(m.ptTotal, m.ptUsed));
     saveState();
-    if (memberInputBusy()) { pendingSilentRender = true; setMemberCloudStatus(''); return true; }
+    if (memberInputBusy()) {
+      pendingSilentRender = true;
+      // 처방 루틴이 바뀌었을 수 있으니 운동일지 입력칸에 포커스가 없으면 운동일지는 바로 갱신한다.
+      if (workoutEditingElement()) {
+        pendingWorkoutRender = true;
+      } else {
+        pendingWorkoutRender = false;
+        woRenderList();
+      }
+      setMemberCloudStatus('');
+      return true;
+    }
+    pendingSilentRender = false;
+    pendingWorkoutRender = false;
     syncDraft();
     renderAll();
     return true;
@@ -6975,6 +7088,9 @@
     on('m-date-today', 'click', function () { setCheckinDate(todayISO()); });
     on('m-tab-checkin', 'click', function () { switchMemberTab('checkin'); });
     on('m-tab-workout', 'click', function () { switchMemberTab('workout'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-refresh-btn]'), function (b) {
+      b.addEventListener('click', function () { manualRefresh(); });
+    });
     on('m-hw-summary', 'click', function () { switchMemberTab('workout'); });
     on('m-coach-hw-link', 'click', function () { switchMemberTab('workout'); });
     woBindEvents();
@@ -7118,7 +7234,7 @@
       if (document.visibilityState === 'visible' && cloudLinked()) pullCloudNow(true);
     });
     document.addEventListener('focusout', function () {
-      if (!pendingSilentRender) return;
+      if (!pendingSilentRender && !pendingWorkoutRender) return;
       setTimeout(function () { flushDeferredRender(); }, 0);
     });
   }
@@ -7367,6 +7483,7 @@
       save: saveCloudConfig,
       on: cloudOn,
       pull: pullCloudNow,
+      refresh: manualRefresh,
       upsert: cloudUpsertCheckin,
       pullRows: cloudPullCheckins,
       merge: mergeCloudRows
