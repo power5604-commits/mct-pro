@@ -816,7 +816,11 @@
   var DIAG_IMG_SCALE = 2; // 진단표 PNG 고해상도 배율 (720 × 2 = 1440px)
 
   var INQ_GOAL_LABELS = { diet: '다이어트', posture: '체형교정', strength: '근력·체력', other: '기타' };
-  var INQ_TIME_LABELS = { morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말' };
+  var INQ_TIME_LABELS = {
+    weekday_morning: '평일 오전', weekday_afternoon: '평일 오후', weekday_evening: '평일 저녁',
+    weekend_morning: '주말 오전', weekend_afternoon: '주말 오후',
+    morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말'
+  };
 
   function itemById(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i]; return null; }
   function goalDef(id) { for (var i = 0; i < GOALS.length; i++) if (GOALS[i].id === id) return GOALS[i]; return null; }
@@ -2692,6 +2696,21 @@
   // =========================================================================
   // 11. ?inq=<id> 예약 신청 정보 불러오기 (로그인한 트레이너만)
   // =========================================================================
+  // 운동 목적은 복수 선택 시 콤마로 저장된다 ("diet,posture") -> "다이어트 · 체형교정"
+  function inqGoalLabel(v) {
+    var k = String(v || '').trim();
+    if (!k) return '';
+    var seen = {}, out = [];
+    k.split(',').forEach(function (x) {
+      x = String(x).trim();
+      if (!x) return;
+      var label = INQ_GOAL_LABELS[x] || x;
+      if (seen[label]) return;
+      seen[label] = true;
+      out.push(label);
+    });
+    return out.join(' · ');
+  }
   function inqTimeLabel(v) {
     var s = String(v || '').trim();
     if (!s) return '';
@@ -2732,7 +2751,7 @@
       if (row.sex === 'f') meta.push('여'); else if (row.sex === 'm') meta.push('남');
       if (num(row.height) !== null) meta.push(round1(num(row.height)) + 'cm');
       if (num(row.weight) !== null) meta.push(round1(num(row.weight)) + 'kg');
-      if (row.goal) meta.push(INQ_GOAL_LABELS[row.goal] || row.goal);
+      if (row.goal) meta.push(inqGoalLabel(row.goal));
       addLine('신청 내용', meta.join(' · '));
       var when = [row.preferred_days, inqTimeLabel(row.preferred_time)].filter(Boolean).join(' · ');
       addLine('희망 일정', when);
@@ -2753,7 +2772,14 @@
     var w = num(row.weight);
     if (w !== null && w >= 20 && w <= 300) form.weight = String(round1(w));
     var gm = { diet: 'diet', posture: 'posture', strength: 'muscle' };
-    if (row.goal && gm[row.goal]) form.goal = gm[row.goal];
+    if (row.goal) {
+      var gParts = String(row.goal).split(',').map(function (x) { return String(x).trim(); });
+      // 우선순위는 trainer.html otGoalKey 와 같다: diet > strength > posture (복수 선택 "diet,posture")
+      var gOrder = ['diet', 'strength', 'posture'];
+      for (var gi = 0; gi < gOrder.length && !form.goal; gi++) {
+        if (gParts.indexOf(gOrder[gi]) >= 0) form.goal = gm[gOrder[gi]];
+      }
+    }
     renderForm();
     renderCalc();
     var badge = el('inq-badge');

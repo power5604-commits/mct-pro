@@ -9225,6 +9225,7 @@
     convertFail: "전환 내용을 클라우드에 저장하지 못해 회원을 만들지 않았어요. 잠시 뒤 다시 눌러 주세요.",
     patchFail: "클라우드에 저장하지 못했어요. 화면은 이전 상태 그대로 두었어요.",
     calFallback: "날짜 미인식 · 내일 임시 지정",
+    calInferred: "희망 날짜 없음 · 희망 시간대의 다음 후보일로 임시 지정",
     preamble: '구글 캘린더에 OT 일정을 넣을게요.',
     fallbackName: 'OT 신청 회원',
     goalOn: '회원 카드에 표시 중',
@@ -9234,7 +9235,11 @@
     sexLabels: { m: '남', f: '여' },
     expLabels: { beginner: '입문', novice: '초급', intermediate: '중급', advanced: '상급' },
     goalLabels: { diet: '다이어트', posture: '체형교정', strength: '근력·체력', other: '기타' },
-    timeLabels: { morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말' }
+    timeLabels: {
+      weekday_morning: '평일 오전', weekday_afternoon: '평일 오후', weekday_evening: '평일 저녁',
+      weekend_morning: '주말 오전', weekend_afternoon: '주말 오후',
+      morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말'
+    }
   };
   var otState = { list: [], activeId: '', loaded: false, busy: false, converting: '', error: '' };
 
@@ -9255,6 +9260,21 @@
       return out.join(', ');
     }
     return (map && map[k]) ? map[k] : k;
+  }
+  // 운동 목적 — 복수 선택은 콤마로 저장된다 ("diet,posture") -> "다이어트 · 체형교정"
+  function otGoalText(v) {
+    var k = String(v === null || v === undefined ? '' : v).trim();
+    if (!k) return '';
+    var seen = {}, out = [];
+    k.split(',').forEach(function (x) {
+      x = String(x).trim();
+      if (!x) return;
+      var label = (OT_L.goalLabels && OT_L.goalLabels[x]) ? OT_L.goalLabels[x] : x;
+      if (seen[label]) return;
+      seen[label] = true;
+      out.push(label);
+    });
+    return out.join(' · ');
   }
   function otQuery(path, opts) {
     return (typeof authOn === 'function' && authOn()) ? authFetch(path, opts) : cloudFetch(path, opts);
@@ -9406,22 +9426,23 @@
       var html = '';
       html += otField(OT_L.phone, tel ? '<a href="tel:' + esc(tel) + '">' + esc(phoneRaw) + '</a>' : '—');
       html += otField(OT_L.body, esc(otBodyText(row) || '—'));
-      html += otField(OT_L.goal, esc(otLabel(OT_L.goalLabels, row.goal) || '—'));
+      html += otField(OT_L.goal, esc(otGoalText(row.goal) || '—'));
       html += otField(OT_L.when, esc(otWhenText(row) || '—'));
       html += otField(OT_L.memo, esc(row.memo || '—'));
       html += otField(OT_L.inquired, esc(String(row.created_at || '').slice(0, 10) || '—'));
       host.innerHTML = html;
     }
     var plan = otCalendarPlan(row);
+    var hintText = plan.parsed ? '' : (plan.inferred ? OT_L.calInferred : OT_L.calFallback);
     var cal = el('t-ot-cal');
     if (cal) {
       cal.setAttribute('data-url', otCalendarUrl(row));
-      cal.setAttribute('title', plan.parsed ? '' : OT_L.calFallback);
+      cal.setAttribute('title', hintText);
     }
     var calHint = el('t-ot-cal-hint');
     if (calHint) {
-      calHint.textContent = plan.parsed ? '' : OT_L.calFallback;
-      calHint.hidden = plan.parsed;
+      calHint.textContent = hintText;
+      calHint.hidden = !hintText;
     }
     var conv = el('t-ot-convert');
     if (conv) conv.disabled = String(row.status) === 'converted' && !!row.converted_client_id;
@@ -9473,26 +9494,58 @@
       }
     }
     if (y && mo && dd) parsed = true;
-    if (!parsed) {
+    var pt = String((row && row.preferred_time) || '');
+    var h = 19;
+    // Multiple time slots ("weekday_evening,weekend_morning") -> the earliest hour wins
+    var ptParts = pt.split(',').map(function (x) { return String(x).trim().toLowerCase(); }).filter(Boolean);
+    var ptHours = {
+      weekday_morning: 10, weekday_afternoon: 14, weekday_evening: 19,
+      weekend_morning: 10, weekend_afternoon: 14,
+      morning: 10, afternoon: 14, evening: 19, weekend: 10
+    };
+    // 새 시간대 5종은 평일/주말 구분도 함께 알려준다 (날짜 칸이 없어져 캘린더 날짜를 고를 때 쓴다)
+    var ptKinds = {
+      weekday_morning: 'weekday', weekday_afternoon: 'weekday', weekday_evening: 'weekday',
+      weekend_morning: 'weekend', weekend_afternoon: 'weekend'
+    };
+    var picked = ptParts.filter(function (x) { return typeof ptHours[x] === 'number'; });
+    if (picked.length) {
+      // 시간을 정하는 첫 시간대가 평일/주말 후보일도 정한다
+      picked.sort(function (a, b) { return ptHours[a] - ptHours[b]; });
+      h = ptHours[picked[0]];
+    } else if (/morning|^am$/i.test(pt)) h = 10;
+    else if (/afternoon|^pm$/i.test(pt)) h = 14;
+    else if (/evening|night/i.test(pt)) h = 19;
+    else if (/weekend/i.test(pt)) h = 10;
+    var inferred = false;
+    if (!parsed && !day.trim()) {
+      // 날짜를 안 받으니 희망 시간대(평일/주말)에 맞는 다음 후보일을 고른다 (내일부터 — 오늘을 오늘 일정으로 잡지 않게)
+      var kind = '';
+      for (var pi = 0; pi < picked.length && !kind; pi++) kind = ptKinds[picked[pi]] || '';
+      for (var pj = 0; pj < ptParts.length && !kind; pj++) kind = ptKinds[ptParts[pj]] || '';
+      if (kind) {
+        var nf = new Date();
+        nf.setDate(nf.getDate() + 1);
+        for (var guard = 0; guard < 14; guard++) {
+          var wd = nf.getDay();
+          var isWeekend = (wd === 0 || wd === 6);
+          if ((kind === 'weekend' && isWeekend) || (kind === 'weekday' && !isWeekend)) break;
+          nf.setDate(nf.getDate() + 1);
+        }
+        y = nf.getFullYear(); mo = nf.getMonth() + 1; dd = nf.getDate();
+        inferred = true;
+      }
+    }
+    if (!parsed && !inferred) {
       var nx = new Date();
       nx.setDate(nx.getDate() + 1);
       y = nx.getFullYear(); mo = nx.getMonth() + 1; dd = nx.getDate();
       rolled = false;
     }
-    var pt = String((row && row.preferred_time) || '');
-    var h = 19;
-    // Multiple time slots ("morning,evening") -> earliest hour wins
-    var ptParts = pt.split(',').map(function (x) { return String(x).trim().toLowerCase(); }).filter(Boolean);
-    var ptHours = { morning: 10, afternoon: 14, evening: 19, weekend: 10 };
-    var ptPicked = ptParts.map(function (x) { return ptHours[x]; }).filter(function (x) { return typeof x === 'number'; });
-    if (ptPicked.length) h = Math.min.apply(null, ptPicked);
-    else if (/morning|^am$/i.test(pt)) h = 10;
-    else if (/afternoon|^pm$/i.test(pt)) h = 14;
-    else if (/evening|night/i.test(pt)) h = 19;
-    else if (/weekend/i.test(pt)) h = 10;
     var base = '' + y + otPad2(mo) + otPad2(dd) + 'T';
     return {
       parsed: parsed,
+      inferred: inferred,
       rolled: rolled,
       date: y + '-' + otPad2(mo) + '-' + otPad2(dd),
       dates: base + otPad2(h) + '0000/' + base + otPad2(h + 1) + '0000'
@@ -9505,7 +9558,7 @@
     var r = row || {};
     var lines = [];
     if (r.phone) lines.push(OT_L.calPhone + ': ' + r.phone);
-    var goal = otLabel(OT_L.goalLabels, r.goal);
+    var goal = otGoalText(r.goal);
     if (goal) lines.push(OT_L.calGoal + ': ' + goal);
     var when = otWhenText(r);
     if (when) lines.push(OT_L.calWhen + ': ' + when);

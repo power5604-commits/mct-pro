@@ -396,9 +396,9 @@ create table if not exists public.pt_ot_inquiries (
   height              numeric(5,1),                           -- 키 cm
   weight              numeric(5,1),                           -- 체중 kg
   experience          text,                                   -- beginner | novice | intermediate | advanced
-  goal                text,                                   -- diet | posture | strength | other
-  preferred_days      text,                                   -- 희망 날짜/요일 (복수 선택 시 ' · ' 로 이어 붙인 텍스트)
-  preferred_time      text,                                   -- morning | afternoon | evening | weekend (복수 선택 시 콤마 연결: morning,evening)
+  goal                text,                                   -- diet | posture | strength | other (복수 선택 시 콤마 연결: diet,posture)
+  preferred_days      text,                                   -- (구) 희망 날짜/요일 텍스트 — 2026-12-22 날짜 칸 제거로 신규 신청은 null, 기존 행만 남음
+  preferred_time      text,                                   -- weekday_morning | weekday_afternoon | weekday_evening | weekend_morning | weekend_afternoon (복수 선택 시 콤마 연결) · 구 morning | afternoon | evening | weekend 도 표시 호환
   memo                text,                                   -- 고민 메모
   privacy_consent     boolean      not null default false,    -- 개인정보 수집·이용 동의 (true 만 허용 · CHECK 제약)
   privacy_consented_at timestamptz,                          -- 개인정보 수집·이용 동의 시각

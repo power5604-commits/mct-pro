@@ -1240,24 +1240,20 @@
         <button class="chip" type="button" data-ot="experience" data-value="intermediate" aria-pressed="false">중급</button>
         <button class="chip" type="button" data-ot="experience" data-value="advanced" aria-pressed="false">상급</button>
       </div>
-      <div class="sub-title"><span>운동 목적</span></div>
-      <div class="chips" id="m-ot-goal">
+      <div class="sub-title"><span>운동 목적 (여러 개 선택 가능)</span></div>
+      <div class="chips" id="m-ot-goal" role="group" aria-label="운동 목적 (여러 개 선택 가능)">
         <button class="chip" type="button" data-ot="goal" data-value="diet" aria-pressed="false">다이어트</button>
         <button class="chip" type="button" data-ot="goal" data-value="posture" aria-pressed="false">체형교정</button>
         <button class="chip" type="button" data-ot="goal" data-value="strength" aria-pressed="false">근력·체력</button>
         <button class="chip" type="button" data-ot="goal" data-value="other" aria-pressed="false">기타</button>
       </div>
-      <div class="sub-title"><span>희망 날짜·요일 (여러 개 선택 가능)</span><span class="hint" id="m-ot-dates-picked" style="font-size:11px;color:var(--muted);font-weight:700"></span></div>
-      <div class="chips two" id="m-ot-dates" role="group" aria-label="희망 날짜 빠른 선택"></div>
-      <div class="row" style="margin-top:7px">
-        <input class="input-box" id="m-ot-days" type="text" maxlength="40" placeholder="직접 입력 (예: 이번 주 토 / 12/20(토))" aria-label="희망 날짜·요일 직접 입력">
-      </div>
       <div class="sub-title"><span>희망 시간대 (여러 개 선택 가능)</span></div>
-      <div class="chips two" id="m-ot-time" role="group" aria-label="희망 시간대">
-        <button class="chip" type="button" data-ot="time" data-value="morning" aria-pressed="false">오전(9~12시)</button>
-        <button class="chip" type="button" data-ot="time" data-value="afternoon" aria-pressed="false">오후(12~18시)</button>
-        <button class="chip" type="button" data-ot="time" data-value="evening" aria-pressed="false">저녁(18~21시)</button>
-        <button class="chip" type="button" data-ot="time" data-value="weekend" aria-pressed="false">주말</button>
+      <div class="chips three" id="m-ot-time" role="group" aria-label="희망 시간대">
+        <button class="chip" type="button" data-ot="time" data-value="weekday_morning" aria-pressed="false">평일 오전</button>
+        <button class="chip" type="button" data-ot="time" data-value="weekday_afternoon" aria-pressed="false">평일 오후</button>
+        <button class="chip" type="button" data-ot="time" data-value="weekday_evening" aria-pressed="false">평일 저녁</button>
+        <button class="chip" type="button" data-ot="time" data-value="weekend_morning" aria-pressed="false">주말 오전</button>
+        <button class="chip" type="button" data-ot="time" data-value="weekend_afternoon" aria-pressed="false">주말 오후</button>
       </div>
       <div class="sub-title"><span>고민 메모 (선택)</span></div>
       <textarea class="coach-input" id="m-ot-memo" maxlength="300" placeholder="예: 허리가 안 좋아서 무리한 운동은 피하고 싶어요." aria-label="고민 메모 (선택)"></textarea>
@@ -6278,7 +6274,11 @@
     },
     doneNote: '트레이너가 확인한 뒤 문자로 연락드려요. 시간은 서로 맞춰서 정하면 돼요.',
     again: '새로 신청하기',
-    timeLabels: { morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말' },
+    timeLabels: {
+      weekday_morning: '평일 오전', weekday_afternoon: '평일 오후', weekday_evening: '평일 저녁',
+      weekend_morning: '주말 오전', weekend_afternoon: '주말 오후',
+      morning: '오전(9~12시)', afternoon: '오후(12~18시)', evening: '저녁(18~21시)', weekend: '주말'
+    },
     needName: '이름을 입력해 주세요.',
     needPhone: '전화번호를 숫자로 정확히 입력해 주세요.',
     needConsent: '개인정보 수집·이용에 동의해 주세요. (필수)',
@@ -6286,7 +6286,11 @@
     sending: '신청서를 보내는 중…',
     fail: '신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'
   };
-  var otPick = { sex: '', experience: '', goal: '', time: [], dates: [] };
+  var otPick = { sex: '', experience: '', goal: [], time: [] };
+  var OT_MULTI_ORDER = {
+    goal: ['diet', 'posture', 'strength', 'other'],
+    time: ['weekday_morning', 'weekday_afternoon', 'weekday_evening', 'weekend_morning', 'weekend_afternoon']
+  };
   var otForced = false;   // ?ot=1 처럼 명시적으로 연 무료 OT 설문인지 (연동된 기기에서도 유지)
 
   function otCfg() {
@@ -6318,9 +6322,9 @@
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
   function otPaintPicks() {
-    var groups = { sex: '#m-ot-sex', experience: '#m-ot-experience', goal: '#m-ot-goal' };
-    Object.keys(groups).forEach(function (k) {
-      var host = document.querySelector(groups[k]);
+    var single = { sex: '#m-ot-sex', experience: '#m-ot-experience' };
+    Object.keys(single).forEach(function (k) {
+      var host = document.querySelector(single[k]);
       if (!host) return;
       Array.prototype.forEach.call(host.querySelectorAll('[data-ot]'), function (b) {
         var on = b.getAttribute('data-value') === otPick[k];
@@ -6328,9 +6332,10 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     });
-    // Multiple choices: preferred days + time slots toggle on/off
-    ['time', 'dates'].forEach(function (k) {
-      var host = document.querySelector(k === 'time' ? '#m-ot-time' : '#m-ot-dates');
+    // Multiple choices: exercise goal + preferred time slots toggle on/off independently
+    var multi = { goal: '#m-ot-goal', time: '#m-ot-time' };
+    Object.keys(multi).forEach(function (k) {
+      var host = document.querySelector(multi[k]);
       if (!host) return;
       var arr = Array.isArray(otPick[k]) ? otPick[k] : (otPick[k] ? [otPick[k]] : []);
       Array.prototype.forEach.call(host.querySelectorAll('[data-ot]'), function (b) {
@@ -6339,46 +6344,6 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     });
-    var hint = el('m-ot-dates-picked');
-    if (hint) {
-      var picked = (Array.isArray(otPick.dates) ? otPick.dates : []).map(otDayChipLabel);
-      hint.textContent = picked.length ? picked.join(' · ') : '';
-    }
-  }
-  // Quick day chips: the next 7 days (today .. +6), labelled like "이번 주 토 12/19(토)"
-  function otDayChipLabel(iso) {
-    var d = parseISO(iso);
-    if (!d) return String(iso || '');
-    var wd = WEEKDAY[d.getDay()];
-    var base = (d.getMonth() + 1) + '/' + d.getDate() + '(' + wd + ')';
-    if (iso === todayISO()) return '오늘' + ' ' + base;
-    if (iso === addDaysISO(todayISO(), 1)) return '내일' + ' ' + base;
-    var thisWeek = weekDates(todayISO());
-    return (thisWeek.indexOf(iso) >= 0 ? '이번 주' : '다음 주') + ' ' + wd + ' ' + base;
-  }
-  function otDayChips() {
-    var today = todayISO(), out = [];
-    for (var i = 0; i < 7; i++) {
-      var iso = addDaysISO(today, i);
-      out.push({ iso: iso, label: otDayChipLabel(iso) });
-    }
-    return out;
-  }
-  function otRenderDayChips() {
-    var host = el('m-ot-dates');
-    if (!host) return;
-    host.innerHTML = '';
-    otDayChips().forEach(function (c) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
-      b.setAttribute('data-ot', 'dates');
-      b.setAttribute('data-value', c.iso);
-      b.setAttribute('aria-pressed', 'false');
-      b.textContent = c.label;
-      host.appendChild(b);
-    });
-    otPaintPicks();
   }
   function otShowForm() {
     var card = el('m-ot-form-card'), done = el('m-ot-done');
@@ -6402,7 +6367,6 @@
     if (document.body) document.body.classList.add('ot-open');
     var panel = el('m-ot-panel');
     if (panel) panel.hidden = false;
-    otRenderDayChips();
     otPaintPicks();
     otConsentError(false);
     if (otStored()) otShowDone(); else otShowForm();
@@ -6417,17 +6381,18 @@
     return true;
   }
   function otPickValue(group, value) {
-    if (group === 'time' || group === 'dates') {
+    if (OT_MULTI_ORDER[group]) {
       var arr = Array.isArray(otPick[group]) ? otPick[group] : (otPick[group] ? [otPick[group]] : []);
       var at = arr.indexOf(value);
       if (at >= 0) arr.splice(at, 1);
       else arr.push(value);
-      if (group === 'time') {
-        var order = ['morning', 'afternoon', 'evening', 'weekend'];
-        arr.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
-      } else {
-        arr.sort();
-      }
+      var order = OT_MULTI_ORDER[group];
+      arr.sort(function (a, b) {
+        var ia = order.indexOf(a), ib = order.indexOf(b);
+        if (ia < 0) ia = order.length;
+        if (ib < 0) ib = order.length;
+        return ia - ib;
+      });
       otPick[group] = arr;
       otPaintPicks();
       return arr;
@@ -6439,22 +6404,10 @@
   function otPayload() {
     function val(id) { var n = el(id); return n ? String(n.value || '').trim() : ''; }
     var h = num(val('m-ot-height')), w = num(val('m-ot-weight'));
-    var times = Array.isArray(otPick.time) ? otPick.time : (otPick.time ? [otPick.time] : []);
-    var dayParts = (Array.isArray(otPick.dates) ? otPick.dates : []).map(otDayChipLabel);
-    var customDays = val('m-ot-days');
-    if (customDays) dayParts.push(customDays);
-    // 80자 제한은 칩(항목) 단위로 — 문자열 중간을 잘라 날짜가 깨지지 않게 한다
-    var keptDays = [], usedLen = 0;
-    dayParts.forEach(function (part) {
-      var s = String(part || '').trim();
-      if (!s) return;
-      var sepLen = keptDays.length ? 3 : 0;
-      if (usedLen + sepLen + s.length <= 80) { keptDays.push(s); usedLen += sepLen + s.length; }
-    });
-    if (!keptDays.length && dayParts.length) {
-      var onlyDay = String(dayParts[0] || '').trim();
-      if (onlyDay) keptDays.push(onlyDay.slice(0, 80));
-    }
+    function pickArr(k) { return Array.isArray(otPick[k]) ? otPick[k] : (otPick[k] ? [otPick[k]] : []); }
+    var goals = pickArr('goal');
+    var times = pickArr('time');
+    // 날짜 칸은 없앴다 — preferred_days 는 null 로 보내고(기존 행·컬럼은 그대로 호환), 목적은 콤마로 이어 붙인다
     return {
       name: val('m-ot-name').slice(0, 20),
       phone: val('m-ot-phone').slice(0, 20),
@@ -6462,8 +6415,8 @@
       height: h === null ? null : Math.round(h * 10) / 10,
       weight: w === null ? null : Math.round(w * 10) / 10,
       experience: otPick.experience || null,
-      goal: otPick.goal || null,
-      preferred_days: keptDays.join(' · ') || null,
+      goal: goals.join(',') || null,
+      preferred_days: null,
       preferred_time: times.join(',') || null,
       memo: val('m-ot-memo').slice(0, 300) || null
     };
@@ -6533,14 +6486,13 @@
   }
   function otReset() {
     try { localStorage.removeItem(OT_DONE_KEY); } catch (e) {}
-    otPick = { sex: '', experience: '', goal: '', time: [], dates: [] };
-    ['m-ot-name', 'm-ot-phone', 'm-ot-height', 'm-ot-weight', 'm-ot-days', 'm-ot-memo'].forEach(function (id) {
+    otPick = { sex: '', experience: '', goal: [], time: [] };
+    ['m-ot-name', 'm-ot-phone', 'm-ot-height', 'm-ot-weight', 'm-ot-memo'].forEach(function (id) {
       var n = el(id);
       if (n) n.value = '';
     });
     if (el('m-ot-consent')) el('m-ot-consent').checked = false;
     otConsentError(false);
-    otRenderDayChips();
     otPaintPicks();
     otShowForm();
     otStatusLine('', '');
@@ -6590,7 +6542,7 @@
     if (el('m-ot-again')) el('m-ot-again').addEventListener('click', function () { otReset(); });
     var otPanel = el('m-ot-panel');
     if (otPanel) {
-      // Delegated: quick day chips are created when the survey opens
+      // Delegated: every survey chip (single or multi select) is handled here
       otPanel.addEventListener('click', function (e) {
         var b = e.target && e.target.closest ? e.target.closest('[data-ot]') : null;
         if (!b) return;
