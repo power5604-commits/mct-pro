@@ -718,6 +718,74 @@
   .tpl-ex .tpl-ex-body { flex: 1; min-width: 0; word-break: break-word; }
   .tpl-ex .tpl-ex-dose { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
   .tpl-note { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+
+  /* My routine presets scroll container (many presets never stretch the page) */
+  #t-preset-list {
+    max-height: 290px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  #t-preset-list::-webkit-scrollbar { width: 5px; }
+  #t-preset-list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+  #t-preset-list::-webkit-scrollbar-track { background: transparent; }
+
+  /* Template per-day 1-tap apply pills */
+  .tpl-day-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; align-items: center; }
+  .tpl-day-label { font-size: 10px; font-weight: 800; color: var(--muted); margin-right: 1px; }
+  .tpl-day-pill {
+    font-family: inherit; font-size: 10.5px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 4px 9px; cursor: pointer; white-space: nowrap; line-height: 1.2;
+  }
+  .tpl-day-pill.is-all { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .tpl-day-pill:active { transform: scale(0.97); }
+  .tpl-cites span { font-size: 11px; font-weight: 700; color: var(--muted); word-break: break-word; }
+
+  /* 8 / 16 / 32-week periodization programs (trainer only, read-only) */
+  .prog-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .prog-item { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 9px 10px; }
+  .prog-item.is-open { border-color: var(--accent); }
+  .prog-head { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+  .prog-level {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 2px 8px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  }
+  .prog-level.lv-intermediate { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+  .prog-level.lv-advanced { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
+  .prog-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; line-height: 1.35; }
+  .prog-freq { font-size: 11.5px; font-weight: 800; color: var(--ink); margin-top: 4px; }
+  .prog-summary { font-size: 10.5px; font-weight: 600; line-height: 1.5; color: var(--muted); margin-top: 3px; }
+  .prog-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .prog-actions button {
+    font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    padding: 6px 10px; cursor: pointer; white-space: nowrap;
+  }
+  .prog-details { margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .prog-block { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .prog-block-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .prog-week { font-size: 11px; font-weight: 800; color: var(--ink); }
+  .prog-phase {
+    font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 7px;
+    background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent);
+  }
+  .prog-block-meta { font-size: 10.5px; font-weight: 800; color: var(--ink); line-height: 1.45; }
+  .prog-block-note { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.45; }
+  .prog-block-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 1px; }
+  .prog-block-map { flex: 1; min-width: 0; font-size: 10.5px; font-weight: 800; color: var(--accent-ink); line-height: 1.4; }
+  .prog-apply-btn {
+    flex: 0 0 auto; font-family: inherit; font-size: 10.5px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    padding: 4px 10px; cursor: pointer; white-space: nowrap;
+  }
+  .prog-cites-title { font-size: 10.5px; font-weight: 800; color: var(--muted); margin-top: 0; }
+  .prog-cites { display: flex; flex-direction: column; gap: 2px; }
+  .prog-cites a { font-size: 11px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; word-break: break-word; }
+  .prog-cites span { font-size: 11px; font-weight: 700; color: var(--muted); word-break: break-word; }
+  .prog-note { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; margin-top: 6px; }
   .hw-move {
     flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
     font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 1px; line-height: 1;
@@ -1179,6 +1247,13 @@
       <div class="card-label"><span>📚 Recommended Routine Templates</span><span class="badge muted" id="t-template-count">5 · Trainer only</span></div>
       <div class="tpl-list" id="t-template-list"></div>
       <div class="tpl-note">Read-only reference templates adapted from research and classic splits for member prescriptions. <b>Apply to Member</b> as-is, or <b>Copy to My Presets</b> to edit and save your own version. Members never see this library.</div>
+    </div>
+
+    <!-- 8 · 16 · 32-week periodization programs: trainer-only read-only (never stored in My Presets or pt_presets) -->
+    <div class="card" id="t-program-panel">
+      <div class="card-label"><span>📅 8 · 16 · 32-Week Periodization Programs</span><span class="badge muted" id="t-program-count">3 · Trainer only</span></div>
+      <div class="prog-list" id="t-program-list"></div>
+      <div class="prog-note">Trainer-only read-only programs with week-by-week blocks and PubMed evidence. Press <b>Apply this block</b> to apply the linked recommended template to the active member's prescribed routine. Nothing is saved to My Presets or the cloud.</div>
     </div>
 
     <div class="card" id="t-prescribed-card">
@@ -3930,6 +4005,7 @@
   function renderTrainer() {
     renderCurrentMemberBar();
     renderRecommendedTemplates();
+    renderPeriodizationPrograms();
     var m = curMember();
     if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', appState.members.length + (appState.members.length === 1 ? ' member' : ' members'));
@@ -6549,7 +6625,7 @@
     });
     return normalizePrescribed(out);
   }
-  function applyRoutineToMember(label, routine, verb) {
+  function applyRoutineToMember(label, routine, verb, toastText) {
     var m = curMember();
     if (!m) return false;
     activeTagMemberId = '';
@@ -6559,7 +6635,7 @@
     m.homework = { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
     saveState();
     renderAll();
-    showToast(verb + ' · ' + label + ' (' + m.prescribed.length + ' exercises' + ')');
+    showToast(toastText || (verb + ' · ' + label + ' (' + m.prescribed.length + ' exercises' + ')'));
     return true;
   }
   function applyPreset(id) {
@@ -7287,6 +7363,7 @@
     "rationale": "An Arnold-style 3-split (antagonist chest/back pairing, shoulders/arms, legs) compressed to 2–3 sets per exercise so general members finish within an hour. Volume and frequency follow Schoenfeld (2017), rest follows Schoenfeld (2016)/Singer (2024), and general progression follows ACSM (2009).",
     "citations": [
       "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:27102172 (Schoenfeld et al. 2016, Sports Med)",
       "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)",
       "PMID:39205815 (Singer et al. 2024, Front Sports Act Living)",
       "PMID:19204579 (ACSM 2009 Position Stand)"
@@ -7674,6 +7751,34 @@
       vol.textContent = tpl.volumeNote;
       item.appendChild(vol);
 
+      var dayRow = document.createElement('div');
+      dayRow.className = 'tpl-day-row';
+      dayRow.setAttribute('role', 'group');
+      dayRow.setAttribute('aria-label', 'Quick apply by day');
+      var dayLbl = document.createElement('span');
+      dayLbl.className = 'tpl-day-label';
+      dayLbl.textContent = 'Quick apply';
+      dayRow.appendChild(dayLbl);
+      var allPill = document.createElement('button');
+      allPill.type = 'button';
+      allPill.className = 'tpl-day-pill is-all';
+      allPill.setAttribute('data-template-day', tpl.id);
+      allPill.setAttribute('data-day', 'all');
+      allPill.textContent = 'All';
+      dayRow.appendChild(allPill);
+      [1, 2, 3, 4].forEach(function (s) {
+        var dayArr = Array.isArray(tpl.routine[String(s)]) ? tpl.routine[String(s)] : [];
+        if (!dayArr.length) return;
+        var dp = document.createElement('button');
+        dp.type = 'button';
+        dp.className = 'tpl-day-pill';
+        dp.setAttribute('data-template-day', tpl.id);
+        dp.setAttribute('data-day', String(s));
+        dp.textContent = 'Day ' + s;
+        dayRow.appendChild(dp);
+      });
+      item.appendChild(dayRow);
+
       var acts = document.createElement('div');
       acts.className = 'tpl-actions';
       var detail = document.createElement('button');
@@ -7708,14 +7813,7 @@
         var cites = document.createElement('div');
         cites.className = 'tpl-cites';
         (tpl.citations || []).forEach(function (c) {
-          var pm = /PMID:\s*(\d+)/.exec(String(c));
-          var a = document.createElement('a');
-          a.href = 'https://pubmed.ncbi.nlm.nih.gov/' + (pm ? pm[1] : '') + '/';
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.setAttribute('data-pmid', pm ? pm[1] : '');
-          a.textContent = '🔬 ' + String(c);
-          cites.appendChild(a);
+          cites.appendChild(citationNode(c));
         });
         det.appendChild(cites);
         [1, 2, 3, 4].forEach(function (s) {
@@ -7753,11 +7851,75 @@
       host.appendChild(item);
     });
   }
+  // Render an <a> PMID link only when /PMID:\s*(\d+)/ matches; otherwise plain text <span>
+  function citationNode(c) {
+    var txt = String(c == null ? '' : c);
+    var pm = /PMID:\s*(\d+)/.exec(txt);
+    if (!pm) {
+      var sp = document.createElement('span');
+      sp.className = 'tpl-cite-plain';
+      sp.textContent = txt;
+      return sp;
+    }
+    var a = document.createElement('a');
+    a.href = 'https://pubmed.ncbi.nlm.nih.gov/' + pm[1] + '/';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('data-pmid', pm[1]);
+    a.textContent = '🔬 ' + txt;
+    return a;
+  }
+  function templateBaseName(tpl) {
+    if (!tpl) return '';
+    return String(tpl.presetName || tpl.name || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  }
+  function templateDayCount(tpl) {
+    var n = 0;
+    if (tpl && tpl.routine) {
+      [1, 2, 3, 4].forEach(function (s) {
+        if (Array.isArray(tpl.routine[String(s)]) && tpl.routine[String(s)].length) n++;
+      });
+    }
+    return n;
+  }
+  function templateRoutineToPresetRoutineForDay(tpl, session) {
+    var out = normalizePresetRoutine(null);
+    if (!tpl || !tpl.routine) return out;
+    (Array.isArray(tpl.routine[String(session)]) ? tpl.routine[String(session)] : []).forEach(function (it) {
+      if (!it) return;
+      var st = num(it.sets);
+      out['1'].push({
+        cat: String(it.cat || '').slice(0, 20),
+        exercise: String(it.exercise || '').slice(0, 40),
+        weight: null,
+        reps: null,
+        sets: (st !== null && st > 0) ? Math.round(st) : null,
+        text: templateItemMemo(it)
+      });
+    });
+    return out;
+  }
   function applyRecommendedTemplate(id) {
     var tpl = recommendedTemplateById(id);
     var m = curMember();
     if (!tpl || !m) return null;
-    applyRoutineToMember(tpl.name, templateRoutineToPresetRoutine(tpl), 'Template applied');
+    var days = templateDayCount(tpl);
+    var routine = templateRoutineToPresetRoutine(tpl);
+    var total = prescribedFromRoutine(routine).length;
+    var toast = 'Template applied · ' + templateBaseName(tpl) + ' All (' + days + ' days · ' + total + ' exercises)';
+    applyRoutineToMember(tpl.name, routine, 'Template applied', toast);
+    return tpl;
+  }
+  function applyRecommendedTemplateDay(id, session) {
+    var tpl = recommendedTemplateById(id);
+    var m = curMember();
+    if (!tpl || !m) return null;
+    var s = num(session);
+    var arr = (s && Array.isArray(tpl.routine[String(s)])) ? tpl.routine[String(s)] : [];
+    if (!arr.length) return null;
+    var routine = templateRoutineToPresetRoutineForDay(tpl, s);
+    var toast = templateBaseName(tpl) + ' · Day ' + s + ' (' + arr.length + ' exercises) applied';
+    applyRoutineToMember(tpl.name, routine, 'Template day applied', toast);
     return tpl;
   }
   function copyTemplateToPresets(id) {
@@ -7780,7 +7942,7 @@
     var rec = {
       id: 'ps-' + uuidV4().slice(0, 8),
       name: name,
-      split: '3',
+      split: String(templateDayCount(tpl)),
       routine: templateRoutineToPresetRoutine(tpl),
       deleted: false,
       updatedAt: Date.now()
@@ -7791,6 +7953,357 @@
     renderAll();
     showToast('Copied to My Presets' + ' · ' + rec.name + ' (' + presetItemCount(rec) + ' exercises' + ')');
     return rec;
+  }
+
+  // --------------------------------------------------- 8/16/32-week periodization programs (trainer-only, read-only)
+  // 3 science-based 8 / 16 / 32-week periodization programs. Never stored in pt_presets / appState.presets.
+  var PERIODIZATION_PROGRAMS = [
+  {
+    "id": "prog_8w_foundation",
+    "name": "8-Week Foundation & Early Hypertrophy (3x/week)",
+    "level": "beginner",
+    "levelLabel": "General · Beginner",
+    "weeks": 8,
+    "frequency": "3x/week (alternate days) · 45–55 min per session",
+    "summary": "Adapt to technique and progressive overload, build early hypertrophy volume, then finish week 8 with an active deload (40–50% volume cut) and re-test (Coleman 2024, PMID:38274324 · Bell 2024, PMID:38499934; complete rest only for joint pain or severe fatigue).",
+    "citations": [
+      "PMID:19204579 (ACSM 2009 Position Stand)",
+      "PMID:27102172 (Schoenfeld et al. 2016, Sports Med)",
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)",
+      "PMID:38274324 (Coleman et al. 2024, PeerJ)"
+    ],
+    "blocks": [
+      {
+        "weeks": "W1–2",
+        "phase": "Adaptation",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "6 sets per muscle/week",
+        "rpe": "RPE 6.5–7 (RIR 3–3.5)",
+        "rest": "rest 90–120s",
+        "note": "Prioritise range of motion, breathing and tempo control over adding load"
+      },
+      {
+        "weeks": "W3–6",
+        "phase": "Early volume build",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "6→9 sets per muscle/week (2→3 sets per exercise)",
+        "rpe": "RPE 7.5–8 (RIR 2–2.5)",
+        "rest": "rest 90–120s",
+        "note": "Double progression — add 2.5–5% load next session once the top target of 12 reps is reached"
+      },
+      {
+        "weeks": "W7",
+        "phase": "Intensity checkpoint",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "9 sets per muscle/week",
+        "rpe": "RPE 8–8.5 (RIR 1.5–2)",
+        "rest": "rest 120s",
+        "note": "Nudge intensity up into the 8–10 rep range"
+      },
+      {
+        "weeks": "W8",
+        "phase": "Active deload & re-test",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "40–50% volume cut (4–5 sets/week)",
+        "rpe": "RPE 6–6.5",
+        "rest": "rest 90–120s",
+        "note": "In the last session, re-measure estimated 1RM from 8–10RM, body weight and body composition"
+      }
+    ]
+  },
+  {
+    "id": "prog_16w_hypertrophy_strength",
+    "name": "16-Week Intermediate Hypertrophy & Strength Periodization (3–4x/week)",
+    "level": "intermediate",
+    "levelLabel": "Intermediate",
+    "weeks": 16,
+    "frequency": "3–4x/week · 50–60 min per session",
+    "summary": "An intermediate mesocycle of 4 weeks × 4 blocks running from base volume → hypertrophy build → strength emphasis → peak and deload. Each block links to a recommended template you can apply directly; deload weeks use a 40–50% active volume reduction as standard (Coleman 2024, PMID:38274324 · Bell 2024, PMID:38499934).",
+    "citations": [
+      "PMID:28497285 (Williams et al. 2017, Sports Med)",
+      "PMID:35044672 (Moesgaard et al. 2022, Sports Med)",
+      "PMID:28848690 (Grgic et al. 2017, PeerJ)",
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)",
+      "PMID:39205815 (Singer et al. 2024, Front Sports Act Living)",
+      "PMID:38499934 (Bell et al. 2024, Sports Med Open)"
+    ],
+    "blocks": [
+      {
+        "weeks": "W1–4",
+        "phase": "Block 1 · Base volume",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "9–11 sets per muscle/week",
+        "rpe": "RPE 7.5–8 (RIR 2–2.5)",
+        "rest": "compounds 120s / isolation 60–90s",
+        "note": "Build work capacity — weekly volume baseline from Schoenfeld 2017"
+      },
+      {
+        "weeks": "W5–7",
+        "phase": "Block 2 · Hypertrophy build",
+        "templateId": "tpl_classic_arnold_3split",
+        "sets": "10–14 sets per muscle/week",
+        "rpe": "RPE 8–9 (RIR 1–2)",
+        "rest": "compounds 120–150s / isolation 60–90s",
+        "note": "Antagonist-pair volume stimulus — switch to the Arnold-style 3-split"
+      },
+      {
+        "weeks": "W8",
+        "phase": "Block 2 · Deload 1",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "6–7 sets per muscle/week (40–50% volume cut)",
+        "rpe": "RPE 6.5",
+        "rest": "rest 90–120s",
+        "note": "Check joints and fatigue, then resume in W9"
+      },
+      {
+        "weeks": "W9–12",
+        "phase": "Block 3 · Strength emphasis wave",
+        "templateId": "tpl_classic_dorian_hit45",
+        "sets": "9–12 sets per muscle/week",
+        "rpe": "compounds 6–8 reps RPE 8.5–9 (RIR 1–1.5) / isolation 10–12 reps RPE 9 (RIR 1)",
+        "rest": "compounds 150–180s / isolation 90s",
+        "note": "In busy weeks swap to Dorian HIT 45 (or PPL heavy compound 6–8 rep work)"
+      },
+      {
+        "weeks": "W13–15",
+        "phase": "Block 4 · Peak accumulation",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "10–12 sets per muscle/week",
+        "rpe": "RPE 8.5–9.5 (RIR 0.5–1.5)",
+        "rest": "compounds 150s / isolation 90s",
+        "note": "Limit RIR 0–1 to the final isolation set only"
+      },
+      {
+        "weeks": "W16",
+        "phase": "Block 4 · Final deload & re-test",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "5–6 sets per muscle/week (50% volume cut)",
+        "rpe": "RPE 6–7",
+        "rest": "rest 90–120s",
+        "note": "5–8RM re-test to check 16-week progress"
+      }
+    ]
+  },
+  {
+    "id": "prog_32w_macrocycle",
+    "name": "32-Week Long-Term Block Periodization Macrocycle (4x/week)",
+    "level": "advanced",
+    "levelLabel": "Advanced",
+    "weeks": 32,
+    "frequency": "4x/week · 55–60 min per session",
+    "summary": "A ~8-month macrocycle of 8 weeks × 4 phases running from base rebuild → primary hypertrophy → strength/HIT → weak-point work and taper. Every 6–8 weeks it inserts an active deload (40–50% volume cut) and re-test (Coleman 2024, PMID:38274324 · Bell 2024, PMID:38499934); complete rest is reserved only for joint pain or severe fatigue.",
+    "citations": [
+      "PMID:28497285 (Williams et al. 2017, Sports Med)",
+      "PMID:35044672 (Moesgaard et al. 2022, Sports Med)",
+      "PMID:28834797 (Schoenfeld et al. 2017, J Strength Cond Res)",
+      "PMID:33671664 (Schoenfeld et al. 2021, Sports)",
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)",
+      "PMID:38970765 (Robinson et al. 2024, Sports Med)",
+      "PMID:38274324 (Coleman et al. 2024, PeerJ)",
+      "PMID:38499934 (Bell et al. 2024, Sports Med Open)"
+    ],
+    "blocks": [
+      {
+        "weeks": "W1–7",
+        "phase": "Phase 1 · Base rebuild",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "10–14 sets per muscle/week",
+        "rpe": "RPE 7.5–8.5 (RIR 1.5–2.5)",
+        "rest": "rest 120–150s",
+        "note": "Restore work capacity — use Beginner Full Body 3-Day if returning from a break"
+      },
+      {
+        "weeks": "W8",
+        "phase": "Phase 1 · Deload & re-test 1",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "5–6 sets per muscle/week",
+        "rpe": "RPE 6.5",
+        "rest": "rest 90–120s",
+        "note": "Record baseline 5–8RM and body composition"
+      },
+      {
+        "weeks": "W9–15",
+        "phase": "Phase 2 · Primary hypertrophy focus",
+        "templateId": "tpl_classic_arnold_3split",
+        "sets": "12–16 sets per muscle/week",
+        "rpe": "RPE 8–9 (RIR 1–2)",
+        "rest": "compounds 120–150s / isolation 60–90s",
+        "note": "High-volume accumulation (rotate PPL ↔ Arnold 3-split)"
+      },
+      {
+        "weeks": "W16",
+        "phase": "Phase 2 · Deload & re-test 2",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "6–7 sets per muscle/week",
+        "rpe": "RPE 6.5",
+        "rest": "rest 90–120s",
+        "note": "Review muscle and girth changes, then re-assign weak points"
+      },
+      {
+        "weeks": "W17–23",
+        "phase": "Phase 3 · Strength & high intensity",
+        "templateId": "tpl_advanced_coleman_hit4",
+        "sets": "10–13 sets per muscle/week",
+        "rpe": "compounds 5–8 reps RPE 8.5–9 / isolation top sets RIR 0–1",
+        "rest": "compounds 180s / isolation 90–120s",
+        "note": "Swap to Dorian HIT 45 in busy weeks"
+      },
+      {
+        "weeks": "W24",
+        "phase": "Phase 3 · Deload & re-test 3",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "5–6 sets per muscle/week",
+        "rpe": "RPE 6–6.5",
+        "rest": "rest 90–120s",
+        "note": "Update estimated 1RM and check cumulative joint fatigue (insert a rest week if needed)"
+      },
+      {
+        "weeks": "W25–30",
+        "phase": "Phase 4 · Weak points & plateau break",
+        "templateId": "tpl_advanced_coleman_hit4",
+        "sets": "Weak-point muscles +2–3 sets (12–16 sets/week)",
+        "rpe": "RPE 8–9.5",
+        "rest": "compounds 150–180s / isolation 90s",
+        "note": "Vary exercise selection to break plateaus (rotate PPL ↔ Compounds + HIT)"
+      },
+      {
+        "weeks": "W31",
+        "phase": "Phase 4 · Taper",
+        "templateId": "tpl_classic_dorian_hit45",
+        "sets": "8–9 sets per muscle/week (30% volume cut, keep intensity)",
+        "rpe": "RPE 8",
+        "rest": "rest 120–150s",
+        "note": "Keep intensity while shedding fatigue before the final week"
+      },
+      {
+        "weeks": "W32",
+        "phase": "Phase 4 · Final deload & re-test",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "4–5 sets per muscle/week (40–50% volume cut)",
+        "rpe": "RPE 6",
+        "rest": "rest 90–120s",
+        "note": "Write the 8-month progress report and design the next macrocycle"
+      }
+    ]
+  }
+];
+  var programOpenId = '';
+  function periodizationProgramById(id) {
+    var hit = null;
+    PERIODIZATION_PROGRAMS.forEach(function (p) { if (p && p.id === id) hit = p; });
+    return hit;
+  }
+  function renderPeriodizationPrograms() {
+    var host = el('t-program-list');
+    if (!host) return;
+    setText('t-program-count', PERIODIZATION_PROGRAMS.length + ' · Trainer only');
+    host.innerHTML = '';
+    PERIODIZATION_PROGRAMS.forEach(function (prog) {
+      var open = programOpenId === prog.id;
+      var item = document.createElement('div');
+      item.className = 'prog-item' + (open ? ' is-open' : '');
+      item.setAttribute('data-program-id', prog.id);
+      var head = document.createElement('div');
+      head.className = 'prog-head';
+      var lvl = document.createElement('span');
+      lvl.className = 'prog-level ' + recommendedLevelClass(prog.level);
+      lvl.setAttribute('data-program-level', prog.level || '');
+      lvl.textContent = prog.levelLabel;
+      var nm = document.createElement('div');
+      nm.className = 'prog-name';
+      nm.textContent = prog.name;
+      head.appendChild(lvl);
+      head.appendChild(nm);
+      item.appendChild(head);
+      var freq = document.createElement('div');
+      freq.className = 'prog-freq';
+      freq.textContent = prog.frequency;
+      item.appendChild(freq);
+      var sum = document.createElement('div');
+      sum.className = 'prog-summary';
+      sum.textContent = prog.summary;
+      item.appendChild(sum);
+      var acts = document.createElement('div');
+      acts.className = 'prog-actions';
+      var detail = document.createElement('button');
+      detail.type = 'button';
+      detail.className = 'prog-detail-btn';
+      detail.setAttribute('data-program-detail', prog.id);
+      detail.setAttribute('aria-expanded', open ? 'true' : 'false');
+      detail.textContent = open ? 'Hide Blocks & Citations' : 'Blocks & Citations';
+      acts.appendChild(detail);
+      item.appendChild(acts);
+      if (open) {
+        var det = document.createElement('div');
+        det.className = 'prog-details';
+        det.setAttribute('data-program-details', prog.id);
+        (prog.blocks || []).forEach(function (b, idx) {
+          var row = document.createElement('div');
+          row.className = 'prog-block';
+          row.setAttribute('data-program-block', prog.id + ':' + idx);
+          var top = document.createElement('div');
+          top.className = 'prog-block-top';
+          var wk = document.createElement('span');
+          wk.className = 'prog-week';
+          wk.textContent = b.weeks;
+          var ph = document.createElement('span');
+          ph.className = 'prog-phase';
+          ph.textContent = b.phase;
+          top.appendChild(wk);
+          top.appendChild(ph);
+          row.appendChild(top);
+          var meta = document.createElement('div');
+          meta.className = 'prog-block-meta';
+          meta.textContent = [b.sets, b.rpe, b.rest].filter(Boolean).join(' · ');
+          row.appendChild(meta);
+          var note = document.createElement('div');
+          note.className = 'prog-block-note';
+          note.textContent = b.note || '';
+          row.appendChild(note);
+          var mapped = recommendedTemplateById(b.templateId);
+          var foot = document.createElement('div');
+          foot.className = 'prog-block-foot';
+          var map = document.createElement('div');
+          map.className = 'prog-block-map';
+          map.setAttribute('data-block-template', b.templateId || '');
+          map.textContent = 'Linked template · ' + (mapped ? templateBaseName(mapped) : String(b.templateId || ''));
+          foot.appendChild(map);
+          var apply = document.createElement('button');
+          apply.type = 'button';
+          apply.className = 'prog-apply-btn';
+          apply.setAttribute('data-program-apply', prog.id);
+          apply.setAttribute('data-block-index', String(idx));
+          apply.textContent = 'Apply this block';
+          foot.appendChild(apply);
+          row.appendChild(foot);
+          det.appendChild(row);
+        });
+        var ct = document.createElement('div');
+        ct.className = 'prog-cites-title';
+        ct.textContent = 'Key PubMed evidence (tap to open)';
+        det.appendChild(ct);
+        var cites = document.createElement('div');
+        cites.className = 'prog-cites';
+        (prog.citations || []).forEach(function (c) { cites.appendChild(citationNode(c)); });
+        det.appendChild(cites);
+        item.appendChild(det);
+      }
+      host.appendChild(item);
+    });
+  }
+  function applyPeriodizationBlock(programId, blockIndex) {
+    var prog = periodizationProgramById(programId);
+    var block = prog && prog.blocks ? prog.blocks[blockIndex] : null;
+    var tpl = block ? recommendedTemplateById(block.templateId) : null;
+    var m = curMember();
+    if (!prog || !block || !tpl || !m) return null;
+    var routine = templateRoutineToPresetRoutine(tpl);
+    var total = prescribedFromRoutine(routine).length;
+    var toast = prog.name + ' · ' + block.weeks + ' ' + block.phase + ' → ' + templateBaseName(tpl) + ' (' + total + ' exercises) applied';
+    applyRoutineToMember(tpl.name, routine, 'Periodization block applied', toast);
+    return { program: prog, block: block, template: tpl };
   }
 
   // --------------------------------------------------- my preset inline editor
@@ -7818,6 +8331,10 @@
       routine: routine
     };
     renderPresets();
+    try {
+      var edEl = document.querySelector ? document.querySelector('[data-preset-editor="' + rec.id + '"]') : null;
+      if (edEl && typeof edEl.scrollIntoView === 'function') edEl.scrollIntoView({ block: 'nearest' });
+    } catch (err) {}
     return true;
   }
   function cancelPresetEdit() {
@@ -8319,7 +8836,12 @@
     if (presetList) {
       presetList.addEventListener('click', function (e) {
         var ed = e.target.closest ? e.target.closest('[data-preset-edit]') : null;
-        if (ed) { startPresetEdit(ed.getAttribute('data-preset-edit')); return; }
+        if (ed) {
+          var eid = ed.getAttribute('data-preset-edit');
+          if (presetEditState && presetEditState.id === eid) { cancelPresetEdit(); return; }
+          startPresetEdit(eid);
+          return;
+        }
         var ap = e.target.closest ? e.target.closest('[data-preset-apply]') : null;
         if (ap) { applyPreset(ap.getAttribute('data-preset-apply')); return; }
         var dl = e.target.closest ? e.target.closest('[data-preset-del]') : null;
@@ -8381,10 +8903,35 @@
           renderRecommendedTemplates();
           return;
         }
+        var tday = e.target.closest ? e.target.closest('[data-template-day]') : null;
+        if (tday) {
+          var tid2 = tday.getAttribute('data-template-day');
+          var dv = tday.getAttribute('data-day');
+          if (dv === 'all') applyRecommendedTemplate(tid2);
+          else applyRecommendedTemplateDay(tid2, num(dv) || 1);
+          return;
+        }
         var ta = e.target.closest ? e.target.closest('[data-template-apply]') : null;
         if (ta) { applyRecommendedTemplate(ta.getAttribute('data-template-apply')); return; }
         var tc = e.target.closest ? e.target.closest('[data-template-copy]') : null;
         if (tc) { copyTemplateToPresets(tc.getAttribute('data-template-copy')); return; }
+      });
+    }
+    var progList = el('t-program-list');
+    if (progList) {
+      progList.addEventListener('click', function (e) {
+        var pd = e.target.closest ? e.target.closest('[data-program-detail]') : null;
+        if (pd) {
+          var pid = pd.getAttribute('data-program-detail');
+          programOpenId = (programOpenId === pid) ? '' : pid;
+          renderPeriodizationPrograms();
+          return;
+        }
+        var pa = e.target.closest ? e.target.closest('[data-program-apply]') : null;
+        if (pa) {
+          applyPeriodizationBlock(pa.getAttribute('data-program-apply'), num(pa.getAttribute('data-block-index')) || 0);
+          return;
+        }
       });
     }
     var presTags = el('t-prescribe-tags');
@@ -9209,6 +9756,10 @@
     applyTemplate: applyRecommendedTemplate,
     copyTemplateToPresets: copyTemplateToPresets,
     recommendedTemplates: function () { return RECOMMENDED_TEMPLATES; },
+    applyTemplateDay: applyRecommendedTemplateDay,
+    periodizationPrograms: function () { return PERIODIZATION_PROGRAMS; },
+    renderCitation: citationNode,
+    applyPeriodizationBlock: applyPeriodizationBlock,
     startEditPreset: startPresetEdit,
     savePresetEdit: savePresetEdit,
     cancelPresetEdit: cancelPresetEdit,

@@ -718,6 +718,74 @@
   .tpl-ex .tpl-ex-body { flex: 1; min-width: 0; word-break: break-word; }
   .tpl-ex .tpl-ex-dose { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
   .tpl-note { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+
+  /* ⭐ 내 루틴 프리셋 스크롤 컨테이너 (프리셋이 많아도 페이지를 늘이지 않는다) */
+  #t-preset-list {
+    max-height: 290px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  #t-preset-list::-webkit-scrollbar { width: 5px; }
+  #t-preset-list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+  #t-preset-list::-webkit-scrollbar-track { background: transparent; }
+
+  /* 템플릿 일차별 1탭 적용 pill */
+  .tpl-day-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; align-items: center; }
+  .tpl-day-label { font-size: 10px; font-weight: 800; color: var(--muted); margin-right: 1px; }
+  .tpl-day-pill {
+    font-family: inherit; font-size: 10.5px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 4px 9px; cursor: pointer; white-space: nowrap; line-height: 1.2;
+  }
+  .tpl-day-pill.is-all { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .tpl-day-pill:active { transform: scale(0.97); }
+  .tpl-cites span { font-size: 11px; font-weight: 700; color: var(--muted); word-break: break-word; }
+
+  /* 📅 8주 · 16주 · 32주 주기화 프로그램 (트레이너 전용, 읽기 전용) */
+  .prog-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .prog-item { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 9px 10px; }
+  .prog-item.is-open { border-color: var(--accent); }
+  .prog-head { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+  .prog-level {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 2px 8px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  }
+  .prog-level.lv-intermediate { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+  .prog-level.lv-advanced { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn); }
+  .prog-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; line-height: 1.35; }
+  .prog-freq { font-size: 11.5px; font-weight: 800; color: var(--ink); margin-top: 4px; }
+  .prog-summary { font-size: 10.5px; font-weight: 600; line-height: 1.5; color: var(--muted); margin-top: 3px; }
+  .prog-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .prog-actions button {
+    font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    padding: 6px 10px; cursor: pointer; white-space: nowrap;
+  }
+  .prog-details { margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .prog-block { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .prog-block-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .prog-week { font-size: 11px; font-weight: 800; color: var(--ink); }
+  .prog-phase {
+    font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 7px;
+    background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent);
+  }
+  .prog-block-meta { font-size: 10.5px; font-weight: 800; color: var(--ink); line-height: 1.45; }
+  .prog-block-note { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.45; }
+  .prog-block-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 1px; }
+  .prog-block-map { flex: 1; min-width: 0; font-size: 10.5px; font-weight: 800; color: var(--accent-ink); line-height: 1.4; }
+  .prog-apply-btn {
+    flex: 0 0 auto; font-family: inherit; font-size: 10.5px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    padding: 4px 10px; cursor: pointer; white-space: nowrap;
+  }
+  .prog-cites-title { font-size: 10.5px; font-weight: 800; color: var(--muted); margin-top: 0; }
+  .prog-cites { display: flex; flex-direction: column; gap: 2px; }
+  .prog-cites a { font-size: 11px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; word-break: break-word; }
+  .prog-cites span { font-size: 11px; font-weight: 700; color: var(--muted); word-break: break-word; }
+  .prog-note { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; margin-top: 6px; }
   .hw-move {
     flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
     font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 1px; line-height: 1;
@@ -1179,6 +1247,13 @@
       <div class="card-label"><span>📚 추천 루틴 템플릿</span><span class="badge muted" id="t-template-count">5종 · 트레이너 전용</span></div>
       <div class="tpl-list" id="t-template-list"></div>
       <div class="tpl-note">과학 논문·클래식 분할을 회원 처방용으로 다듬은 읽기 전용 템플릿이에요. 그대로 <b>회원에게 적용</b>하거나 <b>내 프리셋으로 복사</b>해서 수정·저장할 수 있어요. 회원 화면에는 보이지 않아요.</div>
+    </div>
+
+    <!-- 📅 8주 · 16주 · 32주 주기화 프로그램: 트레이너 전용 읽기 전용 (내 프리셋·pt_presets에 저장하지 않음) -->
+    <div class="card" id="t-program-panel">
+      <div class="card-label"><span>📅 8주 · 16주 · 32주 주기화 프로그램</span><span class="badge muted" id="t-program-count">3종 · 트레이너 전용</span></div>
+      <div class="prog-list" id="t-program-list"></div>
+      <div class="prog-note">주차별 블록과 근거(PubMed)를 정리한 트레이너 전용 읽기 전용 프로그램이에요. <b>이 블록 적용</b>을 누르면 연결된 추천 템플릿이 회원 처방 루틴에 적용돼요. 내 프리셋·클라우드에는 저장되지 않아요.</div>
     </div>
 
     <div class="card" id="t-prescribed-card">
@@ -3894,6 +3969,7 @@
   function renderTrainer() {
     renderCurrentMemberBar();
     renderRecommendedTemplates();
+    renderPeriodizationPrograms();
     var m = curMember();
     if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', '회원 ' + appState.members.length + '명');
@@ -6514,7 +6590,7 @@
     });
     return normalizePrescribed(out);
   }
-  function applyRoutineToMember(label, routine, verb) {
+  function applyRoutineToMember(label, routine, verb, toastText) {
     var m = curMember();
     if (!m) return false;
     activeTagMemberId = '';
@@ -6524,7 +6600,7 @@
     m.homework = { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
     saveState();
     renderAll();
-    showToast(verb + ' · ' + label + ' (' + m.prescribed.length + '종목' + ')');
+    showToast(toastText || (verb + ' · ' + label + ' (' + m.prescribed.length + '종목' + ')'));
     return true;
   }
   function applyPreset(id) {
@@ -7312,6 +7388,7 @@
     "rationale": "아놀드식 가슴·등 길항근(슈퍼세트), 어깨·팔, 하체 순의 3분할을 일반 회원이 1시간 안에 끝낼 수 있도록 종목당 2~3세트로 압축했습니다. Schoenfeld(2017)의 주당 볼륨·빈도 근거와 Schoenfeld(2016)/Singer(2024)의 휴식 권고, ACSM(2009)의 일반인 저항운동 권고를 반영했습니다.",
     "citations": [
       "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:27102172 (Schoenfeld et al. 2016, Sports Med)",
       "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)",
       "PMID:39205815 (Singer et al. 2024, Front Sports Act Living)",
       "PMID:19204579 (ACSM 2009 Position Stand)"
@@ -7699,6 +7776,34 @@
       vol.textContent = tpl.volumeNote;
       item.appendChild(vol);
 
+      var dayRow = document.createElement('div');
+      dayRow.className = 'tpl-day-row';
+      dayRow.setAttribute('role', 'group');
+      dayRow.setAttribute('aria-label', '일차별 바로 적용');
+      var dayLbl = document.createElement('span');
+      dayLbl.className = 'tpl-day-label';
+      dayLbl.textContent = '빠른 적용';
+      dayRow.appendChild(dayLbl);
+      var allPill = document.createElement('button');
+      allPill.type = 'button';
+      allPill.className = 'tpl-day-pill is-all';
+      allPill.setAttribute('data-template-day', tpl.id);
+      allPill.setAttribute('data-day', 'all');
+      allPill.textContent = '전체';
+      dayRow.appendChild(allPill);
+      [1, 2, 3, 4].forEach(function (s) {
+        var dayArr = Array.isArray(tpl.routine[String(s)]) ? tpl.routine[String(s)] : [];
+        if (!dayArr.length) return;
+        var dp = document.createElement('button');
+        dp.type = 'button';
+        dp.className = 'tpl-day-pill';
+        dp.setAttribute('data-template-day', tpl.id);
+        dp.setAttribute('data-day', String(s));
+        dp.textContent = s + '일차';
+        dayRow.appendChild(dp);
+      });
+      item.appendChild(dayRow);
+
       var acts = document.createElement('div');
       acts.className = 'tpl-actions';
       var detail = document.createElement('button');
@@ -7733,14 +7838,7 @@
         var cites = document.createElement('div');
         cites.className = 'tpl-cites';
         (tpl.citations || []).forEach(function (c) {
-          var pm = /PMID:\s*(\d+)/.exec(String(c));
-          var a = document.createElement('a');
-          a.href = 'https://pubmed.ncbi.nlm.nih.gov/' + (pm ? pm[1] : '') + '/';
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.setAttribute('data-pmid', pm ? pm[1] : '');
-          a.textContent = '🔬 ' + String(c);
-          cites.appendChild(a);
+          cites.appendChild(citationNode(c));
         });
         det.appendChild(cites);
         [1, 2, 3, 4].forEach(function (s) {
@@ -7778,11 +7876,75 @@
       host.appendChild(item);
     });
   }
+  // PMID 링크는 검증된 형식(/PMID:\s*(\d+)/)일 때만 <a>로, 아니면 일반 텍스트 <span>으로 렌더한다
+  function citationNode(c) {
+    var txt = String(c == null ? '' : c);
+    var pm = /PMID:\s*(\d+)/.exec(txt);
+    if (!pm) {
+      var sp = document.createElement('span');
+      sp.className = 'tpl-cite-plain';
+      sp.textContent = txt;
+      return sp;
+    }
+    var a = document.createElement('a');
+    a.href = 'https://pubmed.ncbi.nlm.nih.gov/' + pm[1] + '/';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('data-pmid', pm[1]);
+    a.textContent = '🔬 ' + txt;
+    return a;
+  }
+  function templateBaseName(tpl) {
+    if (!tpl) return '';
+    return String(tpl.presetName || tpl.name || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  }
+  function templateDayCount(tpl) {
+    var n = 0;
+    if (tpl && tpl.routine) {
+      [1, 2, 3, 4].forEach(function (s) {
+        if (Array.isArray(tpl.routine[String(s)]) && tpl.routine[String(s)].length) n++;
+      });
+    }
+    return n;
+  }
+  function templateRoutineToPresetRoutineForDay(tpl, session) {
+    var out = normalizePresetRoutine(null);
+    if (!tpl || !tpl.routine) return out;
+    (Array.isArray(tpl.routine[String(session)]) ? tpl.routine[String(session)] : []).forEach(function (it) {
+      if (!it) return;
+      var st = num(it.sets);
+      out['1'].push({
+        cat: String(it.cat || '').slice(0, 20),
+        exercise: String(it.exercise || '').slice(0, 40),
+        weight: null,
+        reps: null,
+        sets: (st !== null && st > 0) ? Math.round(st) : null,
+        text: templateItemMemo(it)
+      });
+    });
+    return out;
+  }
   function applyRecommendedTemplate(id) {
     var tpl = recommendedTemplateById(id);
     var m = curMember();
     if (!tpl || !m) return null;
-    applyRoutineToMember(tpl.name, templateRoutineToPresetRoutine(tpl), '템플릿 적용');
+    var days = templateDayCount(tpl);
+    var routine = templateRoutineToPresetRoutine(tpl);
+    var total = prescribedFromRoutine(routine).length;
+    var toast = '템플릿 적용 · ' + templateBaseName(tpl) + ' 전체 (' + days + '일차 · ' + total + '종목)';
+    applyRoutineToMember(tpl.name, routine, '템플릿 적용', toast);
+    return tpl;
+  }
+  function applyRecommendedTemplateDay(id, session) {
+    var tpl = recommendedTemplateById(id);
+    var m = curMember();
+    if (!tpl || !m) return null;
+    var s = num(session);
+    var arr = (s && Array.isArray(tpl.routine[String(s)])) ? tpl.routine[String(s)] : [];
+    if (!arr.length) return null;
+    var routine = templateRoutineToPresetRoutineForDay(tpl, s);
+    var toast = templateBaseName(tpl) + ' · ' + s + '일차(' + arr.length + '종목)를 적용했어요';
+    applyRoutineToMember(tpl.name, routine, '템플릿 일차 적용', toast);
     return tpl;
   }
   function copyTemplateToPresets(id) {
@@ -7805,7 +7967,7 @@
     var rec = {
       id: 'ps-' + uuidV4().slice(0, 8),
       name: name,
-      split: '3',
+      split: String(templateDayCount(tpl)),
       routine: templateRoutineToPresetRoutine(tpl),
       deleted: false,
       updatedAt: Date.now()
@@ -7816,6 +7978,357 @@
     renderAll();
     showToast('내 프리셋으로 복사' + ' · ' + rec.name + ' (' + presetItemCount(rec) + '종목' + ')');
     return rec;
+  }
+
+  // --------------------------------------------------- 8/16/32-week periodization programs (trainer-only, read-only)
+  // 8주·16주·32주 과학 기반 주기화 프로그램 3종. pt_presets / appState.presets에 저장하지 않는다.
+  var PERIODIZATION_PROGRAMS = [
+  {
+    "id": "prog_8w_foundation",
+    "name": "8주 기초 적응 · 초기 근비대 (주 3회)",
+    "level": "beginner",
+    "levelLabel": "일반인·입문자",
+    "weeks": 8,
+    "frequency": "주 3회 (격일) · 세션 45~55분",
+    "summary": "입문자가 자세와 점진적 과부하에 적응한 뒤 초기 근비대 볼륨을 쌓고, 8주차에 능동 디로드(볼륨 40~50% 축소)와 리테스트로 마무리합니다. (Coleman 2024, PMID:38274324 · Bell 2024, PMID:38499934 — 완전 휴식은 관절통·심한 피로 시에만)",
+    "citations": [
+      "PMID:19204579 (ACSM 2009 Position Stand)",
+      "PMID:27102172 (Schoenfeld et al. 2016, Sports Med)",
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)",
+      "PMID:38274324 (Coleman et al. 2024, PeerJ)"
+    ],
+    "blocks": [
+      {
+        "weeks": "W1–2",
+        "phase": "적응",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "근육군당 주 6세트",
+        "rpe": "RPE 6.5~7 (RIR 3~3.5)",
+        "rest": "휴식 90~120초",
+        "note": "무게 증량보다 가동범위·호흡·템포 통제 우선"
+      },
+      {
+        "weeks": "W3–6",
+        "phase": "초기 볼륨 축적",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "근육군당 주 6→9세트 (종목당 2→3세트)",
+        "rpe": "RPE 7.5~8 (RIR 2~2.5)",
+        "rest": "휴식 90~120초",
+        "note": "이중 과부하 — 목표 상단 12회 달성 시 다음 세션 2.5~5% 증량"
+      },
+      {
+        "weeks": "W7",
+        "phase": "강도 체크포인트",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "근육군당 주 9세트",
+        "rpe": "RPE 8~8.5 (RIR 1.5~2)",
+        "rest": "휴식 120초",
+        "note": "8~10회 구간으로 강도 소폭 강화"
+      },
+      {
+        "weeks": "W8",
+        "phase": "능동 디로드 & 리테스트",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "볼륨 40~50% 축소 (주 4~5세트)",
+        "rpe": "RPE 6~6.5",
+        "rest": "휴식 90~120초",
+        "note": "마지막 세션에서 8~10RM 기준 추정 1RM·체중·인바디 재측정"
+      }
+    ]
+  },
+  {
+    "id": "prog_16w_hypertrophy_strength",
+    "name": "16주 중급 근비대 · 근력 주기화 (주 3~4회)",
+    "level": "intermediate",
+    "levelLabel": "중급자",
+    "weeks": 16,
+    "frequency": "주 3~4회 · 세션 50~60분",
+    "summary": "4주×4블록 메조사이클로 기초 볼륨 → 근비대 축적 → 근력 강화 → 피크·디로드까지 완주하는 중급자 프로그램입니다. 각 블록은 연결된 추천 템플릿으로 바로 적용할 수 있고, 디로드 주간에는 볼륨 40~50% 축소 능동 디로드를 표준으로 합니다(Coleman 2024, PMID:38274324 · Bell 2024, PMID:38499934).",
+    "citations": [
+      "PMID:28497285 (Williams et al. 2017, Sports Med)",
+      "PMID:35044672 (Moesgaard et al. 2022, Sports Med)",
+      "PMID:28848690 (Grgic et al. 2017, PeerJ)",
+      "PMID:27433992 (Schoenfeld et al. 2017, J Sports Sci)",
+      "PMID:26605807 (Schoenfeld et al. 2016, J Strength Cond Res)",
+      "PMID:39205815 (Singer et al. 2024, Front Sports Act Living)",
+      "PMID:38499934 (Bell et al. 2024, Sports Med Open)"
+    ],
+    "blocks": [
+      {
+        "weeks": "W1–4",
+        "phase": "Block 1 · 기초 볼륨",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "근육군당 주 9~11세트",
+        "rpe": "RPE 7.5~8 (RIR 2~2.5)",
+        "rest": "복합 120초 / 고립 60~90초",
+        "note": "작업용량 확보 — Schoenfeld 2017 주당 볼륨 기준선"
+      },
+      {
+        "weeks": "W5–7",
+        "phase": "Block 2 · 근비대 축적",
+        "templateId": "tpl_classic_arnold_3split",
+        "sets": "근육군당 주 10~14세트",
+        "rpe": "RPE 8~9 (RIR 1~2)",
+        "rest": "복합 120~150초 / 고립 60~90초",
+        "note": "길항근 볼륨 자극 — 아놀드식 3분할로 전환"
+      },
+      {
+        "weeks": "W8",
+        "phase": "Block 2 · 1차 디로드",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "근육군당 주 6~7세트 (볼륨 40~50% 축소)",
+        "rpe": "RPE 6.5",
+        "rest": "휴식 90~120초",
+        "note": "관절·피로 점검 후 W9 재개"
+      },
+      {
+        "weeks": "W9–12",
+        "phase": "Block 3 · 근력 강화 파동",
+        "templateId": "tpl_classic_dorian_hit45",
+        "sets": "근육군당 주 9~12세트",
+        "rpe": "복합 6~8회 RPE 8.5~9 (RIR 1~1.5) / 고립 10~12회 RPE 9 (RIR 1)",
+        "rest": "복합 150~180초 / 고립 90초",
+        "note": "시간 부족 주에는 도리안 HIT 45분으로 대체 (또는 PPL 복합관절 6~8회 강화)"
+      },
+      {
+        "weeks": "W13–15",
+        "phase": "Block 4 · 피크 축적",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "근육군당 주 10~12세트",
+        "rpe": "RPE 8.5~9.5 (RIR 0.5~1.5)",
+        "rest": "복합 150초 / 고립 90초",
+        "note": "마지막 고립 세트만 RIR 0~1 제한 적용"
+      },
+      {
+        "weeks": "W16",
+        "phase": "Block 4 · 최종 디로드 & 리테스트",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "근육군당 주 5~6세트 (볼륨 50% 축소)",
+        "rpe": "RPE 6~7",
+        "rest": "휴식 90~120초",
+        "note": "5~8RM 리테스트로 16주 성과 확인"
+      }
+    ]
+  },
+  {
+    "id": "prog_32w_macrocycle",
+    "name": "32주 장기 블록 주기화 매크로사이클 (주 4회)",
+    "level": "advanced",
+    "levelLabel": "상급자",
+    "weeks": 32,
+    "frequency": "주 4회 · 세션 55~60분",
+    "summary": "8주×4페이즈로 기반 재정립 → 1차 근비대 → 근력·고강도 → 약점 보완·테이퍼까지 약 8개월을 완주하는 장기 매크로사이클입니다. 6~8주마다 능동 디로드(볼륨 40~50% 축소)와 리테스트를 넣으며(Coleman 2024, PMID:38274324 · Bell 2024, PMID:38499934), 완전 휴식은 관절통·심한 피로 시에만 예외로 둡니다.",
+    "citations": [
+      "PMID:28497285 (Williams et al. 2017, Sports Med)",
+      "PMID:35044672 (Moesgaard et al. 2022, Sports Med)",
+      "PMID:28834797 (Schoenfeld et al. 2017, J Strength Cond Res)",
+      "PMID:33671664 (Schoenfeld et al. 2021, Sports)",
+      "PMID:33497853 (Grgic et al. 2022, J Sport Health Sci)",
+      "PMID:38970765 (Robinson et al. 2024, Sports Med)",
+      "PMID:38274324 (Coleman et al. 2024, PeerJ)",
+      "PMID:38499934 (Bell et al. 2024, Sports Med Open)"
+    ],
+    "blocks": [
+      {
+        "weeks": "W1–7",
+        "phase": "Phase 1 · 기반 재정립",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "근육군당 주 10~14세트",
+        "rpe": "RPE 7.5~8.5 (RIR 1.5~2.5)",
+        "rest": "휴식 120~150초",
+        "note": "작업용량 회복 — 입문 복귀 시 입문자 전신 3일로 대체"
+      },
+      {
+        "weeks": "W8",
+        "phase": "Phase 1 · 디로드 & 1차 리테스트",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "근육군당 주 5~6세트",
+        "rpe": "RPE 6.5",
+        "rest": "휴식 90~120초",
+        "note": "기준 5~8RM·체성분 기록"
+      },
+      {
+        "weeks": "W9–15",
+        "phase": "Phase 2 · 1차 근비대 집중",
+        "templateId": "tpl_classic_arnold_3split",
+        "sets": "근육군당 주 12~16세트",
+        "rpe": "RPE 8~9 (RIR 1~2)",
+        "rest": "복합 120~150초 / 고립 60~90초",
+        "note": "고볼륨 축적 (PPL ↔ 아놀드 3분할 순환)"
+      },
+      {
+        "weeks": "W16",
+        "phase": "Phase 2 · 디로드 & 2차 리테스트",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "근육군당 주 6~7세트",
+        "rpe": "RPE 6.5",
+        "rest": "휴식 90~120초",
+        "note": "근육량·둘레 변화 확인 후 약점 부위 재지정"
+      },
+      {
+        "weeks": "W17–23",
+        "phase": "Phase 3 · 근력·고강도 전환",
+        "templateId": "tpl_advanced_coleman_hit4",
+        "sets": "근육군당 주 10~13세트",
+        "rpe": "복합 5~8회 RPE 8.5~9 / 고립 탑세트 RIR 0~1",
+        "rest": "복합 180초 / 고립 90~120초",
+        "note": "바쁜 주에는 도리안 HIT 45분으로 대체"
+      },
+      {
+        "weeks": "W24",
+        "phase": "Phase 3 · 디로드 & 3차 리테스트",
+        "templateId": "tpl_intermediate_cbum_ppl",
+        "sets": "근육군당 주 5~6세트",
+        "rpe": "RPE 6~6.5",
+        "rest": "휴식 90~120초",
+        "note": "추정 1RM 갱신, 관절 누적 피로 점검 (필요 시 휴식 주간 전환)"
+      },
+      {
+        "weeks": "W25–30",
+        "phase": "Phase 4 · 약점 보완·정체기 돌파",
+        "templateId": "tpl_advanced_coleman_hit4",
+        "sets": "약점 근육군 +2~3세트 (주 12~16세트)",
+        "rpe": "RPE 8~9.5",
+        "rest": "복합 150~180초 / 고립 90초",
+        "note": "종목 변형으로 정체기 방지 (PPL ↔ 복합+HIT 순환)"
+      },
+      {
+        "weeks": "W31",
+        "phase": "Phase 4 · 테이퍼",
+        "templateId": "tpl_classic_dorian_hit45",
+        "sets": "근육군당 주 8~9세트 (볼륨 30% 축소 · 강도 유지)",
+        "rpe": "RPE 8",
+        "rest": "휴식 120~150초",
+        "note": "강도는 유지하며 피로만 덜어내는 예비 감량"
+      },
+      {
+        "weeks": "W32",
+        "phase": "Phase 4 · 최종 디로드 & 리테스트",
+        "templateId": "tpl_beginner_fullbody3",
+        "sets": "근육군당 주 4~5세트 (볼륨 40~50% 축소)",
+        "rpe": "RPE 6",
+        "rest": "휴식 90~120초",
+        "note": "8개월 성과 리포트 작성 및 다음 매크로사이클 설계"
+      }
+    ]
+  }
+];
+  var programOpenId = '';
+  function periodizationProgramById(id) {
+    var hit = null;
+    PERIODIZATION_PROGRAMS.forEach(function (p) { if (p && p.id === id) hit = p; });
+    return hit;
+  }
+  function renderPeriodizationPrograms() {
+    var host = el('t-program-list');
+    if (!host) return;
+    setText('t-program-count', PERIODIZATION_PROGRAMS.length + '종 · 트레이너 전용');
+    host.innerHTML = '';
+    PERIODIZATION_PROGRAMS.forEach(function (prog) {
+      var open = programOpenId === prog.id;
+      var item = document.createElement('div');
+      item.className = 'prog-item' + (open ? ' is-open' : '');
+      item.setAttribute('data-program-id', prog.id);
+      var head = document.createElement('div');
+      head.className = 'prog-head';
+      var lvl = document.createElement('span');
+      lvl.className = 'prog-level ' + recommendedLevelClass(prog.level);
+      lvl.setAttribute('data-program-level', prog.level || '');
+      lvl.textContent = prog.levelLabel;
+      var nm = document.createElement('div');
+      nm.className = 'prog-name';
+      nm.textContent = prog.name;
+      head.appendChild(lvl);
+      head.appendChild(nm);
+      item.appendChild(head);
+      var freq = document.createElement('div');
+      freq.className = 'prog-freq';
+      freq.textContent = prog.frequency;
+      item.appendChild(freq);
+      var sum = document.createElement('div');
+      sum.className = 'prog-summary';
+      sum.textContent = prog.summary;
+      item.appendChild(sum);
+      var acts = document.createElement('div');
+      acts.className = 'prog-actions';
+      var detail = document.createElement('button');
+      detail.type = 'button';
+      detail.className = 'prog-detail-btn';
+      detail.setAttribute('data-program-detail', prog.id);
+      detail.setAttribute('aria-expanded', open ? 'true' : 'false');
+      detail.textContent = open ? '블록·근거 접기' : '블록·근거 보기';
+      acts.appendChild(detail);
+      item.appendChild(acts);
+      if (open) {
+        var det = document.createElement('div');
+        det.className = 'prog-details';
+        det.setAttribute('data-program-details', prog.id);
+        (prog.blocks || []).forEach(function (b, idx) {
+          var row = document.createElement('div');
+          row.className = 'prog-block';
+          row.setAttribute('data-program-block', prog.id + ':' + idx);
+          var top = document.createElement('div');
+          top.className = 'prog-block-top';
+          var wk = document.createElement('span');
+          wk.className = 'prog-week';
+          wk.textContent = b.weeks;
+          var ph = document.createElement('span');
+          ph.className = 'prog-phase';
+          ph.textContent = b.phase;
+          top.appendChild(wk);
+          top.appendChild(ph);
+          row.appendChild(top);
+          var meta = document.createElement('div');
+          meta.className = 'prog-block-meta';
+          meta.textContent = [b.sets, b.rpe, b.rest].filter(Boolean).join(' · ');
+          row.appendChild(meta);
+          var note = document.createElement('div');
+          note.className = 'prog-block-note';
+          note.textContent = b.note || '';
+          row.appendChild(note);
+          var mapped = recommendedTemplateById(b.templateId);
+          var foot = document.createElement('div');
+          foot.className = 'prog-block-foot';
+          var map = document.createElement('div');
+          map.className = 'prog-block-map';
+          map.setAttribute('data-block-template', b.templateId || '');
+          map.textContent = '연결 템플릿 · ' + (mapped ? templateBaseName(mapped) : String(b.templateId || ''));
+          foot.appendChild(map);
+          var apply = document.createElement('button');
+          apply.type = 'button';
+          apply.className = 'prog-apply-btn';
+          apply.setAttribute('data-program-apply', prog.id);
+          apply.setAttribute('data-block-index', String(idx));
+          apply.textContent = '이 블록 적용';
+          foot.appendChild(apply);
+          row.appendChild(foot);
+          det.appendChild(row);
+        });
+        var ct = document.createElement('div');
+        ct.className = 'prog-cites-title';
+        ct.textContent = '핵심 근거 PubMed (탭하면 원문)';
+        det.appendChild(ct);
+        var cites = document.createElement('div');
+        cites.className = 'prog-cites';
+        (prog.citations || []).forEach(function (c) { cites.appendChild(citationNode(c)); });
+        det.appendChild(cites);
+        item.appendChild(det);
+      }
+      host.appendChild(item);
+    });
+  }
+  function applyPeriodizationBlock(programId, blockIndex) {
+    var prog = periodizationProgramById(programId);
+    var block = prog && prog.blocks ? prog.blocks[blockIndex] : null;
+    var tpl = block ? recommendedTemplateById(block.templateId) : null;
+    var m = curMember();
+    if (!prog || !block || !tpl || !m) return null;
+    var routine = templateRoutineToPresetRoutine(tpl);
+    var total = prescribedFromRoutine(routine).length;
+    var toast = prog.name + ' · ' + block.weeks + ' ' + block.phase + ' → ' + templateBaseName(tpl) + ' (' + total + '종목) 적용';
+    applyRoutineToMember(tpl.name, routine, '주기화 블록 적용', toast);
+    return { program: prog, block: block, template: tpl };
   }
 
   // --------------------------------------------------- my preset inline editor
@@ -7843,6 +8356,10 @@
       routine: routine
     };
     renderPresets();
+    try {
+      var edEl = document.querySelector ? document.querySelector('[data-preset-editor="' + rec.id + '"]') : null;
+      if (edEl && typeof edEl.scrollIntoView === 'function') edEl.scrollIntoView({ block: 'nearest' });
+    } catch (err) {}
     return true;
   }
   function cancelPresetEdit() {
@@ -8344,7 +8861,12 @@
     if (presetList) {
       presetList.addEventListener('click', function (e) {
         var ed = e.target.closest ? e.target.closest('[data-preset-edit]') : null;
-        if (ed) { startPresetEdit(ed.getAttribute('data-preset-edit')); return; }
+        if (ed) {
+          var eid = ed.getAttribute('data-preset-edit');
+          if (presetEditState && presetEditState.id === eid) { cancelPresetEdit(); return; }
+          startPresetEdit(eid);
+          return;
+        }
         var ap = e.target.closest ? e.target.closest('[data-preset-apply]') : null;
         if (ap) { applyPreset(ap.getAttribute('data-preset-apply')); return; }
         var dl = e.target.closest ? e.target.closest('[data-preset-del]') : null;
@@ -8406,10 +8928,35 @@
           renderRecommendedTemplates();
           return;
         }
+        var tday = e.target.closest ? e.target.closest('[data-template-day]') : null;
+        if (tday) {
+          var tid2 = tday.getAttribute('data-template-day');
+          var dv = tday.getAttribute('data-day');
+          if (dv === 'all') applyRecommendedTemplate(tid2);
+          else applyRecommendedTemplateDay(tid2, num(dv) || 1);
+          return;
+        }
         var ta = e.target.closest ? e.target.closest('[data-template-apply]') : null;
         if (ta) { applyRecommendedTemplate(ta.getAttribute('data-template-apply')); return; }
         var tc = e.target.closest ? e.target.closest('[data-template-copy]') : null;
         if (tc) { copyTemplateToPresets(tc.getAttribute('data-template-copy')); return; }
+      });
+    }
+    var progList = el('t-program-list');
+    if (progList) {
+      progList.addEventListener('click', function (e) {
+        var pd = e.target.closest ? e.target.closest('[data-program-detail]') : null;
+        if (pd) {
+          var pid = pd.getAttribute('data-program-detail');
+          programOpenId = (programOpenId === pid) ? '' : pid;
+          renderPeriodizationPrograms();
+          return;
+        }
+        var pa = e.target.closest ? e.target.closest('[data-program-apply]') : null;
+        if (pa) {
+          applyPeriodizationBlock(pa.getAttribute('data-program-apply'), num(pa.getAttribute('data-block-index')) || 0);
+          return;
+        }
       });
     }
     var presTags = el('t-prescribe-tags');
@@ -9234,6 +9781,10 @@
     applyTemplate: applyRecommendedTemplate,
     copyTemplateToPresets: copyTemplateToPresets,
     recommendedTemplates: function () { return RECOMMENDED_TEMPLATES; },
+    applyTemplateDay: applyRecommendedTemplateDay,
+    periodizationPrograms: function () { return PERIODIZATION_PROGRAMS; },
+    renderCitation: citationNode,
+    applyPeriodizationBlock: applyPeriodizationBlock,
     startEditPreset: startPresetEdit,
     savePresetEdit: savePresetEdit,
     cancelPresetEdit: cancelPresetEdit,
