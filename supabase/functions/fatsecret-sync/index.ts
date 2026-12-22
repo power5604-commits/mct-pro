@@ -2,9 +2,114 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-checkin-token",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-checkin-token, x-member-pin",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_URL_LENGTH = 2048;
+const MAX_BODY_BYTES = 64 * 1024;
+
+// return_url 허용 목록 (오픈 리다이렉트 차단)
+//   · https://power5604-commits.github.io/mct-pro/...  (GitHub Pages 앱 경로만)
+//   · http://localhost:<any port> · http://127.0.0.1:<any port>  (로컬 테스트)
+function isAllowedReturnUrl(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  const s = raw.trim();
+  if (!s || s.length > MAX_URL_LENGTH) return false;
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    return false;
+  }
+  if (u.username || u.password) return false;
+  const host = u.hostname.toLowerCase();
+  if (u.protocol === "https:" && host === "power5604-commits.github.io") {
+    return u.pathname === "/mct-pro" || u.pathname.startsWith("/mct-pro/");
+  }
+  if (u.protocol === "http:" && (host === "localhost" || host === "127.0.0.1")) {
+    return true;
+  }
+  return false;
+}
+
+// 회원 인증: ai-coach 와 똑같이 get_member_checkin_profile RPC 로 검증한다
+//   · anon key 로 호출 (RPC 는 SECURITY DEFINER, 토큰·PIN 이 맞아야만 ok:true)
+//   · 삭제 회원 · 토큰 불일치 · PIN 불일치 · PIN 5회 실패 잠금을 체크인 화면과 동일하게 적용
+type AuthResult =
+  | { ok: true }
+  | { ok: false; error: "unauthorized" | "pin_required" | "pin_locked" | "auth_unavailable" };
+
+async function verifyMemberAuth(clientId: string, token: string, pin: string): Promise<AuthResult> {
+  const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (!supabaseUrl || !anonKey) return { ok: false, error: "auth_unavailable" };
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "apikey": anonKey,
+  };
+  // Publishable 키(sb_publishable_…)는 JWT 가 아니라 Authorization 헤더가 필요 없다
+  if (/^eyJ/i.test(anonKey)) headers["Authorization"] = "Bearer " + anonKey;
+
+  let res: Response;
+  try {
+    res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_member_checkin_profile`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ p_cid: clientId, p_token: token, p_pin: pin || null }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return { ok: false, error: "auth_unavailable" };
+  }
+  if (!res.ok) return { ok: false, error: "auth_unavailable" };
+
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (data && data.ok === true) return { ok: true };
+  if (data && data.pin_required === true) {
+    return { ok: false, error: data.locked === true ? "pin_locked" : "pin_required" };
+  }
+  // not_found(토큰 불일치·삭제 회원)와 그 밖의 모든 실패는 같은 401 unauthorized
+  return { ok: false, error: "unauthorized" };
+}
+
+// POST JSON 본문(작은 객체)만 읽는다. 본문이 없거나 깨졌으면 빈 객체 (GET 은 읽지 않음)
+async function readJsonObject(req: Request): Promise<Record<string, any>> {
+  if (req.method !== "POST") return {};
+  try {
+    const len = Number(req.headers.get("content-length") || "0");
+    if (isFinite(len) && len > MAX_BODY_BYTES) return {};
+    const txt = await req.text();
+    if (!txt || txt.length > MAX_BODY_BYTES) return {};
+    const parsed = JSON.parse(txt);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, any>;
+    }
+  } catch {
+    // ignore malformed body
+  }
+  return {};
+}
+
+// 본문(문자열) → 쿼리 순으로 값 읽기
+function paramStr(
+  payload: Record<string, any>,
+  url: URL,
+  bodyKey: string,
+  queryKey: string,
+): string {
+  const v = payload[bodyKey];
+  if (typeof v === "string") return v.trim();
+  return (url.searchParams.get(queryKey) || "").trim();
+}
 
 function rfc3986(str: string): string {
   return encodeURIComponent(str).replace(
@@ -101,7 +206,11 @@ function macroRatio(
 function jsonRes(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" },
+    headers: {
+      ...CORS_HEADERS,
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
   });
 }
 
@@ -121,11 +230,132 @@ Deno.serve(async (req: Request) => {
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonRes({ ok: false, error: "missing_supabase_env" }, 500);
   }
+
+  if (action !== "status" && action !== "start" && action !== "callback" && action !== "sync") {
+    return jsonRes({ ok: false, error: "unknown_action" }, 400);
+  }
+
   const sb = createClient(supabaseUrl, serviceRoleKey);
+  const selfBase = `${supabaseUrl}/functions/v1/fatsecret-sync`;
+
+  // -------------------------------------------------------------------------
+  // callback: FatSecret OAuth1 이 브라우저를 돌려보내는 곳 (회원 헤더 없음)
+  //   · start 때 저장한 request_token 과 callback 의 oauth_token 이 같아야만 진행
+  //   · return_url 은 허용 목록만 통과 — 아니면 리다이렉트하지 않고 JSON OK
+  // -------------------------------------------------------------------------
+  if (action === "callback") {
+    const clientId = (url.searchParams.get("client_id") || "").trim();
+    const returnUrl = (url.searchParams.get("return_url") || "").trim();
+    const oauthToken = (url.searchParams.get("oauth_token") || "").trim();
+    const oauthVerifier = (url.searchParams.get("oauth_verifier") || "").trim();
+
+    if (!clientId || !UUID_RE.test(clientId)) {
+      return jsonRes({ ok: false, error: "invalid_client_id" }, 400);
+    }
+    if (!oauthToken || !oauthVerifier) {
+      return jsonRes({ ok: false, error: "missing_oauth_callback_params" }, 400);
+    }
+    if (!consumerKey || !consumerSecret) {
+      return jsonRes(
+        { ok: false, error: "fatsecret_secrets_not_configured" },
+        503,
+      );
+    }
+
+    const { data: row } = await sb
+      .from("pt_fatsecret_tokens")
+      .select("request_token, request_token_secret")
+      .eq("client_id", clientId)
+      .maybeSingle();
+
+    if (!row?.request_token_secret || row.request_token !== oauthToken) {
+      return jsonRes({ ok: false, error: "invalid_request_token" }, 400);
+    }
+
+    const accessUrl = "https://authentication.fatsecret.com/oauth/access_token";
+    const signed = await signOAuth1(
+      "GET",
+      accessUrl,
+      {
+        oauth_consumer_key: consumerKey,
+        oauth_token: oauthToken,
+        oauth_verifier: oauthVerifier,
+      },
+      consumerSecret,
+      row.request_token_secret || "",
+    );
+
+    const qs = Object.keys(signed)
+      .map((k) => `${rfc3986(k)}=${rfc3986(signed[k])}`)
+      .join("&");
+
+    const resp = await fetch(`${accessUrl}?${qs}`, {
+      method: "GET",
+    });
+    const text = await resp.text();
+    const parsed = new URLSearchParams(text);
+    const accessToken = parsed.get("oauth_token");
+    const accessSecret = parsed.get("oauth_token_secret");
+
+    if (!resp.ok || !accessToken || !accessSecret) {
+      return jsonRes(
+        { ok: false, error: "access_token_failed", status: resp.status, detail: text },
+        502,
+      );
+    }
+
+    const { error: saveErr } = await sb.from("pt_fatsecret_tokens").upsert({
+      client_id: clientId,
+      oauth_token: accessToken,
+      oauth_token_secret: accessSecret,
+      request_token: null,
+      request_token_secret: null,
+      updated_at: new Date().toISOString(),
+    });
+    if (saveErr) {
+      return jsonRes({ ok: false, error: "db_save_failed", detail: saveErr.message }, 500);
+    }
+
+    if (returnUrl && isAllowedReturnUrl(returnUrl)) {
+      const dest = new URL(returnUrl);
+      dest.searchParams.set("fs", "connected");
+      return Response.redirect(dest.toString(), 302);
+    }
+    return jsonRes({ ok: true, connected: true });
+  }
+
+  // -------------------------------------------------------------------------
+  // status · start · sync — 회원 체크인 인증 필수
+  //   client_id(UUID) + x-checkin-token (+ PIN 잠금 회원이면 x-member-pin)
+  //   실패는 모두 401 (unauthorized / pin_required / pin_locked), RPC 장애만 503
+  // -------------------------------------------------------------------------
+  const payload: Record<string, any> = action === "start" || action === "sync"
+    ? await readJsonObject(req)
+    : {};
+
+  const clientId = paramStr(payload, url, "client_id", "client_id");
+  if (!clientId) return jsonRes({ ok: false, error: "missing_client_id" }, 400);
+  if (!UUID_RE.test(clientId)) {
+    return jsonRes({ ok: false, error: "invalid_client_id" }, 400);
+  }
+
+  const tokenHeader = String(req.headers.get("x-checkin-token") || "");
+  const tokenBody = typeof payload.checkin_token === "string" ? payload.checkin_token : "";
+  const token = (tokenHeader || tokenBody).trim();
+  if (!token || token.length > 256) {
+    return jsonRes({ ok: false, error: "unauthorized" }, 401);
+  }
+
+  const rawPin = String(req.headers.get("x-member-pin") || "");
+  const pin = rawPin.length > 32 ? rawPin.slice(0, 32) : rawPin;
+
+  const auth = await verifyMemberAuth(clientId, token, pin);
+  if (!auth.ok) {
+    const status = auth.error === "auth_unavailable" ? 503 : 401;
+    return jsonRes({ ok: false, error: auth.error }, status);
+  }
 
   if (action === "status") {
-    const clientId = url.searchParams.get("client_id") || "";
-    if (!clientId) return jsonRes({ ok: false, error: "missing_client_id" }, 400);
     const { data } = await sb
       .from("pt_fatsecret_tokens")
       .select("oauth_token, updated_at")
@@ -146,13 +376,13 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  const selfBase = `${supabaseUrl}/functions/v1/fatsecret-sync`;
-
   if (action === "start") {
-    const clientId = url.searchParams.get("client_id") || "";
-    const returnUrl = url.searchParams.get("return_url") || "";
-    if (!clientId || !returnUrl) {
-      return jsonRes({ ok: false, error: "missing_client_id_or_return_url" }, 400);
+    const returnUrl = paramStr(payload, url, "return_url", "return_url");
+    if (!returnUrl) {
+      return jsonRes({ ok: false, error: "missing_return_url" }, 400);
+    }
+    if (!isAllowedReturnUrl(returnUrl)) {
+      return jsonRes({ ok: false, error: "invalid_return_url" }, 400);
     }
 
     const callbackUrl =
@@ -199,95 +429,14 @@ Deno.serve(async (req: Request) => {
       return jsonRes({ ok: false, error: "db_upsert_failed", detail: upErr.message }, 500);
     }
 
+    // 토큰·PIN 은 URL 에 싣지 않는다 — 회원 화면이 돌려받은 auth_url 로 이동한다
     const authUrl =
       `https://authentication.fatsecret.com/oauth/authorize?oauth_token=${encodeURIComponent(reqToken)}`;
-    return Response.redirect(authUrl, 302);
-  }
-
-  if (action === "callback") {
-    const clientId = url.searchParams.get("client_id") || "";
-    const returnUrl = url.searchParams.get("return_url") || "";
-    const oauthToken = url.searchParams.get("oauth_token") || "";
-    const oauthVerifier = url.searchParams.get("oauth_verifier") || "";
-
-    if (!clientId || !oauthToken || !oauthVerifier) {
-      return jsonRes({ ok: false, error: "missing_oauth_callback_params" }, 400);
-    }
-
-    const { data: row } = await sb
-      .from("pt_fatsecret_tokens")
-      .select("request_token_secret")
-      .eq("client_id", clientId)
-      .maybeSingle();
-
-    if (!row?.request_token_secret) {
-      return jsonRes({ ok: false, error: "missing_request_token_secret" }, 400);
-    }
-
-    const accessUrl = "https://authentication.fatsecret.com/oauth/access_token";
-    const signed = await signOAuth1(
-      "GET",
-      accessUrl,
-      {
-        oauth_consumer_key: consumerKey,
-        oauth_token: oauthToken,
-        oauth_verifier: oauthVerifier,
-      },
-      consumerSecret,
-      row?.request_token_secret || "",
-    );
-
-    const qs = Object.keys(signed)
-      .map((k) => `${rfc3986(k)}=${rfc3986(signed[k])}`)
-      .join("&");
-
-    const resp = await fetch(`${accessUrl}?${qs}`, {
-      method: "GET",
-    });
-    const text = await resp.text();
-    const parsed = new URLSearchParams(text);
-    const accessToken = parsed.get("oauth_token");
-    const accessSecret = parsed.get("oauth_token_secret");
-
-    if (!resp.ok || !accessToken || !accessSecret) {
-      return jsonRes(
-        { ok: false, error: "access_token_failed", status: resp.status, detail: text },
-        502,
-      );
-    }
-
-    const { error: saveErr } = await sb.from("pt_fatsecret_tokens").upsert({
-      client_id: clientId,
-      oauth_token: accessToken,
-      oauth_token_secret: accessSecret,
-      request_token: null,
-      request_token_secret: null,
-      updated_at: new Date().toISOString(),
-    });
-    if (saveErr) {
-      return jsonRes({ ok: false, error: "db_save_failed", detail: saveErr.message }, 500);
-    }
-
-    if (returnUrl) {
-      const dest = new URL(returnUrl);
-      dest.searchParams.set("fs", "connected");
-      return Response.redirect(dest.toString(), 302);
-    }
-    return jsonRes({ ok: true, connected: true });
+    return jsonRes({ ok: true, auth_url: authUrl });
   }
 
   if (action === "sync") {
-    let payload: { client_id?: string; date?: string } = {};
-    if (req.method === "POST") {
-      try {
-        payload = await req.json();
-      } catch {
-        payload = {};
-      }
-    }
-    const clientId = payload.client_id || url.searchParams.get("client_id") || "";
-    const dateStr = payload.date || url.searchParams.get("date") || "";
-    if (!clientId) return jsonRes({ ok: false, error: "missing_client_id" }, 400);
+    const dateStr = paramStr(payload, url, "date", "date");
 
     const { data: tok } = await sb
       .from("pt_fatsecret_tokens")

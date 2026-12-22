@@ -1797,14 +1797,9 @@
     return m && m.id ? String(m.id) : '';
   }
 
-  // 팻시크릿 호출 헤더: 회원 체크인 토큰(x-checkin-token)을 함께 보낸다
+  // 팻시크릿 호출 헤더: 회원 체크인 토큰(x-checkin-token) + 잠금 해제된 PIN(x-member-pin)을 함께 보낸다
   function fsHeaders(extra) {
-    var h = {};
-    var k;
-    if (extra) { for (k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k]; } }
-    var m = curMember();
-    if (m && m.checkinToken) h['x-checkin-token'] = String(m.checkinToken);
-    return h;
+    return cloudHeaders(curMember(), extra);
   }
 
   function fsReady() {
@@ -1839,11 +1834,9 @@
     });
   }
 
-  // 연결 시작 주소: return_url 에는 mode=checkin&cid 만 넘긴다 (비밀 토큰 ct/token 제외, 토큰은 localStorage 에서 복원)
-  function fsConnectUrl() {
-    if (!fsReady()) return '';
-    // The return URL carries only mode=checkin&cid=... (no secret ct/token or hash).
-    // The member token is restored from this device's localStorage (appState) by cid.
+  // 연결 후 돌아올 주소: 지금 체크인 화면에서 mode=checkin&cid 만 남긴다 (비밀 토큰 ct/token·해시 제외, 토큰은 localStorage 에서 복원)
+  function fsReturnUrl() {
+    if (!fsMemberId()) return '';
     var clean = '';
     try {
       var u = new URL(String(location.href || ''));
@@ -1856,19 +1849,46 @@
       clean = String(location.href || '').split('#')[0].split('?')[0] +
         '?mode=checkin&cid=' + encodeURIComponent(fsMemberId());
     }
-    return fsBase() + '?action=start&client_id=' + encodeURIComponent(fsMemberId()) +
-      '&return_url=' + encodeURIComponent(clean);
+    return clean;
+  }
+
+  // 연결 시작 엔드포인트: 토큰·PIN 은 헤더로만 보내고 주소(URL)에는 남기지 않는다
+  //   (client_id·return_url 은 POST 본문으로 보낸다)
+  function fsConnectUrl() {
+    if (!fsReady()) return '';
+    return fsBase() + '?action=start';
   }
 
   // [🥑 팻시크릿 연결하기] · 클라우드 설정이 없으면 안내만 한다
+  //   · POST start 로 회원 인증(토큰·PIN 헤더) 후 돌려받은 auth_url(FatSecret 승인 화면)로 이동
   function fsConnect() {
-    var target = fsConnectUrl();
-    if (!target) {
+    if (!fsReady()) {
       showToast(cloudOn() ? '트레이너에게 받은 체크인 링크로 열면 팻시크릿을 연결할 수 있어요.' : '먼저 트레이너에게 클라우드 연결이 포함된 체크인 링크를 받아 주세요.');
-      return false;
+      return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
-    window.location.href = target;
-    return true;
+    return fetch(fsConnectUrl(), {
+      method: 'POST',
+      headers: fsHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ client_id: fsMemberId(), return_url: fsReturnUrl() })
+    }).then(fsReadJson).then(function (r) {
+      var data = r.data || {};
+      var authUrl = data.auth_url;
+      if (r.status === 200 && data.ok === true && typeof authUrl === 'string' && authUrl.indexOf('https://authentication.fatsecret.com/') === 0) {
+        window.location.href = authUrl;
+        return { ok: true, auth_url: authUrl };
+      }
+      if (r.status === 401) {
+        showToast('회원 인증에 실패해서 팻시크릿을 연결할 수 없어요. 체크인 링크를 다시 열어 주세요.');
+        return { ok: false, status: r.status, reason: data.error || 'unauthorized' };
+      }
+      showToast(data.error === 'fatsecret_secrets_not_configured'
+        ? '트레이너의 팻시크릿 API 시크릿 설정이 아직 완료되지 않았어요.'
+        : '팻시크릿 연결을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      return { ok: false, status: r.status, reason: data.error || 'failed' };
+    }).catch(function (err) {
+      showToast('팻시크릿 연결을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      return { ok: false, reason: String((err && err.message) || err) };
+    });
   }
 
   // 연결 상태 조회 (connected === true 이면 연결됨으로 표시)
@@ -7330,7 +7350,9 @@
     fatsecret: {
       status: fsStatus,
       sync: fsSync,
+      connect: fsConnect,
       connectUrl: fsConnectUrl,
+      returnUrl: fsReturnUrl,
       isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }
     },
     kcalSrc: {

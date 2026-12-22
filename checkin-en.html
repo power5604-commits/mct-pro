@@ -1839,14 +1839,9 @@
     return m && m.id ? String(m.id) : '';
   }
 
-  // fatsecret call headers: include the member check-in token (x-checkin-token)
+  // fatsecret call headers: member check-in token (x-checkin-token) + unlocked PIN (x-member-pin)
   function fsHeaders(extra) {
-    var h = {};
-    var k;
-    if (extra) { for (k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k]; } }
-    var m = curMember();
-    if (m && m.checkinToken) h['x-checkin-token'] = String(m.checkinToken);
-    return h;
+    return cloudHeaders(curMember(), extra);
   }
 
   function fsReady() {
@@ -1881,11 +1876,10 @@
     });
   }
 
-  // Start URL: return_url carries only mode=checkin&cid (no secret ct/token; restored from localStorage)
-  function fsConnectUrl() {
-    if (!fsReady()) return '';
-    // The return URL carries only mode=checkin&cid=... (no secret ct/token or hash).
-    // The member token is restored from this device's localStorage (appState) by cid.
+  // Return URL after connecting: this check-in page with only mode=checkin&cid
+  // (no secret ct/token or hash; the member token is restored from localStorage)
+  function fsReturnUrl() {
+    if (!fsMemberId()) return '';
     var clean = '';
     try {
       var u = new URL(String(location.href || ''));
@@ -1898,19 +1892,46 @@
       clean = String(location.href || '').split('#')[0].split('?')[0] +
         '?mode=checkin&cid=' + encodeURIComponent(fsMemberId());
     }
-    return fsBase() + '?action=start&client_id=' + encodeURIComponent(fsMemberId()) +
-      '&return_url=' + encodeURIComponent(clean);
+    return clean;
+  }
+
+  // Connect start endpoint: token/PIN ride in headers only and never in the URL
+  // (client_id + return_url are sent in the POST body)
+  function fsConnectUrl() {
+    if (!fsReady()) return '';
+    return fsBase() + '?action=start';
   }
 
   // [Connect fatsecret] · without cloud config only show the guidance toast
+  //   · POST start with member auth (token/PIN headers), then go to the auth_url returned (FatSecret approval screen)
   function fsConnect() {
-    var target = fsConnectUrl();
-    if (!target) {
+    if (!fsReady()) {
       showToast(cloudOn() ? 'Open the check-in link from your trainer to connect fatsecret.' : 'Get a check-in link with cloud setup from your trainer first.');
-      return false;
+      return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
-    window.location.href = target;
-    return true;
+    return fetch(fsConnectUrl(), {
+      method: 'POST',
+      headers: fsHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ client_id: fsMemberId(), return_url: fsReturnUrl() })
+    }).then(fsReadJson).then(function (r) {
+      var data = r.data || {};
+      var authUrl = data.auth_url;
+      if (r.status === 200 && data.ok === true && typeof authUrl === 'string' && authUrl.indexOf('https://authentication.fatsecret.com/') === 0) {
+        window.location.href = authUrl;
+        return { ok: true, auth_url: authUrl };
+      }
+      if (r.status === 401) {
+        showToast('Could not verify your check-in, so fatsecret cannot connect. Please reopen the check-in link.');
+        return { ok: false, status: r.status, reason: data.error || 'unauthorized' };
+      }
+      showToast(data.error === 'fatsecret_secrets_not_configured'
+        ? 'Your trainer has not finished the fatsecret API secret setup yet.'
+        : 'Could not start the fatsecret connection. Please try again in a moment.');
+      return { ok: false, status: r.status, reason: data.error || 'failed' };
+    }).catch(function (err) {
+      showToast('Could not start the fatsecret connection. Please try again in a moment.');
+      return { ok: false, reason: String((err && err.message) || err) };
+    });
   }
 
   // Connection status check (connected === true shows the connected state)
@@ -7364,7 +7385,9 @@
     fatsecret: {
       status: fsStatus,
       sync: fsSync,
+      connect: fsConnect,
       connectUrl: fsConnectUrl,
+      returnUrl: fsReturnUrl,
       isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; }
     },
     kcalSrc: {

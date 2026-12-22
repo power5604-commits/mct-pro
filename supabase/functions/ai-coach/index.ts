@@ -45,6 +45,14 @@ const CORS_HEADERS: Record<string, string> = {
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const MODEL_NAME_RE = /^[a-z0-9._-]{3,80}$/i;
+// 전체 AI 대기 상한 — 주 모델 + 대체 모델을 합쳐도 회원 최대 대기는 28초를 넘지 않는다
+const TOTAL_AI_DEADLINE_MS = 28_000;
+// 대체 모델이 설정돼 있으면 주 모델은 18초까지만 쓰고, 나머지는 대체 모델 몫으로 남긴다
+const PRIMARY_ATTEMPT_MAX_MS = 18_000;
+// 대체 모델이 없을 때 주 모델이 쓸 수 있는 최대 시간
+const PRIMARY_ONLY_MAX_MS = 25_000;
+// 남은 예산이 이보다 적으면 대체 모델은 건너뜀
+const FALLBACK_MIN_BUDGET_MS = 2_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024; // JSON 본문 상한 (이미지 2.5MB base64 ≈ 3.4MB + 여유)
 const MAX_TEXT_CHARS = 300;
 const MAX_IMAGE_BYTES = 2_500_000; // 디코딩 후 사진 원본 상한 2.5MB
@@ -571,6 +579,23 @@ function resolveModelName(raw: string | undefined, fallback: string): string {
   return MODEL_NAME_RE.test(m) ? m : fallback;
 }
 
+// 모델별 시도 예산(ms) — 하나의 공유 마감 시각(deadlineAt)에서 남은 시간만 배분한다
+//   · 대체 모델 없음: 주 모델 min(25000, remaining)
+//   · 대체 모델 있음: 주 모델 min(18000, remaining), 대체 모델은 남은 시간 전부
+//   · 대체 모델은 남은 시간이 2000ms 미만이면 0(건너뜀)
+function attemptBudgetMs(
+  index: number,
+  modelsCount: number,
+  deadlineAt: number,
+  now: number = Date.now(),
+): number {
+  const remaining = Math.max(0, deadlineAt - now);
+  if (modelsCount <= 1) return Math.min(PRIMARY_ONLY_MAX_MS, remaining);
+  if (index === 0) return Math.min(PRIMARY_ATTEMPT_MAX_MS, remaining);
+  if (remaining < FALLBACK_MIN_BUDGET_MS) return 0;
+  return remaining;
+}
+
 async function handleEstimateMeal(ctx: MealCtx): Promise<Response> {
   const { lang, text, imageBase64, imageMime } = ctx;
 
@@ -600,9 +625,18 @@ async function handleEstimateMeal(ctx: MealCtx): Promise<Response> {
     },
   };
 
+  // 주 모델 + 선택적 대체 모델이 공유하는 하나의 마감 시각 (독립 25초+25초 → 최대 28초)
+  const deadlineAt = Date.now() + TOTAL_AI_DEADLINE_MS;
   let gRes: Response | null = null;
+  let timedOut = false;
   for (let i = 0; i < models.length; i++) {
     const last = i === models.length - 1;
+    const budget = attemptBudgetMs(i, models.length, deadlineAt);
+    if (budget <= 0) {
+      // 남은 예산이 2초 미만 — 대체 모델은 건너뛰고 지금까지의 결과로 응답한다
+      console.warn("ai-coach: fallback skipped (deadline budget exhausted)");
+      break;
+    }
     if (i > 0) console.warn("ai-coach: retrying with fallback model", models[i]);
     try {
       gRes = await fetch(
@@ -614,23 +648,29 @@ async function handleEstimateMeal(ctx: MealCtx): Promise<Response> {
             "x-goog-api-key": apiKey,
           },
           body: JSON.stringify(geminiBody),
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(budget),
         },
       );
+      timedOut = false;
     } catch (e) {
       const name = String((e && (e as any).name) || "");
       gRes = null;
-      // 타임아웃·네트워크 실패 → 대체 모델이 있으면 1회 재시도
-      if (!last) continue;
-      if (/timeout|abort/i.test(name)) return errorRes(504, "ai_timeout", lang);
+      timedOut = /timeout|abort/i.test(name);
       console.error("ai-coach: gemini fetch failed", name || "error");
+      // 타임아웃·네트워크 실패 → 대체 모델이 남은 예산 안에 있으면 1회 재시도
+      if (!last) continue;
+      if (timedOut) return errorRes(504, "ai_timeout", lang);
       return errorRes(502, "ai_failed", lang);
     }
     // 무료 한도(429)·과부하(503) → 대체 모델이 있으면 1회 재시도
     if ((gRes.status === 429 || gRes.status === 503) && !last) continue;
     break;
   }
-  if (!gRes) return errorRes(502, "ai_failed", lang);
+  if (!gRes) {
+    return timedOut
+      ? errorRes(504, "ai_timeout", lang)
+      : errorRes(502, "ai_failed", lang);
+  }
 
   if (gRes.status === 429) {
     return errorRes(429, "rate_limited", lang, {}, { "Retry-After": "20" });
