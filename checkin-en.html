@@ -847,6 +847,28 @@
   .entry-ghost:active { color: var(--accent-ink); }
   .entry-back { display: inline-block; margin: 2px 0 8px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 
+  /* FatSecret connected screen (?fs=connected return on a device without the member link state: this card only) */
+  .fs-done-screen { margin: 34px 0 8px; }
+  .fs-done-card { background: var(--surface); border: 1px solid var(--accent); border-radius: 22px; padding: 30px 20px 26px; text-align: center; box-shadow: 0 10px 26px rgba(22, 163, 74, 0.12); }
+  .fs-done-check { font-size: 46px; line-height: 1; margin-bottom: 12px; }
+  .fs-done-title { margin: 0 0 8px; font-size: 21px; font-weight: 900; letter-spacing: -0.3px; color: var(--ink); }
+  .fs-done-desc { margin: 0; font-size: 14.5px; font-weight: 800; line-height: 1.55; color: var(--ink); word-break: keep-all; }
+  .fs-done-note { margin: 10px 0 0; font-size: 12.5px; font-weight: 600; line-height: 1.55; color: var(--muted); word-break: keep-all; }
+  body.fs-done-mode .head-right,
+  body.fs-done-mode #m-fs-reopen-banner,
+  body.fs-done-mode #m-pin-gate,
+  body.fs-done-mode #m-entry-card,
+  body.fs-done-mode #m-demo-exit-btn,
+  body.fs-done-mode #m-date-bar,
+  body.fs-done-mode #m-tabs,
+  body.fs-done-mode #m-refresh-bar,
+  body.fs-done-mode #m-coach-card,
+  body.fs-done-mode #v-member,
+  body.fs-done-mode #m-ot-panel,
+  body.fs-done-mode #m-panel-workout,
+  body.fs-done-mode #m-saved-banner,
+  body.fs-done-mode .modal-backdrop { display: none !important; }
+
   /* Member basic info for the first check-in (one-time modal · edit from 👤 My info) */
   .profile-open {
     border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink);
@@ -887,6 +909,16 @@
 
   <!-- FatSecret is connected but this device has no saved member link -->
   <div class="cloud-status ok fs-reopen-banner" id="m-fs-reopen-banner" role="status" aria-live="polite" hidden>✅ FatSecret is connected! Please reopen the original check-in link from your trainer.</div>
+
+  <!-- ?fs=connected return on a device without the member link state (check-in token): show only this connected card -->
+  <section class="fs-done-screen" id="m-fs-done-screen" hidden>
+    <div class="fs-done-card" role="status" aria-live="polite">
+      <div class="fs-done-check" aria-hidden="true">✅</div>
+      <h2 class="fs-done-title">FatSecret connected!</h2>
+      <p class="fs-done-desc">Close this window and reopen the original check-in link you got on KakaoTalk.</p>
+      <p class="fs-done-note">Your connection is already saved. Open the original check-in link to see the meals you just connected.</p>
+    </div>
+  </section>
 
   <!-- 4-digit PIN lock -->
   <div class="pin-gate" id="m-pin-gate" hidden>
@@ -1971,6 +2003,7 @@
   var fsConnected = false;        // fatsecret connection state (status / sync result)
   var fsJustReturned = false;     // true for the page load returning with ?fs=connected (remembered before the param is cleaned)
   var fsReturnSameDevice = false; // true when this device already had the member link state (check-in token) on the ?fs=connected return
+  var fsDoneShown = false;        // ?fs=connected return without this device's member state: full-screen connected card only
   var fsConnecting = false;       // start request in flight — locks the button so a double-tap cannot overwrite request_token (v10)
   var fsConnectIdleLabel = '';    // original [Connect] label (restored after the 'Connecting…' state)
 
@@ -2066,6 +2099,59 @@
     if (!b) return false;
     b.hidden = on === false;
     return b.hidden === false;
+  }
+
+  // Full-screen "FatSecret connected!" card for a ?fs=connected return on a device without the member link state
+  //   (replaces the entry screen, basic-info form and empty dashboard)
+  function fsDoneVisible() {
+    var s = el('m-fs-done-screen');
+    return !!s && s.hidden === false;
+  }
+  function fsShowDoneScreen(on) {
+    var show = on !== false;
+    fsDoneShown = show;
+    var s = el('m-fs-done-screen');
+    if (s) s.hidden = !show;
+    if (document.body) document.body.classList.toggle('fs-done-mode', show);
+    if (show) {
+      ['m-pin-gate', 'm-entry-card', 'm-demo-exit-btn', 'm-date-bar', 'm-tabs', 'm-refresh-bar', 'm-coach-card',
+       'v-member', 'm-ot-panel', 'm-panel-workout', 'm-saved-banner'].forEach(function (id) {
+        var n = el(id);
+        if (n) n.hidden = true;
+      });
+      var modal = el('m-profile-modal');
+      if (modal) modal.hidden = true;
+    }
+    return show;
+  }
+
+  // Member id (cid) from the ?fs=connected return URL (including the #checkin= payload cid)
+  function fsReturnCid() {
+    var sp = new URLSearchParams(String(location.search || ''));
+    var hash = String(location.hash || '');
+    var info = null;
+    if (hash.indexOf('#checkin=') === 0) {
+      try { info = JSON.parse(b64urlDecode(hash.slice(9))); } catch (e) { info = null; }
+    }
+    return (info && info.cid) || sp.get('cid') || '';
+  }
+
+  // Finish a ?fs=connected return that has no member link state on this device:
+  //   · never creates a temporary member / fake token and never writes localStorage
+  //   · never calls refreshProfile / pullCloudNow (no 401 / not_found requests)
+  //   · removes only the fs param from the URL and shows the connected card + toast
+  function fsFinishFsReturn() {
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('fs');
+      history.replaceState(null, '', u.toString());
+    } catch (e) {}
+    fsReturnSameDevice = false;
+    fsShowDoneScreen(true);
+    fsShowReopenBanner(true);
+    fsSetConnected(false);
+    showToast('FatSecret is connected! Please reopen the original check-in link from your trainer.');
+    return true;
   }
 
   function fsBusy(on) {
@@ -2229,6 +2315,7 @@
   //   · remembers reqDate at request start — a response arriving after the date changed never touches the new draft
   //   · when kept items stay alongside nextFsMeals, daily totals are recomputed from the displayed list (mealSum)
   function fsSync() {
+    if (fsDoneShown) return Promise.resolve({ ok: false, reason: 'done-screen' });
     if (!fsReady()) {
       showToast(cloudOn() ? 'Open the check-in link from your trainer to connect fatsecret.' : 'Get a check-in link with cloud setup from your trainer first.');
       return Promise.resolve({ ok: false, reason: 'not-configured' });
@@ -2256,7 +2343,7 @@
         return { ok: false, reason: 'not-connected' };
       }
       if (data.ok !== true) {
-        showToast('Could not load calories from fatsecret. Please try again in a moment.');
+        if (!fsDoneShown) showToast('Could not load calories from fatsecret. Please try again in a moment.');
         return { ok: false, reason: data.error || 'failed' };
       }
       // While waiting, the date changed or a newer sync started — leave the current draft untouched
@@ -2331,7 +2418,7 @@
       else showToast('No meals recorded in fatsecret ' + (isTodaySel() ? 'today' : 'on ' + dateLabel()) + ' yet.');
       return { ok: true, kcal: k, carbs: mc, protein: mp, fat: mf };
     }).catch(function (err) {
-      showToast('Could not load calories from fatsecret. Please try again in a moment.');
+      if (!fsDoneShown) showToast('Could not load calories from fatsecret. Please try again in a moment.');
       return { ok: false, reason: String((err && err.message) || err) };
     }).then(function (res) {
       if (mySeq === fsSyncSeq) {
@@ -3571,10 +3658,12 @@
     }
     var ct = sp.get('ct') || sp.get('token') || (info && info.ctok) || '';
     var m = cid ? findMember(cid) : null;
-    // On a ?fs=connected return, remember whether this device already had the member link state (check-in token),
-    // or the URL itself carried the token (ct / #checkin ctok)
-    //   (neither -> storage was empty or another browser took over: do not pretend to be linked with a random token; show the guidance banner)
-    if (cid) fsReturnSameDevice = !!m || !!ct;
+    // On a ?fs=connected return, check ONLY whether this device already had the member link state (never the URL token — Gemini 1a29dde81575e907)
+    //   · none -> storage was empty or another browser took over: no temporary member, no fake link — show the connected card only
+    if (fsJustReturned) {
+      fsReturnSameDevice = !!(cid && m);
+      if (!fsReturnSameDevice) { fsFinishFsReturn(); return false; }
+    }
     if (cid && !m) {
       m = createMember((info && info.cn) || sp.get('cn') || 'Check-in member');
       m.id = cid;
@@ -6015,7 +6104,12 @@
   function profileBootFinished(res) {
     if (!profileBootWait) return false;
     profileBootWait = false;
-    if (!res || res.ok !== true) return false;
+    if (!res || res.ok !== true) {
+      // ?fs=connected return whose stored token is no longer valid (not_found — e.g. a temporary member from an earlier visit):
+      //   show the connected card instead of a broken empty dashboard / basic-info form
+      if (fsJustReturned && res && res.reason === 'not_found') fsFinishFsReturn();
+      return false;
+    }
     return maybeOpenProfileSetup();
   }
   function maybeOpenProfileSetup() {
@@ -7575,6 +7669,13 @@
     } catch (e) { fsJustReturned = false; }
     loadCloudConfig();
     appState = loadState();
+    // ?fs=connected return without this device's member link state (KakaoTalk in-app -> external browser / storage cleared):
+    //   no temporary member, no localStorage write, no server calls — show only the connected card and stop
+    if (fsJustReturned) {
+      var retCid = fsReturnCid();
+      fsReturnSameDevice = !!(retCid && findMember(retCid));
+      if (!fsReturnSameDevice) { fsFinishFsReturn(); return; }
+    }
     if (!appState.members.length) {
       var dm = createMember('Check-in member');
       dm.demo = true;
@@ -7806,7 +7907,9 @@
       isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; },
       justReturned: function () { return fsJustReturned; },
       sameDevice: function () { return fsReturnSameDevice; },
-      reopenBannerVisible: function () { var b = el('m-fs-reopen-banner'); return !!b && b.hidden === false; }
+      reopenBannerVisible: function () { var b = el('m-fs-reopen-banner'); return !!b && b.hidden === false; },
+      doneVisible: function () { return fsDoneVisible(); },
+      doneMode: function () { return !!fsDoneShown; }
     },
     kcalSrc: {
       get: function () { return kcalSrc; },
