@@ -438,6 +438,22 @@ Deno.serve(async (req: Request) => {
       return jsonRes({ ok: false, error: "invalid_return_url" }, 400);
     }
 
+    // 이미 연결된 회원(oauth_token 있음)의 start 는 진행 중인 request_token 을 덮어쓰지 않는다 (v11 · H5)
+    //   · 기본: 아무것도 바꾸지 않고 200 { ok:true, already_connected:true } — 클라이언트는 [연결됨]으로 전환
+    //   · 명시적 재연결(force=1)일 때만 기존 oauth_token 을 유지한 채 request_token 을 새로 발급한다
+    const forceRaw = payload.force !== undefined ? payload.force : url.searchParams.get("force");
+    const force = forceRaw === 1 || forceRaw === true || forceRaw === "1" || forceRaw === "true";
+    if (!force) {
+      const { data: existing } = await sb
+        .from("pt_fatsecret_tokens")
+        .select("oauth_token")
+        .eq("client_id", clientId)
+        .maybeSingle();
+      if (existing?.oauth_token) {
+        return jsonRes({ ok: true, already_connected: true });
+      }
+    }
+
     const callbackUrl =
       `${selfBase}?action=callback&client_id=${encodeURIComponent(clientId)}&return_url=${encodeURIComponent(returnUrl)}`;
     const reqTokenUrl = "https://authentication.fatsecret.com/oauth/request_token";

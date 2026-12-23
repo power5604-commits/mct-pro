@@ -2000,7 +2000,9 @@
   var KCAL_SRC_KEY_PREFIX = 'mct_kcal_src_v1:';
   var kcalSrc = 'ai';             // 'fatsecret' | 'ai'
   var kcalSrcUserPicked = false;  // true when the member picked a side on this screen
-  var fsConnected = false;        // fatsecret connection state (status / sync result)
+  var fsConnected = false;        // fatsecret connection state (status / sync result — true only when connected)
+  var fsConnState = 'unknown';    // 'unknown' | 'connected' | 'disconnected' — a 401 pin_required before PIN must not be taken as "not connected" (H1)
+  var fsPendingSync = false;      // ?fs=connected return held before PIN — auto-sync runs right after the PIN is unlocked (H2·H3)
   var fsJustReturned = false;     // true for the page load returning with ?fs=connected (remembered before the param is cleaned)
   var fsReturnSameDevice = false; // true when this device already had the member link state (check-in token) on the ?fs=connected return
   var fsDoneShown = false;        // ?fs=connected return without this device's member state: full-screen connected card only
@@ -2077,20 +2079,26 @@
     return !!fsBase() && !!fsMemberId() && cloudLinked();
   }
 
-  // Swap [Connect] for [Sync] + [Connected] badge depending on the link state
-  function fsSetConnected(connected) {
-    fsConnected = !!connected;
+  // Swap [Connect] for [Sync] + [Connected] badge depending on the confirmed link state
+  //   · 'connected'    -> [Sync] + [Connected] badge
+  //   · 'disconnected' -> [Connect] + hint (only when the server confirmed it is not connected)
+  //   · 'unknown'      -> show no button at all (401 pin_required before PIN / lookup failure — never assume "not connected", H1)
+  function fsSetConnState(state) {
+    var st = (state === 'connected' || state === 'disconnected') ? state : 'unknown';
+    fsConnState = st;
+    fsConnected = st === 'connected';
     var c = el('m-fs-connect-btn');
     var s = el('m-fs-sync-btn');
     var b = el('m-fs-status');
     var h = el('m-fs-hint');
-    if (c) c.hidden = !!connected;
-    if (s) s.hidden = !connected;
-    if (b) b.hidden = !connected;
-    if (h) h.hidden = !!connected;
+    if (c) c.hidden = st !== 'disconnected';
+    if (s) s.hidden = st !== 'connected';
+    if (b) b.hidden = st !== 'connected';
+    if (h) h.hidden = st !== 'disconnected';
     // If the member never picked a side, show FatSecret right away once connected
     kcalSrcAutoDefault();
   }
+  function fsSetConnected(connected) { return fsSetConnState(connected ? 'connected' : 'disconnected'); }
 
   // When ?fs=connected returns on a device with no member link state (e.g. KakaoTalk in-app -> another browser),
   // show a top banner saying the connection is saved and to reopen the original check-in link
@@ -2222,6 +2230,16 @@
       return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
     if (fsConnecting) return Promise.resolve({ ok: false, reason: 'busy' });
+    // Only send start when the server confirmed "disconnected" — in unknown/connected state a tap could
+    // overwrite an in-flight request_token (H4·H5)
+    if (fsConnState === 'connected') {
+      showToast('fatsecret is already connected. Tap [Sync] to load today’s calories.');
+      return Promise.resolve({ ok: false, reason: 'already-connected' });
+    }
+    if (fsConnState !== 'disconnected') {
+      showToast('Confirm your PIN once to check the fatsecret connection.');
+      return Promise.resolve({ ok: false, reason: 'unknown' });
+    }
     fsConnecting = true;
     fsConnectBusy(true);
     return fetch(fsConnectUrl(), {
@@ -2231,6 +2249,13 @@
     }).then(fsReadJson).then(function (r) {
       var data = r.data || {};
       var authUrl = data.auth_url;
+      if (data.already_connected === true) {
+        // Already connected on the server — start answered without overwriting the request token (H5)
+        fsConnectReset();
+        fsSetConnected(true);
+        showToast('fatsecret is already connected. Tap [Sync] to load today’s calories.');
+        return { ok: false, status: r.status, reason: 'already_connected' };
+      }
       if (r.status === 200 && data.ok === true && typeof authUrl === 'string' && authUrl.indexOf('https://authentication.fatsecret.com/') === 0) {
         // Navigating to the approval screen — pageshow releases the lock if this page is restored from bfcache
         window.location.href = authUrl;
@@ -2252,10 +2277,12 @@
     });
   }
 
-  // Connection status check (connected === true shows the connected state)
+  // Connection status check — only a 200 response confirms connected / not connected.
+  //   401 pin_required (or unauthorized) / lookup failure stays "unknown" so [Connect] is never
+  //   shown by mistake before the PIN is entered (H1)
   function fsStatus() {
     if (!fsReady()) {
-      fsSetConnected(false);
+      fsSetConnState('unknown');
       return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
     return fetch(fsBase() + '?action=status&client_id=' + encodeURIComponent(fsMemberId()), {
@@ -2264,13 +2291,18 @@
       .then(fsReadJson)
       .then(function (r) {
         var data = r.data || {};
+        if (r.status === 401) {
+          return { ok: false, status: r.status, reason: data.error || 'unauthorized', connected: null };
+        }
+        if (r.status !== 200 || data.ok !== true) {
+          return { ok: false, status: r.status, reason: data.error || 'failed', connected: null };
+        }
         var connected = data.connected === true;
         fsSetConnected(connected);
         return { ok: true, connected: connected, configured: data.configured !== false };
       })
       .catch(function (err) {
-        fsSetConnected(false);
-        return { ok: false, reason: String((err && err.message) || err) };
+        return { ok: false, reason: String((err && err.message) || err), connected: null };
       });
   }
 
@@ -2333,6 +2365,13 @@
       body: JSON.stringify({ client_id: reqMemberId, date: reqDate })
     }).then(fsReadJson).then(function (r) {
       var data = r.data || {};
+      // Before PIN (401 pin_required) leave only the PIN hint instead of an error toast, and schedule a retry after PIN (H2)
+      if (r.status === 401 && (data.error === 'pin_required' || data.error === 'pin_locked')) {
+        fsPendingSync = true;
+        if (data.error === 'pin_locked') showToast('Wrong PIN entered 5 times. Please try again in 5 minutes.');
+        else setPinStatus('Enter your PIN and today’s calories will load automatically.');
+        return { ok: false, status: 401, reason: data.error };
+      }
       if (data.error === 'fatsecret_secrets_not_configured' || data.configured === false) {
         showToast('Your trainer has not finished the fatsecret API secret setup yet.');
         return { ok: false, reason: 'secrets' };
@@ -2358,6 +2397,7 @@
       showKcalInputValue();
       var kIn = el('m-kcal-input');
       if (kIn) kIn.value = String(k);
+      fsPendingSync = false;
       fsSetConnected(true);
       // Carbs/protein/fat (g) + energy ratio (%) — only applied when the response carries macro fields
       var hasMacro = data.carbs !== undefined || data.protein !== undefined || data.fat !== undefined;
@@ -2411,9 +2451,11 @@
         }
       }
       if (k > 0) {
+        // The synced values live only in this device's draft until the member taps [Save] at the bottom (H4)
+        var saveHint = ' · Tap [Save] at the bottom to record it.';
         showToast(wroteMacro
-          ? 'Loaded ' + k.toLocaleString() + ' kcal from fatsecret! (C ' + macroG(mc) + ' · P ' + macroG(mp) + ' · F ' + macroG(mf) + 'g)'
-          : 'Loaded ' + k.toLocaleString() + ' kcal from fatsecret!');
+          ? 'Loaded ' + k.toLocaleString() + ' kcal from fatsecret! (C ' + macroG(mc) + ' · P ' + macroG(mp) + ' · F ' + macroG(mf) + 'g)' + saveHint
+          : 'Loaded ' + k.toLocaleString() + ' kcal from fatsecret!' + saveHint);
       }
       else showToast('No meals recorded in fatsecret ' + (isTodaySel() ? 'today' : 'on ' + dateLabel()) + ' yet.');
       return { ok: true, kcal: k, carbs: mc, protein: mp, fat: mf };
@@ -2450,10 +2492,18 @@
         showToast('FatSecret is connected! Please reopen the original check-in link from your trainer.');
         return;
       }
-      showToast('fatsecret is connected! Fetching today’s calories.');
-      fsSetConnected(true);
       // On return always show the FatSecret tab first (Connected badge + synced result), whatever the toggle was before
       kcalSrcSet('fatsecret');
+      // Without a PIN on this device (new tab / cleared sessionStorage) the 250ms sync ends in 401 pin_required —
+      //   hold the auto-sync until the PIN is confirmed and show only the PIN hint (no error toast) (H2)
+      if (!pinStored(curMember())) {
+        fsPendingSync = true;
+        fsSetConnState('unknown');
+        setPinStatus('Enter your PIN and today’s calories will load automatically.');
+        return;
+      }
+      showToast('fatsecret is connected! Fetching today’s calories.');
+      fsSetConnected(true);
       setTimeout(function () { fsSync(); }, 250);
       return;
     }
@@ -2461,6 +2511,8 @@
       fsSetConnected(false);
       return;
     }
+    // Not confirmed yet (e.g. before PIN) — never show [Connect] ahead of time (H1)
+    fsSetConnState('unknown');
     fsStatus();
   }
 
@@ -7419,6 +7471,19 @@
     var lock = !!(appState.linked && cloudOn() && urlPinHint() && !pinStored(m));
     return lockPinGate(lock);
   }
+  // Right after the PIN is confirmed: re-check the fatsecret status, re-evaluate the default tab when connected,
+  //   and run the sync that was held on a ?fs=connected return without a PIN (H3)
+  function fsAfterUnlock() {
+    if (!fsReady()) return Promise.resolve();
+    return fsStatus().then(function (res) {
+      if (!res || res.connected !== true) return;
+      kcalSrcAutoDefault();
+      if (fsPendingSync) {
+        fsPendingSync = false;
+        return fsSync();
+      }
+    });
+  }
   function unlockPin() {
     var m = curMember();
     if (!m) return Promise.resolve({ ok: false, reason: 'no-member' });
@@ -7435,7 +7500,7 @@
         maybeOpenProfileSetup();
         if (inp) inp.value = '';
         showToast('PIN confirmed · opening the check-in for today.');
-        return { ok: true };
+        return fsAfterUnlock().then(function () { return { ok: true }; });
       }
       if (d && d.pin_required) {
         setPinStored(m, '');
@@ -7445,9 +7510,11 @@
         return { ok: false, reason: d.locked ? 'locked' : 'pin' };
       }
       if (d && d.error === 'not_found') {
-        lockPinGate(false);
-        setPinStatus('');
-        return { ok: true, reason: 'no-profile' };
+        // The stored check-in token no longer matches the server (link reissued etc.) — keep the gate locked and ask for a fresh link (H6)
+        setPinStored(m, '');
+        setPinStatus('This check-in link is out of date. Ask your trainer for a new check-in link.', 'warn');
+        if (inp) inp.value = '';
+        return { ok: false, reason: 'not_found' };
       }
       setPinStatus('Could not verify the PIN. Please try again shortly.', 'warn');
       return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
@@ -7478,7 +7545,8 @@
         return { ok: false, reason: d.locked ? 'locked' : 'pin' };
       }
       if (d && d.error === 'not_found') {
-        lockPinGate(false);
+        // This device's check-in token no longer matches the server (link reissued etc.) — keep the gate locked and ask for a fresh link (H6)
+        setPinStatus('This check-in link is out of date. Ask your trainer for a new check-in link.', 'warn');
         return { ok: false, reason: 'not_found' };
       }
       return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
@@ -7902,6 +7970,8 @@
       sync: fsSync,
       connect: fsConnect,
       connecting: function () { return fsConnecting; },
+      connState: function () { return fsConnState; },
+      pendingSync: function () { return fsPendingSync; },
       connectUrl: fsConnectUrl,
       returnUrl: fsReturnUrl,
       isConnected: function () { var b = el('m-fs-status'); return !!b && b.hidden === false; },
