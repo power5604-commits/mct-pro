@@ -10,6 +10,8 @@ const CORS_HEADERS = {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_URL_LENGTH = 2048;
 const MAX_BODY_BYTES = 64 * 1024;
+// FatSecret 외부 API 호출 제한 시간 (10~15초) — 지연 응답에 Edge Function 이 무기한 대기하지 않게 한다
+const UPSTREAM_TIMEOUT_MS = 12000;
 
 // return_url 허용 목록 (오픈 리다이렉트 차단)
 //   · https://power5604-commits.github.io/mct-pro/...  (GitHub Pages 앱 경로만)
@@ -344,10 +346,18 @@ Deno.serve(async (req: Request) => {
       .map((k) => `${rfc3986(k)}=${rfc3986(signed[k])}`)
       .join("&");
 
-    const resp = await fetch(`${accessUrl}?${qs}`, {
-      method: "GET",
-    });
-    const text = await resp.text();
+    let resp: Response;
+    let text = "";
+    try {
+      resp = await fetch(`${accessUrl}?${qs}`, {
+        method: "GET",
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      });
+      text = await resp.text();
+    } catch {
+      // 지연·타임아웃·네트워크 오류는 500 이 아니라 502 JSON 으로 돌려준다
+      return jsonRes({ ok: false, error: "access_token_failed" }, 502);
+    }
     const parsed = new URLSearchParams(text);
     const accessToken = parsed.get("oauth_token");
     const accessSecret = parsed.get("oauth_token_secret");
@@ -471,12 +481,19 @@ Deno.serve(async (req: Request) => {
       .map((k) => `${rfc3986(k)}=${rfc3986(signed[k])}`)
       .join("&");
 
-    const resp = await fetch(reqTokenUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-    });
-    const text = await resp.text();
+    let resp: Response;
+    let text = "";
+    try {
+      resp = await fetch(reqTokenUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      });
+      text = await resp.text();
+    } catch {
+      return jsonRes({ ok: false, error: "request_token_failed" }, 502);
+    }
     const parsed = new URLSearchParams(text);
     const reqToken = parsed.get("oauth_token");
     const reqSecret = parsed.get("oauth_token_secret");
@@ -537,9 +554,26 @@ Deno.serve(async (req: Request) => {
       .map((k) => `${rfc3986(k)}=${rfc3986(signed[k])}`)
       .join("&");
 
-    const resp = await fetch(`${apiBase}?${qs}`, { method: "GET" });
-    const data = await resp.json();
-
+    let resp: Response;
+    try {
+      resp = await fetch(`${apiBase}?${qs}`, {
+        method: "GET",
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      });
+    } catch {
+      return jsonRes({ ok: false, error: "fatsecret_api_error", detail: "timeout" }, 502);
+    }
+    // 502·503 HTML 오류 페이지처럼 JSON 이 아닌 응답이 와도 SyntaxError 500 으로 죽지 않는다
+    let data: any = null;
+    try {
+      const text = await resp.text();
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    if (!resp.ok || !data || typeof data !== "object") {
+      return jsonRes({ ok: false, error: "fatsecret_api_error", status: resp.status }, 502);
+    }
     if (data?.error) {
       return jsonRes({ ok: false, error: "fatsecret_api_error", detail: data.error }, 502);
     }

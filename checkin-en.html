@@ -2005,6 +2005,7 @@
   var fsPendingSync = false;      // ?fs=connected return held before PIN — auto-sync runs right after the PIN is unlocked (H2·H3)
   var fsJustReturned = false;     // true for the page load returning with ?fs=connected (remembered before the param is cleaned)
   var fsReturnSameDevice = false; // true when this device already had the member link state (check-in token) on the ?fs=connected return
+  var storedTokenIds = {};        // member ids whose localStorage record actually carried a check-in token before normalizeMember filled blanks
   var fsDoneShown = false;        // ?fs=connected return without this device's member state: full-screen connected card only
   var fsConnecting = false;       // start request in flight — locks the button so a double-tap cannot overwrite request_token (v10)
   var fsConnectIdleLabel = '';    // original [Connect] label (restored after the 'Connecting…' state)
@@ -2144,6 +2145,15 @@
     return (info && info.cid) || sp.get('cid') || '';
   }
 
+  // ?fs=connected return: only count this as the same device when the stored member is really linked
+  //   (appState.linked + member.linked) and actually holds a stored check-in token; otherwise show the done card via fsFinishFsReturn
+  function fsReturnMemberOk(m) {
+    if (!m || m.linked !== true) return false;
+    if (!appState || appState.linked !== true) return false;
+    if (typeof m.checkinToken !== 'string' || !m.checkinToken.trim()) return false;
+    return storedTokenIds[String(m.id)] === true;
+  }
+
   // Finish a ?fs=connected return that has no member link state on this device:
   //   · never creates a temporary member / fake token and never writes localStorage
   //   · never calls refreshProfile / pullCloudNow (no 401 / not_found requests)
@@ -2157,7 +2167,7 @@
     fsReturnSameDevice = false;
     fsShowDoneScreen(true);
     fsShowReopenBanner(true);
-    fsSetConnected(false);
+    fsSetConnState('unknown');
     showToast('FatSecret is connected! Please reopen the original check-in link from your trainer.');
     return true;
   }
@@ -2193,6 +2203,28 @@
       try { data = JSON.parse(txt); } catch (e) { data = null; }
       return { status: res.status, data: data };
     });
+  }
+
+  // Client fetch timeouts (mobile network switches must not leave busy / connecting locks stuck forever)
+  var FS_FETCH_TIMEOUT_MS = 20000;       // fatsecret status · start · sync (15~20s)
+  var AI_MEAL_FETCH_TIMEOUT_MS = 30000;  // AI meal estimate incl. photo (25~30s)
+
+  // fetch wrapped with an AbortController timeout — covers headers and reading the body (text) within the limit;
+  // once the timeout passes the request is aborted (returns an object with only status + text())
+  function fetchWithTimeout(url, opts, ms) {
+    var o = Object.assign({}, opts || {});
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    if (ctrl) o.signal = ctrl.signal;
+    var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, ms);
+    function clearT() { try { clearTimeout(timer); } catch (e) {} }
+    return fetch(url, o).then(function (res) {
+      return {
+        status: res.status,
+        text: function () {
+          return res.text().then(function (txt) { clearT(); return txt; }, function (err) { clearT(); throw err; });
+        }
+      };
+    }, function (err) { clearT(); throw err; });
   }
 
   // Return URL after connecting: this check-in page with only mode=checkin&cid
@@ -2242,11 +2274,11 @@
     }
     fsConnecting = true;
     fsConnectBusy(true);
-    return fetch(fsConnectUrl(), {
+    return fetchWithTimeout(fsConnectUrl(), {
       method: 'POST',
       headers: fsHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ client_id: fsMemberId(), return_url: fsReturnUrl() })
-    }).then(fsReadJson).then(function (r) {
+    }, FS_FETCH_TIMEOUT_MS).then(fsReadJson).then(function (r) {
       var data = r.data || {};
       var authUrl = data.auth_url;
       if (data.already_connected === true) {
@@ -2285,9 +2317,9 @@
       fsSetConnState('unknown');
       return Promise.resolve({ ok: false, reason: 'not-configured' });
     }
-    return fetch(fsBase() + '?action=status&client_id=' + encodeURIComponent(fsMemberId()), {
+    return fetchWithTimeout(fsBase() + '?action=status&client_id=' + encodeURIComponent(fsMemberId()), {
       headers: fsHeaders()
-    })
+    }, FS_FETCH_TIMEOUT_MS)
       .then(fsReadJson)
       .then(function (r) {
         var data = r.data || {};
@@ -2359,15 +2391,17 @@
     var mySeq = ++fsSyncSeq;
     fsSyncDate = reqDate;
     fsSyncMemberId = reqMemberId;
-    var p = fetch(fsBase() + '?action=sync', {
+    var p = fetchWithTimeout(fsBase() + '?action=sync', {
       method: 'POST',
       headers: fsHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ client_id: reqMemberId, date: reqDate })
-    }).then(fsReadJson).then(function (r) {
+    }, FS_FETCH_TIMEOUT_MS).then(fsReadJson).then(function (r) {
       var data = r.data || {};
       // Before PIN (401 pin_required) leave only the PIN hint instead of an error toast, and schedule a retry after PIN (H2)
       if (r.status === 401 && (data.error === 'pin_required' || data.error === 'pin_locked')) {
         fsPendingSync = true;
+        // A 401 from a missing/expired PIN must not leave the [Connected] badge on screen (back to neutral unknown)
+        fsSetConnState('unknown');
         if (data.error === 'pin_locked') showToast('Wrong PIN entered 5 times. Please try again in 5 minutes.');
         else setPinStatus('Enter your PIN and today’s calories will load automatically.');
         return { ok: false, status: 401, reason: data.error };
@@ -2487,7 +2521,7 @@
       // Returned without this device's member link state (check-in token) — e.g. KakaoTalk in-app -> another browser or cleared storage:
       //   the connection is already saved on the server, so skip the fake [Connected] badge and sync and just guide to the original link
       if (!fsReady()) {
-        fsSetConnected(false);
+        fsSetConnState('unknown');
         fsShowReopenBanner(true);
         showToast('FatSecret is connected! Please reopen the original check-in link from your trainer.');
         return;
@@ -2508,7 +2542,7 @@
       return;
     }
     if (!fsReady()) {
-      fsSetConnected(false);
+      fsSetConnState('unknown');
       return;
     }
     // Not confirmed yet (e.g. before PIN) — never show [Connect] ahead of time (H1)
@@ -3009,11 +3043,11 @@
     }
     var seq = ++aiMealRequestSeq;
     aiMealSetBusy(true);
-    return fetch(aiMealBase(), {
+    return fetchWithTimeout(aiMealBase(), {
       method: 'POST',
       headers: cloudHeaders(curMember(), { 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload)
-    }).then(aiMealReadJson).then(function (r) {
+    }, AI_MEAL_FETCH_TIMEOUT_MS).then(aiMealReadJson).then(function (r) {
       if (seq !== aiMealRequestSeq) return { ok: false, reason: 'superseded' };
       var data = r.data;
       if (r.status === 200 && data && data.ok === true && data.result) {
@@ -3041,7 +3075,7 @@
     var ed = el('m-ai-kcal-edit');
     var raw = ed ? String(ed.value === null || ed.value === undefined ? '' : ed.value).replace(/,/g, '').trim() : '';
     var n = raw === '' ? NaN : Number(raw);
-    if (isNaN(n) || n < 0) {
+    if (!Number.isFinite(n) || n < 0) {
       aiMealShowError(AI_MEAL_MSG.badKcal);
       return false;
     }
@@ -3085,7 +3119,26 @@
       });
     });
     var prevMeals = currentDraftMeals();
-    draft.meals = normalizeMealList(mode === 'add' ? prevMeals.concat(newMealItems) : newMealItems);
+    var combinedMeals = mode === 'add' ? prevMeals.concat(newMealItems) : newMealItems;
+    var mealsTruncated = combinedMeals.length > MEALS_MAX;
+    var itemKcalClamped = ((scaled && scaled.items) || []).some(function (it) {
+      return it && Math.round((Number(it.kcal) || 0) * ratio) > 5000;
+    });
+    draft.meals = normalizeMealList(combinedMeals);
+    // In add mode, if the list is truncated at the 50-item cap or an item kcal is clamped at 5000,
+    //   reconcile the daily kcal/macro totals (draft) with the remaining list sum (capped at 15000)
+    if (mode === 'add' && (mealsTruncated || itemKcalClamped)) {
+      var listSum = mealSum(draft.meals);
+      next = Math.min(15000, listSum.kcal);
+      setKcalFromInput(String(next));
+      if (kIn) kIn.value = String(draft.kcal);
+      draft.carbs = aiMealRound1(Math.min(1000, listSum.carbs));
+      draft.protein = aiMealRound1(Math.min(1000, listSum.protein));
+      draft.fat = aiMealRound1(Math.min(1000, listSum.fat));
+      MACRO_KEYS.forEach(function (key) { setMacroFromInput(key, String(draft[key])); });
+    }
+    // Overwrite also replaces the fatsecret meals and ratio — clear the old ratio text so it does not linger
+    if (mode === 'overwrite') fsSetRatio(null);
     renderMealsList();
     markDraftDirty();
     aiMealClearError();
@@ -3298,13 +3351,18 @@
   }
 
   function loadState() {
+    storedTokenIds = {};
     var raw = null;
     try { raw = localStorage.getItem(STATE_KEY); } catch (e) {}
     if (!raw) return seedState();
     var parsed = null;
     try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
     if (!parsed || !Array.isArray(parsed.members) || !parsed.members.length) return seedState();
-    var members = parsed.members.map(normalizeMember);
+    // Record whether the raw stored record actually had a check-in token (normalizeMember fills blanks with a new one)
+    var members = parsed.members.map(function (pm) {
+      if (pm && pm.id && typeof pm.checkinToken === 'string' && pm.checkinToken.trim()) storedTokenIds[String(pm.id)] = true;
+      return normalizeMember(pm);
+    });
     var activeId = parsed.activeId && members.some(function (m) { return m.id === parsed.activeId; })
       ? parsed.activeId : members[0].id;
     return { version: 1, activeId: activeId, members: members, linked: parsed.linked === true };
@@ -3710,10 +3768,10 @@
     }
     var ct = sp.get('ct') || sp.get('token') || (info && info.ctok) || '';
     var m = cid ? findMember(cid) : null;
-    // On a ?fs=connected return, check ONLY whether this device already had the member link state (never the URL token — Gemini 1a29dde81575e907)
+    // On a ?fs=connected return, check that this device stores the same member as linked (appState.linked + member.linked) with a stored check-in token (never the URL token — Gemini 1a29dde81575e907)
     //   · none -> storage was empty or another browser took over: no temporary member, no fake link — show the connected card only
     if (fsJustReturned) {
-      fsReturnSameDevice = !!(cid && m);
+      fsReturnSameDevice = !!(cid && fsReturnMemberOk(m));
       if (!fsReturnSameDevice) { fsFinishFsReturn(); return false; }
     }
     if (cid && !m) {
@@ -7741,7 +7799,7 @@
     //   no temporary member, no localStorage write, no server calls — show only the connected card and stop
     if (fsJustReturned) {
       var retCid = fsReturnCid();
-      fsReturnSameDevice = !!(retCid && findMember(retCid));
+      fsReturnSameDevice = !!(retCid && fsReturnMemberOk(findMember(retCid)));
       if (!fsReturnSameDevice) { fsFinishFsReturn(); return; }
     }
     if (!appState.members.length) {
@@ -7755,28 +7813,37 @@
       var demoSp = new URLSearchParams(String(location.search || ''));
       if (!demoSp.get('cid') && String(location.hash || '').indexOf('#checkin=') !== 0 && demoSp.get('demo') === '1') enterDemoMode();
     } catch (e) {}
+    // ?ot=1 (no cid) landing: open only the OT survey — even when this device still stores a linked member,
+    //   do not run the PIN gate, cloud pull, refreshProfile or fsStatus (401 calls) alongside it
+    var otLanding = false;
+    try {
+      var entrySp = new URLSearchParams(String(location.search || ''));
+      otLanding = !entrySp.get('cid') && String(location.hash || '').indexOf('#checkin=') !== 0 && entrySp.get('ot') === '1';
+    } catch (e) {}
     saveState();
     bindEvents();
     applyRoute();
     renderAll();
-    initPinGate();
-    renderProfileUI();
-    if (cloudOn() && appState.linked) {
-      profileBootWait = true;
-      setTimeout(function () { pullCloudNow(true); }, 350);
-      // Open the basic-info modal only after refreshProfile gets a successful server response (no blind 2.5s timer)
-      setTimeout(function () { refreshProfile(); }, 260);
-    } else {
-      maybeOpenProfileSetup();
+    if (!otLanding) {
+      initPinGate();
+      renderProfileUI();
+      if (cloudOn() && appState.linked) {
+        profileBootWait = true;
+        setTimeout(function () { pullCloudNow(true); }, 350);
+        // Open the basic-info modal only after refreshProfile gets a successful server response (no blind 2.5s timer)
+        setTimeout(function () { refreshProfile(); }, 260);
+      } else {
+        maybeOpenProfileSetup();
+      }
+      fsInit();
+    } else if (urlPinHint()) {
+      // Only for an OT link with the PIN hint (?ot=1&pin=1) lock the PIN gate locally (no server calls · keeps O6)
+      initPinGate();
     }
-    fsInit();
     kcalSrcInit();
     // Opened with ?ot=1, the free OT / consultation survey opens straight from the entry screen
     // (?ot=1 without cid is an explicit remote OT entry, so it opens even when linked from an earlier member link)
-    try {
-      var entrySp = new URLSearchParams(String(location.search || ''));
-      if (!entrySp.get('cid') && entrySp.get('ot') === '1') otOpen(true);
-    } catch (e) {}
+    if (otLanding) otOpen(true);
   }
 
   // Public API for tests & external handles

@@ -461,6 +461,8 @@ function cleanStr(v: any, max: number): string {
 function toFinite(v: any): number {
   if (typeof v === "number" && isFinite(v)) return v;
   if (typeof v === "string") {
+    // 천단위 콤마("1,200")는 먼저 제거한다 — 첫 매치가 "1" 로 잘려 1200 이 1 로 줄던 버그 방지
+    v = v.replace(/,/g, "");
     // 첫 번째 숫자만 추출한다: "150~200" → 150 (기존 replace 방식은 "150200" 으로 합쳐져 5000 으로 클램프됐음)
     const m = v.match(/-?\d+(?:\.\d+)?/);
     if (m) {
@@ -621,7 +623,7 @@ async function handleEstimateMeal(ctx: MealCtx): Promise<Response> {
       responseMimeType: "application/json",
       responseSchema: RESPONSE_SCHEMA,
       temperature: 0.2,
-      maxOutputTokens: 1024,
+      maxOutputTokens: 2048,
     },
   };
 
@@ -827,8 +829,9 @@ Deno.serve(async (req: Request) => {
     }
 
     // 지원하지 않는 action 은 인증을 통과한 요청에만 알려 준다
-    const handler = HANDLERS[action];
-    if (!handler) return errorRes(400, "unsupported_action", lang);
+    //   · hasOwnProperty 가드: "toString" / "constructor" / "valueOf" 같은 프로토타입 키가 핸들러로 실행되지 않게 막는다
+    const handler = Object.prototype.hasOwnProperty.call(HANDLERS, action) ? HANDLERS[action] : undefined;
+    if (typeof handler !== "function") return errorRes(400, "unsupported_action", lang);
 
     // 회원(client_id) 단위 요청 제한 — 인증을 통과한 요청에만 적용한다 (잘못된 토큰은 버킷에 닿지 않음)
     const limit = checkClientRateLimit(clientId);
