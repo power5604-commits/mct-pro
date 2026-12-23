@@ -4058,8 +4058,9 @@
     renderCurrentMemberBar();
     renderRecommendedTemplates();
     renderPeriodizationPrograms();
-    renderApplyDateBar();
     var m = curMember();
+    syncApplyDateToMember(m); // reset the apply date to today only when the member actually changed
+    renderApplyDateBar();
     if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', appState.members.length + (appState.members.length === 1 ? ' member' : ' members'));
     var pct = ptPct(m);
@@ -6726,6 +6727,14 @@
   //  · Today: replace the prescription routine and also upload to today's member workout log
   //  · Tomorrow / other date: keep the current prescription untouched and upload only to that date's member workout log
   var trainerApplyDate = ''; // '' = today
+  var applyDateMemberId = ''; // member ID this apply date belongs to — resets to today ('') when the member changes
+  function syncApplyDateToMember(m) {
+    var id = (m && m.id) ? String(m.id) : '';
+    if (id === applyDateMemberId) return false; // same member re-click or plain re-render keeps the chosen date
+    applyDateMemberId = id;
+    trainerApplyDate = '';
+    return true;
+  }
   function applyTargetDate() {
     var d = String(trainerApplyDate || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d)) return todayISO();

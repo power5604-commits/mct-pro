@@ -4022,8 +4022,9 @@
     renderCurrentMemberBar();
     renderRecommendedTemplates();
     renderPeriodizationPrograms();
-    renderApplyDateBar();
     var m = curMember();
+    syncApplyDateToMember(m); // 회원이 바뀐 경우에만 적용 날짜를 오늘로 초기화 (같은 회원이면 유지)
+    renderApplyDateBar();
     if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', '회원 ' + appState.members.length + '명');
     var pct = ptPct(m);
@@ -6691,6 +6692,14 @@
   //  · 오늘: 기존 처방 루틴을 교체하고 오늘 회원 운동일지에도 올린다
   //  · 내일/다른 날짜: 기존 처방 루틴은 그대로 두고 그 날짜 회원 운동일지에만 올린다
   var trainerApplyDate = ''; // '' = 오늘
+  var applyDateMemberId = ''; // 이 적용 날짜가 속한 회원 ID — 다른 회원으로 바뀌면 오늘('')로 되돌린다
+  function syncApplyDateToMember(m) {
+    var id = (m && m.id) ? String(m.id) : '';
+    if (id === applyDateMemberId) return false; // 같은 회원 재클릭·단순 리렌더링은 선택한 날짜 유지
+    applyDateMemberId = id;
+    trainerApplyDate = '';
+    return true;
+  }
   function applyTargetDate() {
     var d = String(trainerApplyDate || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d)) return todayISO();
