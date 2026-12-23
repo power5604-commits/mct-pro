@@ -7002,7 +7002,8 @@
   }
   function prescribedActualText(m, p) {
     var w = prescribedTodayRecord(m, p);
-    if (!w) return '';
+    // 트레이너가 날짜 지정으로 올린 미완료 빈칸(hwBlank)은 아직 수행 전이므로 '실제' 수치로 보여 주지 않는다
+    if (!w || w.hwBlank === true) return '';
     var sets = Array.isArray(w.sets) ? w.sets.filter(function (s) {
       return s && (num(s.weight) !== null || num(s.reps) !== null);
     }) : [];

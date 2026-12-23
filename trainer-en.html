@@ -786,6 +786,41 @@
   .prog-cites a { font-size: 11px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; word-break: break-word; }
   .prog-cites span { font-size: 11px; font-weight: 700; color: var(--muted); word-break: break-word; }
   .prog-note { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+
+  /* Collapsible card header toggle (Recommended Routine Templates · Periodization Programs) */
+  .card-toggle {
+    width: 100%; border: 0; background: transparent; color: var(--muted);
+    font-family: inherit; text-align: left; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 700; padding: 2px 0; margin: 0; min-height: 34px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card-toggle[aria-expanded="true"] { margin-bottom: 10px; }
+  .card-toggle-title { flex: 1; min-width: 0; color: var(--muted); }
+  .card-toggle-right { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+  .card-toggle-arrow { font-size: 12px; font-weight: 800; color: var(--accent-ink); }
+  .card-toggle-state {
+    font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap;
+  }
+  .card-toggle:active { opacity: 0.72; }
+  .card-toggle-body[hidden] { display: none !important; }
+
+  /* Routine apply date bar (today / tomorrow / date picker) */
+  .apply-date-bar {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    margin: 0 0 8px; padding: 6px 8px; border: 1px solid var(--line);
+    border-radius: 11px; background: var(--surface-2);
+  }
+  .apply-date-label { font-size: 10.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .apply-date-pill {
+    font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 5px 10px; cursor: pointer; white-space: nowrap; line-height: 1.2;
+  }
+  .apply-date-pill.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .apply-date-pill:active { transform: scale(0.97); }
+  .apply-date-input { flex: 1 1 120px; min-width: 0; padding: 5px 7px; font-size: 11.5px; font-weight: 800; }
   .hw-move {
     flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
     font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 1px; line-height: 1;
@@ -1233,6 +1268,13 @@
     <!-- My routine presets: the trainer creates, saves, applies and deletes these in the app (no built-in presets) -->
     <div class="card" id="t-preset-panel">
       <div class="card-label"><span>⭐ My Routine Presets</span><span class="badge muted" id="t-preset-count">0 presets</span></div>
+      <!-- Apply date: today = prescription + today's log · tomorrow/other date = that date's member workout log only (prescription unchanged) -->
+      <div class="apply-date-bar" id="t-apply-date-bar" role="group" aria-label="Routine apply date" data-apply-date="">
+        <span class="apply-date-label">📅 Apply date</span>
+        <button class="apply-date-pill selected" id="t-apply-date-today" type="button" aria-pressed="true">Today</button>
+        <button class="apply-date-pill" id="t-apply-date-tomorrow" type="button" aria-pressed="false">Tomorrow</button>
+        <input class="input-box sm apply-date-input" id="t-apply-date" type="date" aria-label="Choose routine apply date">
+      </div>
       <div class="preset-list" id="t-preset-list"></div>
       <div class="row" style="margin-top:8px">
         <input class="input-box" id="t-preset-name" type="text" maxlength="30" placeholder="Preset name (e.g. Lower A)" aria-label="Preset name (e.g. Lower A)">
@@ -1242,18 +1284,28 @@
     </div>
 
 
-    <!-- Recommended routine templates: trainer-only read-only reference templates (separate from My Routine Presets, never saved to pt_presets) -->
-    <div class="card" id="t-template-panel">
-      <div class="card-label"><span>📚 Recommended Routine Templates</span><span class="badge muted" id="t-template-count">5 · Trainer only</span></div>
-      <div class="tpl-list" id="t-template-list"></div>
-      <div class="tpl-note">Read-only reference templates adapted from research and classic splits for member prescriptions. <b>Apply to Member</b> as-is, or <b>Copy to My Presets</b> to edit and save your own version. Members never see this library.</div>
+    <!-- Recommended routine templates: trainer-only read-only reference templates (separate from My Routine Presets, never saved to pt_presets). Collapsible header button (collapsed by default · mct_t_tpl_open) -->
+    <div class="card is-collapsed" id="t-template-panel">
+      <button class="card-toggle" id="t-template-toggle" type="button" aria-expanded="false" aria-controls="t-template-body">
+        <span class="card-toggle-title">📚 Recommended Routine Templates</span>
+        <span class="card-toggle-right"><span class="badge muted" id="t-template-count">5 · Trainer only</span><span class="card-toggle-arrow" aria-hidden="true">▸</span><span class="card-toggle-state">Expand</span></span>
+      </button>
+      <div class="card-toggle-body" id="t-template-body" hidden>
+        <div class="tpl-list" id="t-template-list"></div>
+        <div class="tpl-note">Read-only reference templates adapted from research and classic splits for member prescriptions. <b>Apply to Member</b> as-is, or <b>Copy to My Presets</b> to edit and save your own version. Members never see this library.</div>
+      </div>
     </div>
 
-    <!-- 8 · 16 · 32-week periodization programs: trainer-only read-only (never stored in My Presets or pt_presets) -->
-    <div class="card" id="t-program-panel">
-      <div class="card-label"><span>📅 8 · 16 · 32-Week Periodization Programs</span><span class="badge muted" id="t-program-count">3 · Trainer only</span></div>
-      <div class="prog-list" id="t-program-list"></div>
-      <div class="prog-note">Trainer-only read-only programs with week-by-week blocks and PubMed evidence. Press <b>Apply this block</b> to apply the linked recommended template to the active member's prescribed routine. Nothing is saved to My Presets or the cloud.</div>
+    <!-- 8 · 16 · 32-week periodization programs: trainer-only read-only (never stored in My Presets or pt_presets). Collapsible header button (collapsed by default · mct_t_prog_open) -->
+    <div class="card is-collapsed" id="t-program-panel">
+      <button class="card-toggle" id="t-program-toggle" type="button" aria-expanded="false" aria-controls="t-program-body">
+        <span class="card-toggle-title">📅 8 · 16 · 32-Week Periodization Programs</span>
+        <span class="card-toggle-right"><span class="badge muted" id="t-program-count">3 · Trainer only</span><span class="card-toggle-arrow" aria-hidden="true">▸</span><span class="card-toggle-state">Expand</span></span>
+      </button>
+      <div class="card-toggle-body" id="t-program-body" hidden>
+        <div class="prog-list" id="t-program-list"></div>
+        <div class="prog-note">Trainer-only read-only programs with week-by-week blocks and PubMed evidence. Press <b>Apply this block</b> to apply the linked recommended template to the active member's prescribed routine. Nothing is saved to My Presets or the cloud.</div>
+      </div>
     </div>
 
     <div class="card" id="t-prescribed-card">
@@ -4006,6 +4058,7 @@
     renderCurrentMemberBar();
     renderRecommendedTemplates();
     renderPeriodizationPrograms();
+    renderApplyDateBar();
     var m = curMember();
     if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', appState.members.length + (appState.members.length === 1 ? ' member' : ' members'));
@@ -6625,17 +6678,187 @@
     });
     return normalizePrescribed(out);
   }
+  // -------------------------------------------------- Collapsible cards (📚 Recommended Routine Templates · 📅 Periodization Programs)
+  var SECTION_COLLAPSE = {
+    tpl: { key: 'mct_t_tpl_open', panel: 't-template-panel', body: 't-template-body', toggle: 't-template-toggle' },
+    prog: { key: 'mct_t_prog_open', panel: 't-program-panel', body: 't-program-body', toggle: 't-program-toggle' }
+  };
+  var sectionOpenState = { tpl: false, prog: false };
+  function sectionCollapseRead(key) {
+    try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
+  }
+  function sectionCollapseWrite(key, open) {
+    try { localStorage.setItem(key, open ? '1' : '0'); } catch (e) {}
+  }
+  function sectionCollapseApply(name) {
+    var cfg = SECTION_COLLAPSE[name];
+    if (!cfg) return;
+    var open = sectionOpenState[name] === true;
+    var body = el(cfg.body);
+    if (body) body.hidden = !open;
+    var btn = el(cfg.toggle);
+    if (btn) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var arrow = btn.querySelector ? btn.querySelector('.card-toggle-arrow') : null;
+      if (arrow) arrow.textContent = open ? '▾' : '▸';
+      var label = btn.querySelector ? btn.querySelector('.card-toggle-state') : null;
+      if (label) label.textContent = open ? 'Collapse' : 'Expand';
+    }
+    var panel = el(cfg.panel);
+    if (panel && panel.classList) panel.classList.toggle('is-collapsed', !open);
+  }
+  function sectionCollapseInit() {
+    Object.keys(SECTION_COLLAPSE).forEach(function (name) {
+      sectionOpenState[name] = sectionCollapseRead(SECTION_COLLAPSE[name].key);
+      sectionCollapseApply(name);
+    });
+  }
+  function sectionCollapseToggle(name) {
+    var cfg = SECTION_COLLAPSE[name];
+    if (!cfg) return false;
+    sectionOpenState[name] = !sectionOpenState[name];
+    sectionCollapseWrite(cfg.key, sectionOpenState[name]);
+    sectionCollapseApply(name);
+    return sectionOpenState[name];
+  }
+
+  // -------------------------------------------------- Routine apply date (default today · tomorrow · any date)
+  //  · Today: replace the prescription routine and also upload to today's member workout log
+  //  · Tomorrow / other date: keep the current prescription untouched and upload only to that date's member workout log
+  var trainerApplyDate = ''; // '' = today
+  function applyTargetDate() {
+    var d = String(trainerApplyDate || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d)) return todayISO();
+    return d;
+  }
+  function trainerApplyDateSet(raw) {
+    var d = String(raw || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d) || d === todayISO()) trainerApplyDate = '';
+    else trainerApplyDate = d;
+    renderApplyDateBar();
+    return applyTargetDate();
+  }
+  function renderApplyDateBar() {
+    var target = applyTargetDate();
+    var today = todayISO();
+    var tomorrow = addDaysISO(today, 1);
+    var inp = el('t-apply-date');
+    if (inp && document.activeElement !== inp) inp.value = target;
+    var tBtn = el('t-apply-date-today');
+    if (tBtn) {
+      tBtn.classList.toggle('selected', target === today);
+      tBtn.setAttribute('aria-pressed', target === today ? 'true' : 'false');
+    }
+    var nBtn = el('t-apply-date-tomorrow');
+    if (nBtn) {
+      nBtn.classList.toggle('selected', target === tomorrow);
+      nBtn.setAttribute('aria-pressed', target === tomorrow ? 'true' : 'false');
+    }
+    var bar = el('t-apply-date-bar');
+    if (bar) bar.setAttribute('data-apply-date', target);
+  }
+
+  // -------------------------------------------------- Upload a routine to the chosen date's member workout log as unfinished blank rows
+  //  · Same schema as checkin.html hwBlankRecord(): {id,text,date,cat,exercise,memo,sets,pid?,session?,hwBlank,updatedAt}
+  //  · sets = target set count of { weight: null, reps: target reps only when numeric, rpe: null }
+  //  · Never overwrites or removes existing records on that date: same exercise skipped, only new ones appended
+  function routineLogNameKey(name) {
+    return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+  function routineLogNameMatches(w, name) {
+    if (!w) return false;
+    var key = routineLogNameKey(name);
+    if (!key) return false;
+    var ex = routineLogNameKey(w.exercise || w.text || '');
+    if (ex === key) return true;
+    if (ex.indexOf(key + ' ') === 0) return true; // free-text entry with weight/reps appended, e.g. 'Squat 60kg 10x3'
+    return woMatchesName(w, String(name || '').trim());
+  }
+  function uploadRoutineToWorkoutLog(m, items, date, opts) {
+    var o = opts || {};
+    var d = String(date || todayISO()).slice(0, 10);
+    if (!m || !items || !items.length) return { added: 0, skipped: 0, hadExisting: false, date: d };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
+    var existing = trainerDailyRecordsOn(m, d);
+    var hadExisting = existing.length > 0;
+    var tag = trainerDailyTagOf(m, d);
+    if (!tag) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i] && items[i].cat && DAILY_TAGS.indexOf(items[i].cat) >= 0) { tag = items[i].cat; break; }
+      }
+    }
+    var now = Date.now();
+    var added = 0, skipped = 0;
+    var seen = existing.slice();
+    items.forEach(function (p) {
+      if (!p) return;
+      var name = prescribedTitle(p);
+      if (!name) return;
+      for (var j = 0; j < seen.length; j++) {
+        if (routineLogNameMatches(seen[j], name)) { skipped++; return; }
+      }
+      var nSets = (num(p.sets) !== null && num(p.sets) >= 1) ? Math.min(20, Math.round(num(p.sets))) : 1;
+      var rp = num(p.reps);
+      var sets = [];
+      for (var k = 0; k < nSets; k++) sets.push({ weight: null, reps: rp !== null ? Math.round(rp) : null, rpe: null });
+      var rec = {
+        id: 'w_' + newToken().slice(0, 8),
+        text: '',
+        date: d,
+        cat: tag || p.cat || '',
+        exercise: String(name).slice(0, 80),
+        memo: String(p.text || '').slice(0, 80),
+        sets: sets,
+        hwBlank: true,
+        updatedAt: now
+      };
+      if (o.linkPid !== false && p.id) rec.pid = String(p.id);
+      if (num(p.session) !== null) rec.session = Math.max(1, Math.round(num(p.session)));
+      m.workouts.daily.push(rec);
+      seen.push(rec);
+      added++;
+    });
+    return { added: added, skipped: skipped, hadExisting: hadExisting, date: d };
+  }
+  // Push the chosen date's workout log to the cloud (pt_checkins.workouts) so the member app shows it on open or refresh
+  function woPushWorkoutLogForDate(m, date) {
+    var d = String(date || todayISO()).slice(0, 10);
+    if (!m || !m.id || !woCloudReady()) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    return woCloudPushQueued(m, { date: d }).then(function (res) {
+      var c = curMember();
+      if (c && c.id === m.id && res && res.ok) woSetWorkoutStatus('Saved ✓ visible in the member app.', 'ok');
+      return res;
+    });
+  }
+
   function applyRoutineToMember(label, routine, verb, toastText) {
     var m = curMember();
     if (!m) return false;
     activeTagMemberId = '';
     activePrescribeTagMemberId = '';
-    m.prescribed = prescribedFromRoutine(routine);
-    // The whole prescription changed, so today's homework check restarts on the new routine
-    m.homework = { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
+    var targetDate = applyTargetDate();
+    var today = todayISO();
+    var isToday = targetDate === today;
+    var items = prescribedFromRoutine(routine);
+    if (isToday) {
+      m.prescribed = items;
+      // The whole prescription changed, so today's homework check restarts on the new routine
+      m.homework = { date: today, done: {}, weight: {}, ts: {}, wts: {} };
+    }
+    // Upload the routine to the chosen date's member workout log as unfinished blank rows (existing records are never overwritten)
+    var logRes = uploadRoutineToWorkoutLog(m, items, targetDate, { linkPid: isToday });
+    var baseToast = toastText || (verb + ' · ' + label + ' (' + items.length + ' exercises' + ')');
+    var logNote = '';
+    if (logRes.hadExisting) {
+      logNote = ' · existing log kept · ' + logRes.added + ' added';
+    } else if (logRes.added > 0) {
+      logNote = ' · ' + (isToday ? "today's" : trainerDailyFullLabel(targetDate)) + ' workout log · ' + logRes.added + ' added';
+    }
     saveState();
+    if (logRes.added > 0) woPushWorkoutLogForDate(m, targetDate);
     renderAll();
-    showToast(toastText || (verb + ' · ' + label + ' (' + m.prescribed.length + ' exercises' + ')'));
+    showToast(baseToast + logNote);
     return true;
   }
   function applyPreset(id) {
@@ -8733,6 +8956,11 @@
     on('tab-posture', 'click', function () { switchTab('posture'); });
     on('tab-calc', 'click', function () { switchTab('calc'); });
     on('tab-workout', 'click', function () { switchTab('workout'); });
+    on('t-template-toggle', 'click', function () { sectionCollapseToggle('tpl'); });
+    on('t-program-toggle', 'click', function () { sectionCollapseToggle('prog'); });
+    on('t-apply-date-today', 'click', function () { trainerApplyDateSet(todayISO()); });
+    on('t-apply-date-tomorrow', 'click', function () { trainerApplyDateSet(addDaysISO(todayISO(), 1)); });
+    on('t-apply-date', 'change', function (e) { trainerApplyDateSet(e.target && e.target.value); });
     on('calc-weight', 'input', onCalcInputEdit);
     on('calc-height', 'input', onCalcInputEdit);
     on('calc-age', 'input', onCalcInputEdit);
@@ -9113,6 +9341,7 @@
     authGateApply();
     authPrefillEmail();
     loadUI();
+    sectionCollapseInit();
     appState = loadState();
     if (!appState.members.length) appState.members.push(createMember('Member'));
     saveState();
@@ -9813,6 +10042,11 @@
     periodizationPrograms: function () { return PERIODIZATION_PROGRAMS; },
     renderCitation: citationNode,
     applyPeriodizationBlock: applyPeriodizationBlock,
+    toggleSection: sectionCollapseToggle,
+    sectionState: function (name) { return sectionOpenState[name] === true; },
+    applyDate: applyTargetDate,
+    setApplyDate: trainerApplyDateSet,
+    uploadRoutineToLog: uploadRoutineToWorkoutLog,
     startEditPreset: startPresetEdit,
     savePresetEdit: savePresetEdit,
     cancelPresetEdit: cancelPresetEdit,

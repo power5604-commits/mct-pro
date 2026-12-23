@@ -786,6 +786,41 @@
   .prog-cites a { font-size: 11px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; word-break: break-word; }
   .prog-cites span { font-size: 11px; font-weight: 700; color: var(--muted); word-break: break-word; }
   .prog-note { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+
+  /* 접기/펼치기 카드 토글 헤더 (📚 추천 루틴 템플릿 · 📅 주기화 프로그램) */
+  .card-toggle {
+    width: 100%; border: 0; background: transparent; color: var(--muted);
+    font-family: inherit; text-align: left; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 700; padding: 2px 0; margin: 0; min-height: 34px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card-toggle[aria-expanded="true"] { margin-bottom: 10px; }
+  .card-toggle-title { flex: 1; min-width: 0; color: var(--muted); }
+  .card-toggle-right { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+  .card-toggle-arrow { font-size: 12px; font-weight: 800; color: var(--accent-ink); }
+  .card-toggle-state {
+    font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink); white-space: nowrap;
+  }
+  .card-toggle:active { opacity: 0.72; }
+  .card-toggle-body[hidden] { display: none !important; }
+
+  /* 루틴 적용 날짜 바 (오늘 / 내일 / 날짜 선택) */
+  .apply-date-bar {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    margin: 0 0 8px; padding: 6px 8px; border: 1px solid var(--line);
+    border-radius: 11px; background: var(--surface-2);
+  }
+  .apply-date-label { font-size: 10.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .apply-date-pill {
+    font-family: inherit; font-size: 11px; font-weight: 800; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 5px 10px; cursor: pointer; white-space: nowrap; line-height: 1.2;
+  }
+  .apply-date-pill.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+  .apply-date-pill:active { transform: scale(0.97); }
+  .apply-date-input { flex: 1 1 120px; min-width: 0; padding: 5px 7px; font-size: 11.5px; font-weight: 800; }
   .hw-move {
     flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
     font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 1px; line-height: 1;
@@ -1233,6 +1268,13 @@
     <!-- 내 루틴 프리셋: 트레이너가 앱에서 직접 만들고 저장·적용·삭제 (기본 제공 프리셋 없음) -->
     <div class="card" id="t-preset-panel">
       <div class="card-label"><span>⭐ 내 루틴 프리셋</span><span class="badge muted" id="t-preset-count">0개</span></div>
+      <!-- 루틴 적용 날짜: 오늘 = 처방 반영 + 오늘 운동일지 · 내일/다른 날짜 = 그 날짜 회원 운동일지에만 업로드(기존 처방 유지) -->
+      <div class="apply-date-bar" id="t-apply-date-bar" role="group" aria-label="루틴 적용 날짜" data-apply-date="">
+        <span class="apply-date-label">📅 적용 날짜</span>
+        <button class="apply-date-pill selected" id="t-apply-date-today" type="button" aria-pressed="true">오늘</button>
+        <button class="apply-date-pill" id="t-apply-date-tomorrow" type="button" aria-pressed="false">내일</button>
+        <input class="input-box sm apply-date-input" id="t-apply-date" type="date" aria-label="루틴 적용 날짜 선택">
+      </div>
       <div class="preset-list" id="t-preset-list"></div>
       <div class="row" style="margin-top:8px">
         <input class="input-box" id="t-preset-name" type="text" maxlength="30" placeholder="프리셋 이름 (예: 하체 A)" aria-label="프리셋 이름 (예: 하체 A)">
@@ -1242,18 +1284,28 @@
     </div>
 
 
-    <!-- 📚 추천 루틴 템플릿: 트레이너 전용 읽기 전용 참고 템플릿 (내 루틴 프리셋과 분리, pt_presets에 저장하지 않음) -->
-    <div class="card" id="t-template-panel">
-      <div class="card-label"><span>📚 추천 루틴 템플릿</span><span class="badge muted" id="t-template-count">5종 · 트레이너 전용</span></div>
-      <div class="tpl-list" id="t-template-list"></div>
-      <div class="tpl-note">과학 논문·클래식 분할을 회원 처방용으로 다듬은 읽기 전용 템플릿이에요. 그대로 <b>회원에게 적용</b>하거나 <b>내 프리셋으로 복사</b>해서 수정·저장할 수 있어요. 회원 화면에는 보이지 않아요.</div>
+    <!-- 📚 추천 루틴 템플릿: 트레이너 전용 읽기 전용 참고 템플릿 (내 루틴 프리셋과 분리, pt_presets에 저장하지 않음). 헤더 버튼으로 접기/펼치기 (기본 접힘 · mct_t_tpl_open) -->
+    <div class="card is-collapsed" id="t-template-panel">
+      <button class="card-toggle" id="t-template-toggle" type="button" aria-expanded="false" aria-controls="t-template-body">
+        <span class="card-toggle-title">📚 추천 루틴 템플릿</span>
+        <span class="card-toggle-right"><span class="badge muted" id="t-template-count">5종 · 트레이너 전용</span><span class="card-toggle-arrow" aria-hidden="true">▸</span><span class="card-toggle-state">펼치기</span></span>
+      </button>
+      <div class="card-toggle-body" id="t-template-body" hidden>
+        <div class="tpl-list" id="t-template-list"></div>
+        <div class="tpl-note">과학 논문·클래식 분할을 회원 처방용으로 다듬은 읽기 전용 템플릿이에요. 그대로 <b>회원에게 적용</b>하거나 <b>내 프리셋으로 복사</b>해서 수정·저장할 수 있어요. 회원 화면에는 보이지 않아요.</div>
+      </div>
     </div>
 
-    <!-- 📅 8주 · 16주 · 32주 주기화 프로그램: 트레이너 전용 읽기 전용 (내 프리셋·pt_presets에 저장하지 않음) -->
-    <div class="card" id="t-program-panel">
-      <div class="card-label"><span>📅 8주 · 16주 · 32주 주기화 프로그램</span><span class="badge muted" id="t-program-count">3종 · 트레이너 전용</span></div>
-      <div class="prog-list" id="t-program-list"></div>
-      <div class="prog-note">주차별 블록과 근거(PubMed)를 정리한 트레이너 전용 읽기 전용 프로그램이에요. <b>이 블록 적용</b>을 누르면 연결된 추천 템플릿이 회원 처방 루틴에 적용돼요. 내 프리셋·클라우드에는 저장되지 않아요.</div>
+    <!-- 📅 8주 · 16주 · 32주 주기화 프로그램: 트레이너 전용 읽기 전용 (내 프리셋·pt_presets에 저장하지 않음). 헤더 버튼으로 접기/펼치기 (기본 접힘 · mct_t_prog_open) -->
+    <div class="card is-collapsed" id="t-program-panel">
+      <button class="card-toggle" id="t-program-toggle" type="button" aria-expanded="false" aria-controls="t-program-body">
+        <span class="card-toggle-title">📅 8주 · 16주 · 32주 주기화 프로그램</span>
+        <span class="card-toggle-right"><span class="badge muted" id="t-program-count">3종 · 트레이너 전용</span><span class="card-toggle-arrow" aria-hidden="true">▸</span><span class="card-toggle-state">펼치기</span></span>
+      </button>
+      <div class="card-toggle-body" id="t-program-body" hidden>
+        <div class="prog-list" id="t-program-list"></div>
+        <div class="prog-note">주차별 블록과 근거(PubMed)를 정리한 트레이너 전용 읽기 전용 프로그램이에요. <b>이 블록 적용</b>을 누르면 연결된 추천 템플릿이 회원 처방 루틴에 적용돼요. 내 프리셋·클라우드에는 저장되지 않아요.</div>
+      </div>
     </div>
 
     <div class="card" id="t-prescribed-card">
@@ -3970,6 +4022,7 @@
     renderCurrentMemberBar();
     renderRecommendedTemplates();
     renderPeriodizationPrograms();
+    renderApplyDateBar();
     var m = curMember();
     if (!m) { renderNextContract(null); renderTrainerDaily(null); renderRoster(); return; }
     setText('t-member-count', '회원 ' + appState.members.length + '명');
@@ -6590,17 +6643,187 @@
     });
     return normalizePrescribed(out);
   }
+  // -------------------------------------------------- 접기/펼치기 카드 (📚 추천 루틴 템플릿 · 📅 주기화 프로그램)
+  var SECTION_COLLAPSE = {
+    tpl: { key: 'mct_t_tpl_open', panel: 't-template-panel', body: 't-template-body', toggle: 't-template-toggle' },
+    prog: { key: 'mct_t_prog_open', panel: 't-program-panel', body: 't-program-body', toggle: 't-program-toggle' }
+  };
+  var sectionOpenState = { tpl: false, prog: false };
+  function sectionCollapseRead(key) {
+    try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
+  }
+  function sectionCollapseWrite(key, open) {
+    try { localStorage.setItem(key, open ? '1' : '0'); } catch (e) {}
+  }
+  function sectionCollapseApply(name) {
+    var cfg = SECTION_COLLAPSE[name];
+    if (!cfg) return;
+    var open = sectionOpenState[name] === true;
+    var body = el(cfg.body);
+    if (body) body.hidden = !open;
+    var btn = el(cfg.toggle);
+    if (btn) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var arrow = btn.querySelector ? btn.querySelector('.card-toggle-arrow') : null;
+      if (arrow) arrow.textContent = open ? '▾' : '▸';
+      var label = btn.querySelector ? btn.querySelector('.card-toggle-state') : null;
+      if (label) label.textContent = open ? '접기' : '펼치기';
+    }
+    var panel = el(cfg.panel);
+    if (panel && panel.classList) panel.classList.toggle('is-collapsed', !open);
+  }
+  function sectionCollapseInit() {
+    Object.keys(SECTION_COLLAPSE).forEach(function (name) {
+      sectionOpenState[name] = sectionCollapseRead(SECTION_COLLAPSE[name].key);
+      sectionCollapseApply(name);
+    });
+  }
+  function sectionCollapseToggle(name) {
+    var cfg = SECTION_COLLAPSE[name];
+    if (!cfg) return false;
+    sectionOpenState[name] = !sectionOpenState[name];
+    sectionCollapseWrite(cfg.key, sectionOpenState[name]);
+    sectionCollapseApply(name);
+    return sectionOpenState[name];
+  }
+
+  // -------------------------------------------------- 루틴 적용 날짜 (기본 오늘 · 내일 · 다른 날짜)
+  //  · 오늘: 기존 처방 루틴을 교체하고 오늘 회원 운동일지에도 올린다
+  //  · 내일/다른 날짜: 기존 처방 루틴은 그대로 두고 그 날짜 회원 운동일지에만 올린다
+  var trainerApplyDate = ''; // '' = 오늘
+  function applyTargetDate() {
+    var d = String(trainerApplyDate || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d)) return todayISO();
+    return d;
+  }
+  function trainerApplyDateSet(raw) {
+    var d = String(raw || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d) || d === todayISO()) trainerApplyDate = '';
+    else trainerApplyDate = d;
+    renderApplyDateBar();
+    return applyTargetDate();
+  }
+  function renderApplyDateBar() {
+    var target = applyTargetDate();
+    var today = todayISO();
+    var tomorrow = addDaysISO(today, 1);
+    var inp = el('t-apply-date');
+    if (inp && document.activeElement !== inp) inp.value = target;
+    var tBtn = el('t-apply-date-today');
+    if (tBtn) {
+      tBtn.classList.toggle('selected', target === today);
+      tBtn.setAttribute('aria-pressed', target === today ? 'true' : 'false');
+    }
+    var nBtn = el('t-apply-date-tomorrow');
+    if (nBtn) {
+      nBtn.classList.toggle('selected', target === tomorrow);
+      nBtn.setAttribute('aria-pressed', target === tomorrow ? 'true' : 'false');
+    }
+    var bar = el('t-apply-date-bar');
+    if (bar) bar.setAttribute('data-apply-date', target);
+  }
+
+  // -------------------------------------------------- 선택 날짜의 회원 운동일지에 루틴을 '미완료 빈칸'으로 올린다
+  //  · 회원 앱(checkin)의 hwBlankRecord() 와 같은 스키마: {id,text,date,cat,exercise,memo,sets,pid?,session?,hwBlank,updatedAt}
+  //  · sets = 목표 세트 수만큼 { weight: null, reps: 목표 횟수(숫자일 때만), rpe: null }
+  //  · 이미 그 날짜에 기록이 있으면 절대 덮어쓰기/삭제하지 않고, 같은 종목은 건너뛰고 새 종목만 이어 붙인다
+  function routineLogNameKey(name) {
+    return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+  function routineLogNameMatches(w, name) {
+    if (!w) return false;
+    var key = routineLogNameKey(name);
+    if (!key) return false;
+    var ex = routineLogNameKey(w.exercise || w.text || '');
+    if (ex === key) return true;
+    if (ex.indexOf(key + ' ') === 0) return true; // '스쿼트 60kg 10x3' 처럼 무게·횟수가 붙은 자유 입력
+    return woMatchesName(w, String(name || '').trim());
+  }
+  function uploadRoutineToWorkoutLog(m, items, date, opts) {
+    var o = opts || {};
+    var d = String(date || todayISO()).slice(0, 10);
+    if (!m || !items || !items.length) return { added: 0, skipped: 0, hadExisting: false, date: d };
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
+    var existing = trainerDailyRecordsOn(m, d);
+    var hadExisting = existing.length > 0;
+    var tag = trainerDailyTagOf(m, d);
+    if (!tag) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i] && items[i].cat && DAILY_TAGS.indexOf(items[i].cat) >= 0) { tag = items[i].cat; break; }
+      }
+    }
+    var now = Date.now();
+    var added = 0, skipped = 0;
+    var seen = existing.slice();
+    items.forEach(function (p) {
+      if (!p) return;
+      var name = prescribedTitle(p);
+      if (!name) return;
+      for (var j = 0; j < seen.length; j++) {
+        if (routineLogNameMatches(seen[j], name)) { skipped++; return; }
+      }
+      var nSets = (num(p.sets) !== null && num(p.sets) >= 1) ? Math.min(20, Math.round(num(p.sets))) : 1;
+      var rp = num(p.reps);
+      var sets = [];
+      for (var k = 0; k < nSets; k++) sets.push({ weight: null, reps: rp !== null ? Math.round(rp) : null, rpe: null });
+      var rec = {
+        id: 'w_' + newToken().slice(0, 8),
+        text: '',
+        date: d,
+        cat: tag || p.cat || '',
+        exercise: String(name).slice(0, 80),
+        memo: String(p.text || '').slice(0, 80),
+        sets: sets,
+        hwBlank: true,
+        updatedAt: now
+      };
+      if (o.linkPid !== false && p.id) rec.pid = String(p.id);
+      if (num(p.session) !== null) rec.session = Math.max(1, Math.round(num(p.session)));
+      m.workouts.daily.push(rec);
+      seen.push(rec);
+      added++;
+    });
+    return { added: added, skipped: skipped, hadExisting: hadExisting, date: d };
+  }
+  // 선택 날짜의 운동일지를 클라우드(pt_checkins.workouts)로 올린다 — 회원 앱이 열거나 새로고침하면 바로 보인다
+  function woPushWorkoutLogForDate(m, date) {
+    var d = String(date || todayISO()).slice(0, 10);
+    if (!m || !m.id || !woCloudReady()) return Promise.resolve({ ok: false, reason: 'signed-out' });
+    return woCloudPushQueued(m, { date: d }).then(function (res) {
+      var c = curMember();
+      if (c && c.id === m.id && res && res.ok) woSetWorkoutStatus('저장됨 ✓ 회원 화면에 바로 보여요.', 'ok');
+      return res;
+    });
+  }
+
   function applyRoutineToMember(label, routine, verb, toastText) {
     var m = curMember();
     if (!m) return false;
     activeTagMemberId = '';
     activePrescribeTagMemberId = '';
-    m.prescribed = prescribedFromRoutine(routine);
-    // 처방이 통째로 바뀌었으니 오늘 숙제 체크도 새 루틴 기준으로 다시 시작한다
-    m.homework = { date: todayISO(), done: {}, weight: {}, ts: {}, wts: {} };
+    var targetDate = applyTargetDate();
+    var today = todayISO();
+    var isToday = targetDate === today;
+    var items = prescribedFromRoutine(routine);
+    if (isToday) {
+      m.prescribed = items;
+      // 처방이 통째로 바뀌었으니 오늘 숙제 체크도 새 루틴 기준으로 다시 시작한다
+      m.homework = { date: today, done: {}, weight: {}, ts: {}, wts: {} };
+    }
+    // 선택한 날짜의 회원 운동일지에 미완료 빈칸으로 올린다 (오늘이 아니면 기존 처방 루틴은 그대로 둔다)
+    var logRes = uploadRoutineToWorkoutLog(m, items, targetDate, { linkPid: isToday });
+    var baseToast = toastText || (verb + ' · ' + label + ' (' + items.length + '종목' + ')');
+    var logNote = '';
+    if (logRes.hadExisting) {
+      logNote = ' · 기존 기록 유지 · ' + logRes.added + '종목 추가';
+    } else if (logRes.added > 0) {
+      logNote = ' · ' + (isToday ? '오늘' : trainerDailyFullLabel(targetDate)) + ' 일지에 ' + logRes.added + '종목 추가';
+    }
     saveState();
+    if (logRes.added > 0) woPushWorkoutLogForDate(m, targetDate);
     renderAll();
-    showToast(toastText || (verb + ' · ' + label + ' (' + m.prescribed.length + '종목' + ')'));
+    showToast(baseToast + logNote);
     return true;
   }
   function applyPreset(id) {
@@ -8758,6 +8981,11 @@
     on('tab-posture', 'click', function () { switchTab('posture'); });
     on('tab-calc', 'click', function () { switchTab('calc'); });
     on('tab-workout', 'click', function () { switchTab('workout'); });
+    on('t-template-toggle', 'click', function () { sectionCollapseToggle('tpl'); });
+    on('t-program-toggle', 'click', function () { sectionCollapseToggle('prog'); });
+    on('t-apply-date-today', 'click', function () { trainerApplyDateSet(todayISO()); });
+    on('t-apply-date-tomorrow', 'click', function () { trainerApplyDateSet(addDaysISO(todayISO(), 1)); });
+    on('t-apply-date', 'change', function (e) { trainerApplyDateSet(e.target && e.target.value); });
     on('calc-weight', 'input', onCalcInputEdit);
     on('calc-height', 'input', onCalcInputEdit);
     on('calc-age', 'input', onCalcInputEdit);
@@ -9138,6 +9366,7 @@
     authGateApply();
     authPrefillEmail();
     loadUI();
+    sectionCollapseInit();
     appState = loadState();
     if (!appState.members.length) appState.members.push(createMember('회원'));
     saveState();
@@ -9838,6 +10067,11 @@
     periodizationPrograms: function () { return PERIODIZATION_PROGRAMS; },
     renderCitation: citationNode,
     applyPeriodizationBlock: applyPeriodizationBlock,
+    toggleSection: sectionCollapseToggle,
+    sectionState: function (name) { return sectionOpenState[name] === true; },
+    applyDate: applyTargetDate,
+    setApplyDate: trainerApplyDateSet,
+    uploadRoutineToLog: uploadRoutineToWorkoutLog,
     startEditPreset: startPresetEdit,
     savePresetEdit: savePresetEdit,
     cancelPresetEdit: cancelPresetEdit,

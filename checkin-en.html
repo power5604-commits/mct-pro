@@ -7038,7 +7038,8 @@
   }
   function prescribedActualText(m, p) {
     var w = prescribedTodayRecord(m, p);
-    if (!w) return '';
+    // Unfinished blank rows (hwBlank) uploaded by the trainer for a chosen date are not performed yet — never shown as actual numbers
+    if (!w || w.hwBlank === true) return '';
     var sets = Array.isArray(w.sets) ? w.sets.filter(function (s) {
       return s && (num(s.weight) !== null || num(s.reps) !== null);
     }) : [];
