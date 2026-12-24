@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>무료 체형 체크 | MCT GYM 신촌점 · 송보민 트레이너</title>
+  <meta name="description" content="퇴근할 때 종아리 붓기, 압박스타킹만으로 버티고 계신가요? 운동 전에 하체 정렬·골반 균형·부하 패턴을 가볍게 확인해 보세요. 신촌 MCT GYM 1:1 무료 체크." />
+  <meta name="theme-color" content="#FAF8F4" />
+  <meta property="og:title" content="신촌 1:1 무료 체형 체크 | MCT GYM 신촌점" />
+  <meta property="og:description" content="퇴근할 때 종아리 붓기, 운동 전에 내 하체 패턴부터 가볍게 확인해 보세요." />
+  <style>
+    :root {
+      --paper: #FAF8F4;
+      --card: #FFFFFF;
+      --ink: #1F2420;
+      --ink-soft: #5B625B;
+      --ink-faint: #6B726B;
+      --line: #E6E2DA;
+      --green: #22C55E;
+      --green-deep: #14532D;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background-color: var(--paper);
+      background-image: radial-gradient(120% 55% at 100% 0%, rgba(34, 197, 94, 0.07) 0%, rgba(34, 197, 94, 0) 62%);
+      background-repeat: no-repeat;
+      background-size: 100% 55%;
+      color: var(--ink);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+        "Noto Sans KR", "Malgun Gothic", Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 28px 20px 26px;
+      padding-bottom: calc(26px + env(safe-area-inset-bottom));
+    }
+
+    /* 1. 공감 훅 */
+    .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 16px;
+      padding: 6px 11px 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--green-deep);
+      letter-spacing: 0.01em;
+    }
+    .label::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(25px, 6.9vw, 30px);
+      line-height: 1.38;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+
+    .mark {
+      background: linear-gradient(180deg, transparent 60%, rgba(34, 197, 94, 0.34) 60%);
+      padding: 0 1px;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    .sub {
+      margin: 12px 0 0;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      letter-spacing: -0.015em;
+    }
+
+    /* 2. 체크하는 것 */
+    .checks {
+      list-style: none;
+      margin: 24px 0 0;
+      padding: 4px 18px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 1px 0 rgba(31, 36, 32, 0.03);
+    }
+    .checks li {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 13px 0;
+      border-top: 1px solid var(--line);
+    }
+    .checks li:first-child { border-top: 0; }
+
+    .num {
+      flex: 0 0 auto;
+      min-width: 22px;
+      padding-top: 2px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #15803D;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+    }
+    .checks b {
+      display: block;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+    .checks p {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
+    /* 3. 진행 방식·위치 */
+    .info {
+      margin: 22px 0 0;
+      padding: 4px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 8px 0;
+    }
+    .row dt {
+      flex: 0 0 34px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green-deep);
+      letter-spacing: 0.02em;
+      line-height: 1.75;
+    }
+    .row dd {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+    }
+    .row dd small {
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    /* 4. CTA */
+    .cta-area { margin-top: 24px; }
+
+    .cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 58px;
+      padding: 16px 20px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--green-deep);
+      color: #FFFFFF;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      text-align: center;
+      box-shadow: 0 8px 20px -10px rgba(20, 83, 45, 0.65);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    .cta:hover { background: #124526; }
+    .cta:active { transform: translateY(1px); }
+    .cta:focus-visible {
+      outline: 3px solid rgba(34, 197, 94, 0.55);
+      outline-offset: 3px;
+    }
+    .cta .arrow {
+      display: inline-block;
+      transition: transform 0.12s ease;
+    }
+    .cta:hover .arrow { transform: translateX(2px); }
+
+    .cta-note {
+      margin: 10px 0 0;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--ink-faint);
+      letter-spacing: -0.01em;
+    }
+
+    footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-faint);
+      letter-spacing: 0.01em;
+    }
+
+    @media (min-width: 480px) {
+      .wrap { padding-top: 40px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cta, .cta .arrow { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+
+    <!-- 1. 공감 훅 -->
+    <p class="label">신촌 · 1:1 무료 체형 체크</p>
+
+    <h1>
+      퇴근할 때 종아리 붓기,<br />
+      <span class="mark">압박스타킹만으로</span> 버티시나요?
+    </h1>
+
+    <p class="sub">운동 전에 내 하체 패턴부터 가볍게 확인해 보세요.</p>
+
+    <!-- 2. 체크하는 것 3줄 -->
+    <ol class="checks">
+      <li>
+        <span class="num" aria-hidden="true">01</span>
+        <div>
+          <b>발목·무릎 정렬</b>
+          <p>서 있을 때와 걸을 때 무너지는 지점</p>
+        </div>
+      </li>
+      <li>
+        <span class="num" aria-hidden="true">02</span>
+        <div>
+          <b>골반 좌우 균형</b>
+          <p>한쪽에만 무게가 실리는 습관</p>
+        </div>
+      </li>
+      <li>
+        <span class="num" aria-hidden="true">03</span>
+        <div>
+          <b>하체 부하·움직임 패턴</b>
+          <p>퇴근 후 종아리에 힘이 몰리는 습관</p>
+        </div>
+      </li>
+    </ol>
+
+    <!-- 3. 진행 방식·위치 -->
+    <dl class="info">
+      <div class="row">
+        <dt>위치</dt>
+        <dd>서울 서대문구 성산로 565, 1층 MCT GYM 신촌점</dd>
+      </div>
+      <div class="row">
+        <dt>방식</dt>
+        <dd>1회 무료 체크 · 1:1 대면 <small>(송보민 트레이너)</small></dd>
+      </div>
+      <div class="row">
+        <dt>대상</dt>
+        <dd>운동이 처음이어도 괜찮아요</dd>
+      </div>
+    </dl>
+
+    <!-- 4. CTA 1개 -->
+    <div class="cta-area">
+      <a class="cta" href="checkin.html?ot=1">
+        무료 체크 시간대 고르기 <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <p class="cta-note">간단한 정보와 희망 시간대만 적으면 금방 끝나요.</p>
+    </div>
+
+    <footer>MCT GYM 신촌점 · 송보민 트레이너</footer>
+  </main>
+</body>
+</html>
