@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
  * MCT PRO V1.01 · Integrated Progress Report Test Suite (Issue #5)
- * Zero external dependencies — runs with Node 20+ (and Node 26).
  * Uses synthetic members and dummy data only. ZERO live DB/network calls.
+ * Edge Function TS import: direct import on Node 22.6+/26, or automatic
+ * sucrase transform fallback on Node 20 (fails loudly with exit code 1 if
+ * neither is available — never silently skips the 3 security tests).
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..');
@@ -483,11 +487,48 @@ await test('checkin-en.html renders English demo report cleanly', async () => {
 // ---------------------------------------------------------------------------
 // 6. Edge Function member-report unit tests (auth, anti-oracle 401, signed URL, rate limit)
 // ---------------------------------------------------------------------------
+async function loadMemberReportModule() {
+  const tsPath = path.join(REPO, 'supabase/functions/member-report/index.ts');
+  try {
+    return await import(pathToFileURL(tsPath).href);
+  } catch (directErr) {
+    let sucrase = null;
+    try {
+      sucrase = await import('sucrase');
+    } catch {
+      try {
+        const req = createRequire(import.meta.url);
+        sucrase = req('sucrase');
+      } catch {
+        sucrase = null;
+      }
+    }
+    const transformFn = sucrase && (typeof sucrase.transform === 'function' ? sucrase.transform : sucrase.default && typeof sucrase.default.transform === 'function' ? sucrase.default.transform : null);
+    if (!transformFn) {
+      throw new Error(
+        `Cannot load ${tsPath} directly (${directErr.message}) and sucrase fallback is unavailable.`
+      );
+    }
+    const src = fs.readFileSync(tsPath, 'utf8');
+    const out = transformFn(src, { transforms: ['typescript'] }).code;
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mct-report-edge-'));
+    const tmpMjs = path.join(tmpDir, 'member-report.mjs');
+    try {
+      fs.writeFileSync(tmpMjs, out, 'utf8');
+      return await import(pathToFileURL(tmpMjs).href);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+}
+
 let edgeMod = null;
+let skippedEdge = 0;
 try {
-  edgeMod = await import(path.join(REPO, 'supabase/functions/member-report/index.ts'));
+  edgeMod = await loadMemberReportModule();
 } catch (e) {
-  console.warn('Skipping direct TS import of member-report:', e.message);
+  skippedEdge = 3;
+  console.error(`FAIL: Edge Function member-report suite could not run (Skipped: ${skippedEdge}): ${e.message}`);
 }
 
 if (edgeMod && typeof edgeMod.handleMemberReportRequest === 'function') {
@@ -605,5 +646,14 @@ if (edgeMod && typeof edgeMod.handleMemberReportRequest === 'function') {
   if (origDeno === undefined) delete globalThis.Deno; else globalThis.Deno = origDeno;
 }
 
+if (skippedEdge > 0) {
+  console.log(`\n[test_report.mjs] Passed: ${passed}, Failed: ${failed}, Skipped: ${skippedEdge}`);
+  process.exit(1);
+}
+if (!edgeMod || typeof edgeMod.handleMemberReportRequest !== 'function') {
+  console.error('FAIL: member-report module did not export handleMemberReportRequest');
+  console.log(`\n[test_report.mjs] Passed: ${passed}, Failed: ${failed + 1}`);
+  process.exit(1);
+}
 console.log(`\n[test_report.mjs] Passed: ${passed}, Failed: ${failed}`);
 if (failed > 0) process.exit(1);
