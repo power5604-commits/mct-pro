@@ -1257,6 +1257,14 @@
         <button class="sec-btn" id="t-ot-done" type="button">상담 완료로 표시</button>
         <button class="sec-btn danger-ghost" id="t-ot-delete" type="button" data-armed="0">삭제</button>
       </div>
+      <div class="row wrap" style="margin-top:10px;align-items:center">
+        <button class="sec-btn" id="t-ot-ai-btn" type="button">🤖 AI 요약</button>
+        <span class="hint" id="t-ot-ai-status" style="font-size:11px;font-weight:700;color:var(--muted)"></span>
+      </div>
+      <div id="t-ot-ai-wrap" hidden style="margin-top:8px">
+        <textarea class="coach-input" id="t-ot-ai-box" maxlength="2000" aria-label="AI 상담 요약 초안"></textarea>
+        <button class="primary-btn sm" id="t-ot-ai-save" type="button" style="margin-top:6px">요약 메모 저장</button>
+      </div>
       <div class="delta-note" id="t-ot-note" style="text-align:left"></div>
     </div>
   </section>
@@ -1419,7 +1427,11 @@
     <div class="card" id="t-coach-card">
       <div class="card-label"><span>주간 코칭 & 피드백</span><span class="hint" id="t-coach-state" style="font-size:11px;font-weight:700;color:var(--muted)"></span></div>
       <textarea class="coach-input" id="t-coach-note" maxlength="400" placeholder="예: 이번 주 하체 볼륨 올리고 단백질 130g 꼭 채우기. 무릎 조심!" aria-label="주간 코칭 & 피드백"></textarea>
-      <button class="primary-btn sm" id="t-coach-save" type="button" style="margin-top:9px">코칭 메모 저장</button>
+      <div class="row wrap" style="margin-top:9px;align-items:center;gap:8px">
+        <button class="primary-btn sm" id="t-coach-save" type="button">코칭 메모 저장</button>
+        <button class="sec-btn" id="t-coach-ai-btn" type="button">🤖 초안</button>
+      </div>
+      <div class="cloud-status" id="t-coach-ai-status" hidden style="margin-top:6px"></div>
       <a class="video-link" id="t-latest-video" hidden target="_blank" rel="noopener">🎥 폼체크 영상 보기</a>
     </div>
 
@@ -2645,8 +2657,14 @@
     return tokens.join(',');
   }
 
-  function cloudPullCheckins(memberId) {
+  var CHECKIN_PAGE_SIZE = 1000;
+  var CHECKIN_MAX_PAGES = 50;
+
+  function cloudPullCheckinsPaged(memberId, opts) {
     if (!cloudOn()) return Promise.resolve([]);
+    var o = opts || {};
+    var pageSize = Math.max(1, Math.min(1000, Number(o.pageSize) || CHECKIN_PAGE_SIZE));
+    var maxPages = Math.max(1, Number(o.maxPages) || CHECKIN_MAX_PAGES);
     var filter = memberId ? '&client_id=eq.' + encodeURIComponent(memberId) : '';
     var header = memberId
       ? ((findMember(memberId) && findMember(memberId).checkinToken) || '')
@@ -2654,12 +2672,55 @@
     var headers = header ? { 'x-checkin-token': header } : {};
     // A signed-in trainer requests with the access token (pt_checkins_trainer_all policy + 401 refresh)
     var request = (typeof authOn === 'function' && authOn()) ? authFetch : cloudFetch;
-    return request(
+    var baseQuery =
       '/rest/v1/' + CLOUD_TABLE +
       '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,meals,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
-      '&order=log_date.desc&limit=2000' + filter,
-      { headers: headers }
-    ).then(function (data) { return Array.isArray(data) ? data : []; });
+      '&order=log_date.desc' + filter;
+    var seen = {};
+    var merged = [];
+
+    function fetchPage(pageIdx) {
+      var offset = pageIdx * pageSize;
+      return request(baseQuery + '&limit=' + pageSize + '&offset=' + offset, { headers: headers })
+        .then(function (data) {
+          if (!Array.isArray(data)) throw new Error('Invalid check-ins page response');
+          for (var i = 0; i < data.length; i++) {
+            var row = data[i];
+            if (!row || !row.client_id || !row.log_date) continue;
+            var key = String(row.client_id) + '|' + String(row.log_date).slice(0, 10);
+            if (!Object.prototype.hasOwnProperty.call(seen, key)) {
+              seen[key] = merged.length;
+              merged.push(row);
+            } else {
+              var prevIdx = seen[key];
+              if (tsOf(row.updated_at) > tsOf(merged[prevIdx].updated_at)) {
+                merged[prevIdx] = row;
+              }
+            }
+          }
+          if (data.length < pageSize) {
+            merged.sort(function (a, b) {
+              return String(b.log_date || '').localeCompare(String(a.log_date || ''));
+            });
+            return merged;
+          }
+          if (pageIdx + 1 >= maxPages) {
+            if (typeof console !== 'undefined' && console.warn) {
+              console.warn('pt_checkins pagination stopped at safety cap (' + (maxPages * pageSize) + ' rows)');
+            }
+            merged.sort(function (a, b) {
+              return String(b.log_date || '').localeCompare(String(a.log_date || ''));
+            });
+            return merged;
+          }
+          return fetchPage(pageIdx + 1);
+        });
+    }
+    return fetchPage(0);
+  }
+
+  function cloudPullCheckins(memberId) {
+    return cloudPullCheckinsPaged(memberId);
   }
 
   function tsOf(v) {
@@ -9954,6 +10015,9 @@
     if (done) done.textContent = (String(row.status) === 'contacted' || String(row.status) === 'done') ? OT_L.undoDone : OT_L.markDone;
     var del = el('t-ot-delete');
     if (del) { del.textContent = OT_L.deleteLabel; del.setAttribute('data-armed', '0'); }
+    var aiWrap = el('t-ot-ai-wrap'); if (aiWrap) aiWrap.hidden = true;
+    var aiBox = el('t-ot-ai-box'); if (aiBox) aiBox.value = '';
+    var aiSt = el('t-ot-ai-status'); if (aiSt) aiSt.textContent = '';
     var note = el('t-ot-note');
     if (note) note.textContent = row.converted_client_id ? OT_L.convertedNote : OT_L.note;
   }
@@ -11141,6 +11205,218 @@
     var del = el('t-report-delete'); if (del) del.addEventListener('click', rptRemove);
   }
   rptBindEvents();
+  // -------------------------------------------------------------------------
+  // V1.01 Hardening ②: Trainer AI Coach Actions (ot_summary / coach_draft)
+  //   · Requires trainer Supabase Auth JWT (never uses member headers)
+  //   · Sends strictly anonymized payloads (zero name / phone / email / id)
+  //   · Never auto-saves — trainer reviews & saves explicitly
+  // -------------------------------------------------------------------------
+  var AI_T_L = {"lang":"ko","busy":"AI가 잠시 바빠요. 조금 뒤에 다시 시도해 주세요.","loading":"초안을 만들고 있어요…","needAuth":"트레이너 로그인 후 사용할 수 있어요.","otDone":"초안을 채웠어요. 확인 후 [요약 메모 저장]을 눌러 반영하세요.","otSaved":"AI 요약을 메모에 저장했어요.","coachDone":"초안을 채웠어요. 수정 후 [코칭 메모 저장]을 눌러 반영하세요.","hSummary":"[상담 포인트]","hFirst4":"[첫 4주 방향]","hQuestions":"[확인 질문]"};
+  var aiTrainerBusy = false;
+
+  function aiCoachUrl() {
+    var u = (cloudCfg && cloudCfg.url) ? String(cloudCfg.url).replace(/\/+$/, '') : '';
+    return u ? u + '/functions/v1/ai-coach' : '';
+  }
+  function aiRedactOtMemo(rawMemo, row) {
+    var txt = String(rawMemo || '');
+    var nm = String((row && row.name) || '').trim();
+    if (nm && nm.length >= 2) txt = txt.split(nm).join('[redacted-name]');
+    var ph = String((row && row.phone) || '').trim();
+    if (ph) txt = txt.split(ph).join('[redacted-phone]');
+    var phDigits = ph.replace(/\D/g, '');
+    if (phDigits.length >= 8) txt = txt.split(phDigits).join('[redacted-phone]');
+    txt = txt
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+      .replace(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)?\d{3,4}[\s.-]\d{4}/g, '[redacted-phone]')
+      .replace(/\b0\d{8,10}\b/g, '[redacted-phone]');
+    return txt.trim().slice(0, 500);
+  }
+  function aiBuildAnonOtInquiry(row) {
+    if (!row || typeof row !== 'object') return null;
+    var goals = String(row.goal || '').split(',').map(function (g) { return g.trim(); }).filter(Boolean).slice(0, 8);
+    // Strict anonymization: never include name, phone, email, or id; redact PII embedded in memo
+    return {
+      gender: row.sex === 'f' || row.sex === 'm' ? row.sex : '',
+      height_cm: num(row.height) !== null ? Math.round(num(row.height)) : null,
+      weight_kg: num(row.weight) !== null ? round1(num(row.weight)) : null,
+      experience: String(row.experience || '').trim().slice(0, 40),
+      goals: goals,
+      time_slot: String(row.preferred_time || '').trim().slice(0, 80),
+      memo: aiRedactOtMemo(row.memo, row)
+    };
+  }
+  function aiBuildAnonCoachDigest(m) {
+    if (!m || typeof m !== 'object') return null;
+    var endDate = todayISO();
+    var logs = (Array.isArray(m.logs) ? m.logs : []).filter(function (l) {
+      return l && l.date && (num(l.weight) !== null || logSteps(l) !== null || logKcal(l) !== null || !!(l.cond || l.memo));
+    }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    var kcalS = 0, kcalN = 0, cS = 0, cN = 0, pS = 0, pN = 0, fS = 0, fN = 0, stS = 0, stN = 0;
+    var wList = [];
+    logs.forEach(function (l) {
+      var w = num(l.weight); if (w !== null && w > 0) wList.push(round1(w));
+      var k = logKcal(l); if (k !== null) { kcalS += k; kcalN++; }
+      var mc = logMacros(l);
+      if (mc) {
+        if (num(mc.carbs) !== null) { cS += num(mc.carbs); cN++; }
+        if (num(mc.protein) !== null) { pS += num(mc.protein); pN++; }
+        if (num(mc.fat) !== null) { fS += num(mc.fat); fN++; }
+      }
+      var st = logSteps(l); if (st !== null) { stS += st; stN++; }
+    });
+    var totalDays = 7;
+    if (logs.length >= 2) {
+      var a = parseISO(String(logs[0].date).slice(0, 10));
+      var b = parseISO(endDate);
+      if (a && b) totalDays = Math.max(1, Math.min(365, Math.round((b.getTime() - a.getTime()) / 86400000) + 1));
+    }
+    var prDefs = [
+      { label: 'Squat', re: /\uC2A4\uCFFC\uD2B8|squat/i },
+      { label: 'Bench Press', re: /\uBCA4\uCE58|bench/i },
+      { label: 'Deadlift', re: /\uB370\uB4DC\uB9AC\uD504\uD2B8|deadlift/i }
+    ];
+    var woArr = [];
+    ['daily', 'two', 'twox2', 'three'].forEach(function (k) {
+      var list = (m.workouts && Array.isArray(m.workouts[k])) ? m.workouts[k] : [];
+      list.forEach(function (w) { if (w && w.deleted !== true) woArr.push(w); });
+    });
+    var prs = [];
+    prDefs.forEach(function (def) {
+      var matched = [];
+      woArr.forEach(function (w) {
+        var nm = String(w.exercise || w.text || '');
+        if (!def.re.test(nm)) return;
+        var best = 0;
+        if (Array.isArray(w.sets)) w.sets.forEach(function (st) { var wt = num(st && st.weight); if (wt !== null && wt > best) best = wt; });
+        var dw = num(w.weight); if (dw !== null && dw > best) best = dw;
+        if (best > 0) matched.push({ date: String(w.date || ''), kg: round1(best) });
+      });
+      if (!matched.length) return;
+      matched.sort(function (x, y) { return x.date.localeCompare(y.date); });
+      var bestKg = matched[0].kg;
+      matched.forEach(function (it) { if (it.kg > bestKg) bestKg = it.kg; });
+      prs.push({ name: def.label, firstKg: matched[0].kg, bestKg: bestKg });
+    });
+    // Strict anonymization: numeric digest & lift names only (no id/name/phone/memo/coachNote)
+    return {
+      days: Math.min(365, totalDays),
+      avgKcal: kcalN ? Math.round(kcalS / kcalN) : null,
+      avgCarbs: cN ? Math.round(cS / cN) : null,
+      avgProtein: pN ? Math.round(pS / pN) : null,
+      avgFat: fN ? Math.round(fS / fN) : null,
+      avgSteps: stN ? Math.round(stS / stN) : null,
+      checkinDays: logs.length,
+      totalDays: totalDays,
+      weightStart: wList.length ? wList[0] : null,
+      weightEnd: wList.length ? wList[wList.length - 1] : null,
+      volumeTrendPct: null,
+      pr: prs
+    };
+  }
+  function aiCallTrainerAction(payload) {
+    if (!cloudOn() || typeof authOn !== 'function' || !authOn() || !authSession || !authSession.access_token) {
+      return Promise.resolve({ ok: false, reason: 'signed-out', message: AI_T_L.needAuth });
+    }
+    var url = aiCoachUrl();
+    if (!url) return Promise.resolve({ ok: false, reason: 'no-url', message: AI_T_L.busy });
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'apikey': String(cloudCfg.key || '').trim(),
+        'Authorization': 'Bearer ' + String(authSession.access_token),
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok || !data || data.ok !== true) {
+          return { ok: false, status: res.status, message: (data && data.message) || AI_T_L.busy };
+        }
+        return { ok: true, result: data.result };
+      }).catch(function () {
+        return { ok: false, status: res.status, message: AI_T_L.busy };
+      });
+    }).catch(function () {
+      return { ok: false, reason: 'network', message: AI_T_L.busy };
+    });
+  }
+  function aiFormatOtSummary(res) {
+    var lines = [];
+    if (Array.isArray(res.summary) && res.summary.length) {
+      lines.push(AI_T_L.hSummary);
+      res.summary.forEach(function (t) { lines.push('- ' + String(t)); });
+    }
+    if (Array.isArray(res.first4Weeks) && res.first4Weeks.length) {
+      lines.push(AI_T_L.hFirst4);
+      res.first4Weeks.forEach(function (t) { lines.push('- ' + String(t)); });
+    }
+    if (Array.isArray(res.questions) && res.questions.length) {
+      lines.push(AI_T_L.hQuestions);
+      res.questions.forEach(function (t) { lines.push('- ' + String(t)); });
+    }
+    return lines.join('\n');
+  }
+  function otRunAiSummary(id) {
+    var row = otFind(id || otState.activeId);
+    var st = el('t-ot-ai-status');
+    var wrap = el('t-ot-ai-wrap');
+    var box = el('t-ot-ai-box');
+    if (!row || aiTrainerBusy) return Promise.resolve({ ok: false, reason: 'busy-or-missing' });
+    var inquiry = aiBuildAnonOtInquiry(row);
+    aiTrainerBusy = true;
+    if (st) st.textContent = AI_T_L.loading;
+    return aiCallTrainerAction({ action: 'ot_summary', lang: AI_T_L.lang, inquiry: inquiry }).then(function (r) {
+      aiTrainerBusy = false;
+      if (!r.ok || !r.result) {
+        if (st) st.textContent = r.message || AI_T_L.busy;
+        return r;
+      }
+      var formatted = aiFormatOtSummary(r.result);
+      var prev = String(row.memo || '').trim();
+      if (box) box.value = prev ? (prev + '\n\n' + formatted) : formatted;
+      if (wrap) wrap.hidden = false;
+      if (st) st.textContent = AI_T_L.otDone;
+      return { ok: true, text: formatted, inquiry: inquiry };
+    });
+  }
+  function otSaveAiMemo() {
+    var row = otFind(otState.activeId);
+    var box = el('t-ot-ai-box');
+    var st = el('t-ot-ai-status');
+    if (!row || !box) return Promise.resolve({ ok: false });
+    var nextMemo = String(box.value || '').trim().slice(0, 2000);
+    return otPatch(row.id, { memo: nextMemo }).then(function (r) {
+      if (st) st.textContent = r && r.ok ? AI_T_L.otSaved : AI_T_L.busy;
+      return r;
+    });
+  }
+  function coachRunAiDraft() {
+    var m = curMember();
+    var st = el('t-coach-ai-status');
+    var inp = el('t-coach-note');
+    if (!m || aiTrainerBusy) return Promise.resolve({ ok: false, reason: 'busy-or-missing' });
+    var digest = aiBuildAnonCoachDigest(m);
+    aiTrainerBusy = true;
+    if (st) { st.hidden = false; st.textContent = AI_T_L.loading; st.className = 'cloud-status'; }
+    return aiCallTrainerAction({ action: 'coach_draft', lang: AI_T_L.lang, digest: digest }).then(function (r) {
+      aiTrainerBusy = false;
+      if (!r.ok || !r.result || !r.result.draft) {
+        if (st) { st.hidden = false; st.textContent = r.message || AI_T_L.busy; st.className = 'cloud-status warn'; }
+        return r;
+      }
+      if (inp) inp.value = String(r.result.draft).slice(0, 400);
+      if (st) { st.hidden = false; st.textContent = AI_T_L.coachDone; st.className = 'cloud-status ok'; }
+      return { ok: true, draft: r.result.draft, digest: digest };
+    });
+  }
+  function aiBindTrainerButtons() {
+    var otBtn = el('t-ot-ai-btn'); if (otBtn) otBtn.addEventListener('click', function () { otRunAiSummary(otState.activeId); });
+    var otSave = el('t-ot-ai-save'); if (otSave) otSave.addEventListener('click', otSaveAiMemo);
+    var cBtn = el('t-coach-ai-btn'); if (cBtn) cBtn.addEventListener('click', coachRunAiDraft);
+  }
+  aiBindTrainerButtons();
 
   window.MCT = {
     getState: function () { return appState; },
@@ -11290,6 +11566,13 @@
       remove: rptRemove,
       state: function () { return rptState; }
     },
+    aiTrainer: {
+      buildOtInquiry: aiBuildAnonOtInquiry,
+      buildCoachDigest: aiBuildAnonCoachDigest,
+      otSummary: otRunAiSummary,
+      saveOtMemo: otSaveAiMemo,
+      coachDraft: coachRunAiDraft
+    },
     cloud: {
       config: function () { return cloudCfg; },
       save: saveCloudConfig,
@@ -11298,6 +11581,7 @@
       test: testCloudConnection,
       pull: pullCloudNow,
       pullRows: cloudPullCheckins,
+      pullRowsPaged: cloudPullCheckinsPaged,
       merge: mergeCloudRows,
       tokenHeader: tokenHeaderFor
     }
