@@ -3959,12 +3959,43 @@
       arr.push(keep.rec);
     });
   }
+  // Check whether the date has real data to save (an existing check-in row, a live workout/page, or a non-expired tombstone).
+  // Guards against creating a ghost row (all check-in fields null) on an empty date with only other days' snapshots copied.
+  function woHasDataForDate(m, date) {
+    if (!m) return false;
+    var d = String(date || '').slice(0, 10);
+    if (!d) return false;
+    if (logOf(m, d)) return true;
+    if (trainerDailyPageExists(m, d)) return true;
+    // Allow pushing a date that holds a non-expired deletion tombstone so deletions still propagate.
+    if (Array.isArray(m.dailyLogs)) {
+      for (var i = 0; i < m.dailyLogs.length; i++) {
+        var p = m.dailyLogs[i];
+        if (p && p.deleted === true && String(p.date || '').slice(0, 10) === d && !woTombstoneExpired(p)) return true;
+      }
+    }
+    if (m.workouts && typeof m.workouts === 'object') {
+      for (var kIdx = 0; kIdx < WO_KEYS.length; kIdx++) {
+        var arr = m.workouts[WO_KEYS[kIdx]];
+        if (!Array.isArray(arr)) continue;
+        for (var j = 0; j < arr.length; j++) {
+          var w = arr[j];
+          if (!w || w.deleted !== true || woTombstoneExpired(w)) continue;
+          var wd = String(w.date || '').slice(0, 10);
+          if (wd ? wd === d : d === todayISO()) return true;
+        }
+      }
+    }
+    return false;
+  }
   function woCloudPush(m, opts) {
     if (!woCloudReady()) return Promise.resolve({ ok: false, reason: 'signed-out' });
     if (!m || !m.id) return Promise.resolve({ ok: false, reason: 'no-member' });
     var o = opts || {};
     var day = String(o.date || todayISO()).slice(0, 10);
     var memberId = m.id;
+    var initial = findMember(memberId) || m;
+    if (!woHasDataForDate(initial, day)) return Promise.resolve({ ok: false, skipped: true, reason: 'empty-date' });
     return authFetch('/rest/v1/' + CLOUD_TABLE +
       '?select=log_date,workouts,updated_at&client_id=eq.' + encodeURIComponent(memberId) +
       '&workouts=not.is.null&order=updated_at.desc&limit=3')
@@ -3974,6 +4005,7 @@
         (Array.isArray(rows) ? rows.slice().reverse() : []).forEach(function (row) {
           if (row && row.workouts) woMergeCloudWorkouts(target, row.workouts);
         });
+        if (!woHasDataForDate(target, day)) return { ok: false, skipped: true, reason: 'empty-date' };
         // Only the columns needed here: weight/steps/kcal/PIN etc. of an existing row stay untouched on conflict.
         var rowOut = { client_id: target.id, log_date: day, workouts: woExportWorkouts(target) };
         var token = String(target.checkinToken || '');
@@ -4012,11 +4044,17 @@
       var target = curMember();
       if (!target) return;
       var id = target.id;
+      var day = woActiveDate();
+      if (!woHasDataForDate(target, day)) {
+        woSetWorkoutStatus('No workout log to save for this date', 'warn');
+        return;
+      }
       woSetWorkoutStatus('Auto-saving to the cloud…', '');
-      woCloudPushQueued(target, { date: woActiveDate() }).then(function (res) {
+      woCloudPushQueued(target, { date: day }).then(function (res) {
         var c = curMember();
         if (!c || c.id !== id) return;
         if (res && res.ok) woSetWorkoutStatus('Saved ✓', 'ok');
+        else if (res && res.reason === 'empty-date') woSetWorkoutStatus('No workout log to save for this date', 'warn');
         else if (res && res.reason && res.reason !== 'signed-out') woSetWorkoutStatus('Cloud save failed · press 💾 Save Workout Log to retry', 'warn');
       });
     }, 700);
@@ -4027,6 +4065,13 @@
     if (!m) return Promise.resolve({ ok: false, reason: 'no-member' });
     saveState();
     if (woCloudTimer) { clearTimeout(woCloudTimer); woCloudTimer = null; }
+    var day = woActiveDate();
+    if (!woHasDataForDate(m, day)) {
+      var emptyMsg = 'No workout log to save for this date';
+      woSetWorkoutStatus(emptyMsg, 'warn');
+      showToast(emptyMsg);
+      return Promise.resolve({ ok: false, skipped: true, reason: 'empty-date' });
+    }
     if (!woCloudReady()) {
       var msg = cloudOn()
         ? '🔐 Sign in as trainer to save to the cloud. Saved on this device only.'
@@ -4037,7 +4082,7 @@
     }
     woSetWorkoutStatus('Saving to the cloud…', '');
     var id = m.id;
-    return woCloudPushQueued(m, { date: woActiveDate() }).then(function (res) {
+    return woCloudPushQueued(m, { date: day }).then(function (res) {
       var ok = !!(res && res.ok);
       var why = (res && res.reason) || 'error';
       // If the trainer switched members before this finished, never show the previous member's saved/failed text on the new member's screen.
@@ -4047,6 +4092,12 @@
         woSetWorkoutStatus('Saved ✓ · shows on the member screen right away.', 'ok');
         showToast('Workout log saved ✓');
         return { ok: true };
+      }
+      if (why === 'empty-date') {
+        var emptyMsg2 = 'No workout log to save for this date';
+        woSetWorkoutStatus(emptyMsg2, 'warn');
+        showToast(emptyMsg2);
+        return { ok: false, skipped: true, reason: 'empty-date' };
       }
       woSetWorkoutStatus('Save failed · ' + why + ' — press 💾 Save Workout Log again in a moment.', 'warn');
       showToast('Workout log save failed · please try again');
@@ -9028,7 +9079,7 @@
     on('next-promote-confirm', 'click', confirmNextPromote);
     on('next-promote-modal', 'click', function (e) { if (e.target === e.currentTarget) closeNextPromoteModal(); });
     on('t-macro-save', 'click', saveMacros);
-    on('t-daily-show-all', 'click', function () { trainerDailySetFilter(''); });
+    on('t-daily-show-all', 'click', trainerDailyToday);
     on('t-daily-prev-week', 'click', function () { trainerDailyShiftWeek(-1); });
     on('t-daily-next-week', 'click', function () { trainerDailyShiftWeek(1); });
     on('t-daily-today-btn', 'click', trainerDailyToday);

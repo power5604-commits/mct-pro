@@ -3923,12 +3923,43 @@
       arr.push(keep.rec);
     });
   }
+  // 그 날짜에 저장할 실제 기록(체크인 행·운동일지 페이지/레코드·만료 전 삭제 tombstone)이 있는지 판정한다.
+  // 기록이 전혀 없는 빈 날짜에 다른 날 운동 스냅샷만 복사된 유령 행(체크인 수치 전부 null)이 생기지 않도록 가드한다.
+  function woHasDataForDate(m, date) {
+    if (!m) return false;
+    var d = String(date || '').slice(0, 10);
+    if (!d) return false;
+    if (logOf(m, d)) return true;
+    if (trainerDailyPageExists(m, d)) return true;
+    // 운동을 전부 삭제한 tombstone(만료 전)이 그 날짜에 있으면 삭제 전파를 위해 저장을 허용한다.
+    if (Array.isArray(m.dailyLogs)) {
+      for (var i = 0; i < m.dailyLogs.length; i++) {
+        var p = m.dailyLogs[i];
+        if (p && p.deleted === true && String(p.date || '').slice(0, 10) === d && !woTombstoneExpired(p)) return true;
+      }
+    }
+    if (m.workouts && typeof m.workouts === 'object') {
+      for (var kIdx = 0; kIdx < WO_KEYS.length; kIdx++) {
+        var arr = m.workouts[WO_KEYS[kIdx]];
+        if (!Array.isArray(arr)) continue;
+        for (var j = 0; j < arr.length; j++) {
+          var w = arr[j];
+          if (!w || w.deleted !== true || woTombstoneExpired(w)) continue;
+          var wd = String(w.date || '').slice(0, 10);
+          if (wd ? wd === d : d === todayISO()) return true;
+        }
+      }
+    }
+    return false;
+  }
   function woCloudPush(m, opts) {
     if (!woCloudReady()) return Promise.resolve({ ok: false, reason: 'signed-out' });
     if (!m || !m.id) return Promise.resolve({ ok: false, reason: 'no-member' });
     var o = opts || {};
     var day = String(o.date || todayISO()).slice(0, 10);
     var memberId = m.id;
+    var initial = findMember(memberId) || m;
+    if (!woHasDataForDate(initial, day)) return Promise.resolve({ ok: false, skipped: true, reason: 'empty-date' });
     return authFetch('/rest/v1/' + CLOUD_TABLE +
       '?select=log_date,workouts,updated_at&client_id=eq.' + encodeURIComponent(memberId) +
       '&workouts=not.is.null&order=updated_at.desc&limit=3')
@@ -3938,6 +3969,7 @@
         (Array.isArray(rows) ? rows.slice().reverse() : []).forEach(function (row) {
           if (row && row.workouts) woMergeCloudWorkouts(target, row.workouts);
         });
+        if (!woHasDataForDate(target, day)) return { ok: false, skipped: true, reason: 'empty-date' };
         // Only the columns needed here: weight/steps/kcal/PIN etc. of an existing row stay untouched on conflict.
         var rowOut = { client_id: target.id, log_date: day, workouts: woExportWorkouts(target) };
         var token = String(target.checkinToken || '');
@@ -3976,11 +4008,17 @@
       var target = curMember();
       if (!target) return;
       var id = target.id;
+      var day = woActiveDate();
+      if (!woHasDataForDate(target, day)) {
+        woSetWorkoutStatus('이 날짜에 저장할 일지가 없어요', 'warn');
+        return;
+      }
       woSetWorkoutStatus('클라우드에 자동 저장하는 중…', '');
-      woCloudPushQueued(target, { date: woActiveDate() }).then(function (res) {
+      woCloudPushQueued(target, { date: day }).then(function (res) {
         var c = curMember();
         if (!c || c.id !== id) return;
         if (res && res.ok) woSetWorkoutStatus('저장됨 ✓', 'ok');
+        else if (res && res.reason === 'empty-date') woSetWorkoutStatus('이 날짜에 저장할 일지가 없어요', 'warn');
         else if (res && res.reason && res.reason !== 'signed-out') woSetWorkoutStatus('클라우드 저장 실패 · 💾 운동일지 저장을 다시 눌러 주세요', 'warn');
       });
     }, 700);
@@ -3991,6 +4029,13 @@
     if (!m) return Promise.resolve({ ok: false, reason: 'no-member' });
     saveState();
     if (woCloudTimer) { clearTimeout(woCloudTimer); woCloudTimer = null; }
+    var day = woActiveDate();
+    if (!woHasDataForDate(m, day)) {
+      var emptyMsg = '이 날짜에 저장할 일지가 없어요';
+      woSetWorkoutStatus(emptyMsg, 'warn');
+      showToast(emptyMsg);
+      return Promise.resolve({ ok: false, skipped: true, reason: 'empty-date' });
+    }
     if (!woCloudReady()) {
       var msg = cloudOn()
         ? '🔐 트레이너 로그인 후 클라우드에 저장할 수 있어요. 지금은 이 기기에만 저장됐어요.'
@@ -4001,7 +4046,7 @@
     }
     woSetWorkoutStatus('클라우드에 저장하는 중…', '');
     var id = m.id;
-    return woCloudPushQueued(m, { date: woActiveDate() }).then(function (res) {
+    return woCloudPushQueued(m, { date: day }).then(function (res) {
       var ok = !!(res && res.ok);
       var why = (res && res.reason) || 'error';
       // 저장이 끝나기 전에 다른 회원으로 전환했으면, 이전 회원의 「저장됨 ✓」·오류 문구를 새 회원 화면에 띄우지 않는다.
@@ -4011,6 +4056,12 @@
         woSetWorkoutStatus('저장됨 ✓ 회원 화면에 바로 보여요.', 'ok');
         showToast('운동일지 저장됨 ✓');
         return { ok: true };
+      }
+      if (why === 'empty-date') {
+        var emptyMsg2 = '이 날짜에 저장할 일지가 없어요';
+        woSetWorkoutStatus(emptyMsg2, 'warn');
+        showToast(emptyMsg2);
+        return { ok: false, skipped: true, reason: 'empty-date' };
       }
       woSetWorkoutStatus('저장 실패 · ' + why + ' — 잠시 후 💾 운동일지 저장을 다시 눌러 주세요.', 'warn');
       showToast('운동일지 저장 실패 · 다시 시도해 주세요');
@@ -9053,7 +9104,7 @@
     on('next-promote-confirm', 'click', confirmNextPromote);
     on('next-promote-modal', 'click', function (e) { if (e.target === e.currentTarget) closeNextPromoteModal(); });
     on('t-macro-save', 'click', saveMacros);
-    on('t-daily-show-all', 'click', function () { trainerDailySetFilter(''); });
+    on('t-daily-show-all', 'click', trainerDailyToday);
     on('t-daily-prev-week', 'click', function () { trainerDailyShiftWeek(-1); });
     on('t-daily-next-week', 'click', function () { trainerDailyShiftWeek(1); });
     on('t-daily-today-btn', 'click', trainerDailyToday);

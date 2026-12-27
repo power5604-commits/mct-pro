@@ -4916,18 +4916,63 @@
     s.textContent = text || '';
     s.className = 'cloud-status' + (kind ? ' ' + kind : '');
   }
+  function woHasHomeworkForDate(m, date) {
+    var h = homeworkFor(m, date, false);
+    if (!h || typeof h !== 'object') return false;
+    var keys = ['done', 'weight', 'ts', 'wts'];
+    for (var i = 0; i < keys.length; i++) {
+      var obj = h[keys[i]];
+      if (obj && typeof obj === 'object' && Object.keys(obj).length > 0) return true;
+    }
+    return false;
+  }
+  // 그 날짜에 저장할 실제 기록(체크인 행·운동일지 페이지/레코드·숙제 체크·만료 전 삭제 tombstone)이 있는지 판정한다.
+  // 기록이 전혀 없는 빈 날짜에 다른 날 운동 스냅샷만 복사된 유령 행(체크인 수치 전부 null)이 생기지 않도록 가드한다.
+  function woHasDataForDate(m, date) {
+    if (!m) return false;
+    var d = String(date || '').slice(0, 10);
+    if (!d) return false;
+    if (logOf(m, d)) return true;
+    if (woDailyExists(m, d)) return true;
+    if (woHasHomeworkForDate(m, d)) return true;
+    // 운동을 전부 삭제한 tombstone(만료 전)이 그 날짜에 있으면 삭제 전파를 위해 저장을 허용한다.
+    if (Array.isArray(m.dailyLogs)) {
+      for (var i = 0; i < m.dailyLogs.length; i++) {
+        var p = m.dailyLogs[i];
+        if (p && p.deleted === true && String(p.date || '').slice(0, 10) === d && !woTombstoneExpired(p)) return true;
+      }
+    }
+    if (m.workouts && typeof m.workouts === 'object') {
+      for (var kIdx = 0; kIdx < WO_KEYS.length; kIdx++) {
+        var arr = m.workouts[WO_KEYS[kIdx]];
+        if (!Array.isArray(arr)) continue;
+        for (var j = 0; j < arr.length; j++) {
+          var w = arr[j];
+          if (!w || w.deleted !== true || woTombstoneExpired(w)) continue;
+          var wd = String(w.date || '').slice(0, 10);
+          if (wd ? wd === d : d === todayISO()) return true;
+        }
+      }
+    }
+    return false;
+  }
   function woSaveLogNow() {
     var m = curMember();
     if (!m) return { ok: false, reason: 'no-member' };
     woFlushFocusedInput(m);
     saveState();
+    var day = selDate();
+    if (!woHasDataForDate(m, day)) {
+      woSetWorkoutStatus('이 날짜에 저장할 일지가 없어요', 'warn');
+      showToast('이 날짜에 저장할 일지가 없어요');
+      return Promise.resolve({ ok: false, synced: false, skipped: true, reason: 'empty-date' });
+    }
     if (!cloudLinked()) {
       woSetWorkoutStatus('운동일지를 저장했어요', 'ok');
       showToast('운동일지를 저장했어요');
       return { ok: true, synced: false };
     }
     woSetWorkoutStatus('운동일지를 트레이너에게 보내는 중…', '');
-    var day = selDate();
     var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, macros: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
     return cloudUpsertCheckin(m, rec).then(function (res) {
       if (res && res.ok) {
@@ -5351,6 +5396,7 @@
     var m = curMember();
     if (!m || !cloudLinked()) return;
     var day = selDate();
+    if (!woHasDataForDate(m, day)) return;
     var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, macros: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
     cloudUpsertCheckin(m, rec).then(function (res) {
       if (res && res.ok) setMemberCloudStatus('운동일지까지 클라우드로 보냈어요.');
@@ -5617,7 +5663,7 @@
     box.innerHTML = '';
     var done = 0;
     dates.forEach(function (date) {
-      var has = !!logOf(m, date);
+      var has = isCheckinRecord(logOf(m, date));
       if (has) done++;
       var d = parseISO(date);
       var s = document.createElement('div');
