@@ -370,6 +370,40 @@ const aiMod = await import(path.join(REPO, 'supabase/functions/ai-coach/index.ts
       });
       const res = await aiMod.handleAiCoachRequest(req);
       assert.equal(res.status, 401);
+      const body = await res.json();
+      assert.equal(body.error, 'trainer_unauthorized');
+      assert.equal(body.message, '트레이너 로그인이 필요해요. 다시 로그인해 주세요.');
+      assert.ok(!body.message.includes('체크인 링크'), 'Trainer 401 must NOT emit member check-in link wording');
+    }
+    const reqEn = new Request('https://mock.supabase.co/functions/v1/ai-coach', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer bad-jwt' },
+      body: JSON.stringify({ action: 'coach_draft', lang: 'en', digest: { days: 7 } }),
+    });
+    const resEn = await aiMod.handleAiCoachRequest(reqEn);
+    assert.equal(resEn.status, 401);
+    const bodyEn = await resEn.json();
+    assert.equal(bodyEn.error, 'trainer_unauthorized');
+    assert.equal(bodyEn.message, 'Trainer sign-in required. Please sign in again.');
+    assert.ok(!/check-in link/i.test(bodyEn.message));
+
+    // Verify 503 uses trainer_auth_unavailable (KO & EN)
+    const savedUrl = env.SUPABASE_URL;
+    env.SUPABASE_URL = '';
+    try {
+      for (const [lg, expected] of [['ko', '지금은 트레이너 인증을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.'], ['en', 'Could not verify trainer sign-in right now. Please try again shortly.']]) {
+        const r503 = await aiMod.handleAiCoachRequest(new Request('https://mock.supabase.co/functions/v1/ai-coach', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer any' },
+          body: JSON.stringify({ action: 'ot_summary', lang: lg, inquiry: { gender: 'm' } }),
+        }));
+        assert.equal(r503.status, 503);
+        const b503 = await r503.json();
+        assert.equal(b503.error, 'trainer_auth_unavailable');
+        assert.equal(b503.message, expected);
+      }
+    } finally {
+      env.SUPABASE_URL = savedUrl;
     }
   });
 
@@ -472,6 +506,153 @@ const aiMod = await import(path.join(REPO, 'supabase/functions/ai-coach/index.ts
   globalThis.fetch = origFetch;
   if (origDeno === undefined) delete globalThis.Deno; else globalThis.Deno = origDeno;
 }
+
+// ---------------------------------------------------------------------------
+// 3b. Trainer AI 401 Auto-Refresh & Single Retry Tests (KO & EN)
+// ---------------------------------------------------------------------------
+await test('trainer.html aiCallTrainerAction refreshes expired token once on 401 and succeeds', async () => {
+  const aiCalls = [];
+  let refreshCalls = 0;
+  const tr = loadAppWindow('trainer.html', {
+    seedLocalStorage: {
+      mct_trainer_auth_v1: JSON.stringify({
+        access_token: 'expired-tok',
+        refresh_token: 'valid-rt',
+        user_id: 'u-tr',
+        email: 'trainer@example.com',
+        expires_at: Date.now() + 3600_000,
+      }),
+    },
+    fetchImpl: async (u, init) => {
+      const urlStr = String(u);
+      if (urlStr.includes('/auth/v1/token?grant_type=refresh_token')) {
+        refreshCalls++;
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({
+            access_token: 'fresh-tok',
+            refresh_token: 'fresh-rt',
+            expires_in: 3600,
+            user: { id: 'u-tr', email: 'trainer@example.com' },
+          }),
+        };
+      }
+      if (urlStr.includes('/functions/v1/ai-coach')) {
+        const auth = init?.headers?.Authorization || '';
+        aiCalls.push(auth);
+        if (auth === 'Bearer expired-tok') {
+          return {
+            ok: false,
+            status: 401,
+            json: async () => ({ ok: false, error: 'trainer_unauthorized', message: '트레이너 로그인이 필요해요. 다시 로그인해 주세요.' }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, action: 'coach_draft', result: { draft: '좋은 한 주였어요. 단백질과 수면 리듬을 그대로 유지해 보세요.' } }),
+        };
+      }
+      return { ok: true, status: 200, text: async () => '[]', json: async () => [] };
+    },
+  });
+  tr.win.MCT.cloud.save('https://mock.supabase.co', 'mock-anon');
+  const r = await tr.win.MCT.aiTrainer.coachDraft();
+  assert.equal(r.ok, true);
+  assert.equal(refreshCalls, 1, 'Must refresh exactly once');
+  assert.deepEqual(aiCalls, ['Bearer expired-tok', 'Bearer fresh-tok']);
+  assert.ok(tr.elMap.get('t-coach-note').value.includes('좋은 한 주였어요'));
+});
+
+await test('trainer.html & trainer-en.html stop after 1 failed 401 retry or invalid refresh and show trainer needAuth text', async () => {
+  for (const [file, expectMsg] of [
+    ['trainer.html', '트레이너 로그인 후 사용할 수 있어요.'],
+    ['trainer-en.html', 'Sign in as trainer first.'],
+  ]) {
+    // Case A: refresh succeeds, second ai-coach call still returns 401 -> stop (no loop)
+    let aiCount = 0;
+    let refreshCount = 0;
+    const trRetryFail = loadAppWindow(file, {
+      seedLocalStorage: {
+        mct_trainer_auth_v1: JSON.stringify({
+          access_token: 'tok-1',
+          refresh_token: 'rt-1',
+          user_id: 'u-tr',
+          email: 'trainer@example.com',
+          expires_at: Date.now() + 3600_000,
+        }),
+      },
+      fetchImpl: async (u) => {
+        const urlStr = String(u);
+        if (urlStr.includes('/auth/v1/token?grant_type=refresh_token')) {
+          refreshCount++;
+          return {
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({
+              access_token: 'tok-2',
+              refresh_token: 'rt-2',
+              expires_in: 3600,
+              user: { id: 'u-tr', email: 'trainer@example.com' },
+            }),
+          };
+        }
+        if (urlStr.includes('/functions/v1/ai-coach')) {
+          aiCount++;
+          return {
+            ok: false,
+            status: 401,
+            json: async () => ({ ok: false, error: 'unauthorized', message: '체크인 링크 / check-in link' }),
+          };
+        }
+        return { ok: true, status: 200, text: async () => '[]', json: async () => [] };
+      },
+    });
+    trRetryFail.win.MCT.cloud.save('https://mock.supabase.co', 'mock-anon');
+    const rA = await trRetryFail.win.MCT.aiTrainer.coachDraft();
+    assert.equal(rA.ok, false);
+    assert.equal(refreshCount, 1);
+    assert.equal(aiCount, 2, `${file} must retry exactly once on 401`);
+    assert.equal(rA.message, expectMsg);
+    assert.equal(trRetryFail.elMap.get('t-coach-ai-status').textContent, expectMsg);
+
+    // Case B: refresh fails -> show trainer needAuth text with zero member check-in link text
+    let aiCountB = 0;
+    const trRefreshFail = loadAppWindow(file, {
+      seedLocalStorage: {
+        mct_trainer_auth_v1: JSON.stringify({
+          access_token: 'tok-old',
+          refresh_token: 'rt-bad',
+          user_id: 'u-tr',
+          email: 'trainer@example.com',
+          expires_at: Date.now() + 3600_000,
+        }),
+      },
+      fetchImpl: async (u) => {
+        const urlStr = String(u);
+        if (urlStr.includes('/auth/v1/token?grant_type=refresh_token')) {
+          return { ok: false, status: 400, text: async () => JSON.stringify({ error: 'invalid_grant' }) };
+        }
+        if (urlStr.includes('/functions/v1/ai-coach')) {
+          aiCountB++;
+          return {
+            ok: false,
+            status: 401,
+            json: async () => ({ ok: false, error: 'unauthorized', message: '체크인 링크 / check-in link' }),
+          };
+        }
+        return { ok: true, status: 200, text: async () => '[]', json: async () => [] };
+      },
+    });
+    trRefreshFail.win.MCT.cloud.save('https://mock.supabase.co', 'mock-anon');
+    const rB = await trRefreshFail.win.MCT.aiTrainer.coachDraft();
+    assert.equal(rB.ok, false);
+    assert.equal(aiCountB, 1, `${file} must not retry when refresh fails`);
+    assert.equal(rB.message, expectMsg);
+    assert.equal(trRefreshFail.elMap.get('t-coach-ai-status').textContent, expectMsg);
+  }
+});
 
 // ---------------------------------------------------------------------------
 // 4. Member checkin.html Session Token Header Tests

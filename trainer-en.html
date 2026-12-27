@@ -11289,29 +11289,40 @@
       pr: prs
     };
   }
-  function aiCallTrainerAction(payload) {
+  function aiCallTrainerAction(payload, opts) {
+    var retried = !!(opts && opts.retried);
     if (!cloudOn() || typeof authOn !== 'function' || !authOn() || !authSession || !authSession.access_token) {
       return Promise.resolve({ ok: false, reason: 'signed-out', message: AI_T_L.needAuth });
     }
     var url = aiCoachUrl();
     if (!url) return Promise.resolve({ ok: false, reason: 'no-url', message: AI_T_L.busy });
+    var usedToken = String(authSession.access_token);
     return fetch(url, {
       method: 'POST',
       headers: {
         'apikey': String(cloudCfg.key || '').trim(),
-        'Authorization': 'Bearer ' + String(authSession.access_token),
+        'Authorization': 'Bearer ' + usedToken,
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
       body: JSON.stringify(payload)
     }).then(function (res) {
-      return res.json().then(function (data) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (res.status === 401 && !retried && authSession && authSession.refresh_token) {
+          var wait = (String(authSession.access_token || '') !== usedToken) ? Promise.resolve(authSession) : authRefresh();
+          return wait.then(function () {
+            return aiCallTrainerAction(payload, { retried: true });
+          }, function () {
+            return { ok: false, status: 401, reason: 'refresh-failed', message: AI_T_L.needAuth };
+          });
+        }
+        if (res.status === 401) {
+          return { ok: false, status: 401, message: AI_T_L.needAuth };
+        }
         if (!res.ok || !data || data.ok !== true) {
           return { ok: false, status: res.status, message: (data && data.message) || AI_T_L.busy };
         }
         return { ok: true, result: data.result };
-      }).catch(function () {
-        return { ok: false, status: res.status, message: AI_T_L.busy };
       });
     }).catch(function () {
       return { ok: false, reason: 'network', message: AI_T_L.busy };

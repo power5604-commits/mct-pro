@@ -80,6 +80,14 @@ const MESSAGES: Record<string, { ko: string; en: string }> = {
     ko: "인증에 실패했어요. 트레이너에게 받은 체크인 링크로 다시 열어 주세요.",
     en: "Authentication failed. Please reopen the check-in link from your trainer.",
   },
+  trainer_unauthorized: {
+    ko: "트레이너 로그인이 필요해요. 다시 로그인해 주세요.",
+    en: "Trainer sign-in required. Please sign in again.",
+  },
+  trainer_auth_unavailable: {
+    ko: "지금은 트레이너 인증을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
+    en: "Could not verify trainer sign-in right now. Please try again shortly.",
+  },
   pin_required: { ko: "PIN을 다시 확인해 주세요.", en: "Please check your PIN and try again." },
   pin_locked: {
     ko: "PIN 잠금 중이에요. 5분 후 다시 시도해 주세요.",
@@ -1102,7 +1110,8 @@ export async function handleAiCoachRequest(req: Request): Promise<Response> {
       const tAuth = await verifyTrainerAuth(req);
       if (!tAuth.ok) {
         const status = tAuth.error === "auth_unavailable" ? 503 : 401;
-        return errorRes(status, tAuth.error, lang);
+        const errKey = tAuth.error === "auth_unavailable" ? "trainer_auth_unavailable" : "trainer_unauthorized";
+        return errorRes(status, errKey, lang);
       }
       const tHandler = Object.prototype.hasOwnProperty.call(TRAINER_HANDLERS, action)
         ? TRAINER_HANDLERS[action]
