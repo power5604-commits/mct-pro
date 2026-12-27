@@ -43,6 +43,12 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const TRAINER_ALLOWED_EMAILS = new Set(["power5604@gmail.com"]);
+const TRAINER_ACTIONS = new Set(["ot_summary", "coach_draft"]);
+const MAX_OT_MEMO_CHARS = 500;
+const TRAINER_RATE_WINDOW_MS = 60_000;
+const TRAINER_RATE_MAX = 10;
+
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const MODEL_NAME_RE = /^[a-z0-9._-]{3,80}$/i;
 // 전체 AI 대기 상한 — 주 모델 + 대체 모델을 합쳐도 회원 최대 대기는 28초를 넘지 않는다
@@ -73,6 +79,14 @@ const MESSAGES: Record<string, { ko: string; en: string }> = {
   unauthorized: {
     ko: "인증에 실패했어요. 트레이너에게 받은 체크인 링크로 다시 열어 주세요.",
     en: "Authentication failed. Please reopen the check-in link from your trainer.",
+  },
+  trainer_unauthorized: {
+    ko: "트레이너 로그인이 필요해요. 다시 로그인해 주세요.",
+    en: "Trainer sign-in required. Please sign in again.",
+  },
+  trainer_auth_unavailable: {
+    ko: "지금은 트레이너 인증을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
+    en: "Could not verify trainer sign-in right now. Please try again shortly.",
   },
   pin_required: { ko: "PIN을 다시 확인해 주세요.", en: "Please check your PIN and try again." },
   pin_locked: {
@@ -703,6 +717,286 @@ async function handleEstimateMeal(ctx: MealCtx): Promise<Response> {
 }
 
 // ---------------------------------------------------------------------------
+// 트레이너 JWT 인증 + 액션별 요청 제한 (회원 인증 경로와 완전 분리)
+// ---------------------------------------------------------------------------
+type TrainerAuthResult =
+  | { ok: true; uid: string; email: string }
+  | { ok: false; error: "unauthorized" | "auth_unavailable" };
+
+async function verifyTrainerAuth(req: Request): Promise<TrainerAuthResult> {
+  const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (!supabaseUrl || !anonKey) return { ok: false, error: "auth_unavailable" };
+
+  const authHeader = String(req.headers.get("authorization") || "").trim();
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader);
+  const accessToken = match ? match[1].trim() : "";
+  if (!accessToken || accessToken.length > 4096) return { ok: false, error: "unauthorized" };
+
+  let res: Response;
+  try {
+    res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        "apikey": anonKey,
+        "Authorization": `Bearer ${accessToken}`,
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return { ok: false, error: "auth_unavailable" };
+  }
+  if (res.status === 401 || res.status === 403) return { ok: false, error: "unauthorized" };
+  if (!res.ok) return { ok: false, error: "auth_unavailable" };
+
+  let user: any = null;
+  try {
+    user = await res.json();
+  } catch {
+    return { ok: false, error: "unauthorized" };
+  }
+  const uid = typeof user?.id === "string" ? user.id.trim() : "";
+  const email = typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
+  if (!uid || !email || !TRAINER_ALLOWED_EMAILS.has(email)) {
+    return { ok: false, error: "unauthorized" };
+  }
+  return { ok: true, uid, email };
+}
+
+const trainerRateBuckets = new Map<string, number[]>();
+
+function checkTrainerRateLimit(
+  uid: string,
+  now: number = Date.now(),
+): { allowed: true } | { allowed: false; retryAfterSec: number } {
+  if (trainerRateBuckets.size > RATE_MAX_BUCKETS) {
+    for (const [k, hits] of trainerRateBuckets) {
+      const fresh = hits.filter((t) => now - t < TRAINER_RATE_WINDOW_MS);
+      if (fresh.length) trainerRateBuckets.set(k, fresh);
+      else trainerRateBuckets.delete(k);
+    }
+    while (trainerRateBuckets.size > RATE_MAX_BUCKETS) {
+      const oldest = trainerRateBuckets.keys().next().value;
+      if (oldest === undefined) break;
+      trainerRateBuckets.delete(oldest);
+    }
+  }
+  const hits = (trainerRateBuckets.get(uid) || []).filter((t) => now - t < TRAINER_RATE_WINDOW_MS);
+  if (hits.length >= TRAINER_RATE_MAX) {
+    trainerRateBuckets.set(uid, hits);
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((hits[0] + TRAINER_RATE_WINDOW_MS - now) / 1000)) };
+  }
+  hits.push(now);
+  trainerRateBuckets.set(uid, hits);
+  return { allowed: true };
+}
+
+// 공통 Gemini JSON 호출 (주 모델 + 대체 모델 1회 재시도, 공유 마감 시각)
+async function callGeminiJson(args: {
+  lang: Lang;
+  system: string;
+  user: string;
+  schema: Record<string, unknown>;
+  maxTokens?: number;
+  temperature?: number;
+}): Promise<{ ok: true; data: any } | { ok: false; response: Response }> {
+  const apiKey = Deno.env.get("GEMINI_API_KEY") || "";
+  if (!apiKey) {
+    console.error("ai-coach: GEMINI_API_KEY is not set");
+    return { ok: false, response: errorRes(503, "ai_not_configured", args.lang) };
+  }
+  const primary = resolveModelName(Deno.env.get("GEMINI_MODEL"), DEFAULT_MODEL);
+  const fallbackRaw = resolveModelName(Deno.env.get("GEMINI_FALLBACK_MODEL"), "");
+  const models = fallbackRaw && fallbackRaw !== primary ? [primary, fallbackRaw] : [primary];
+
+  const geminiBody = {
+    systemInstruction: { parts: [{ text: args.system }] },
+    contents: [{ role: "user", parts: [{ text: args.user }] }],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: args.schema,
+      temperature: args.temperature ?? 0.3,
+      maxOutputTokens: args.maxTokens ?? 1024,
+    },
+  };
+
+  const deadlineAt = Date.now() + TOTAL_AI_DEADLINE_MS;
+  let gRes: Response | null = null;
+  let timedOut = false;
+  for (let i = 0; i < models.length; i++) {
+    const last = i === models.length - 1;
+    const budget = attemptBudgetMs(i, models.length, deadlineAt);
+    if (budget <= 0) break;
+    try {
+      gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[i])}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify(geminiBody),
+          signal: AbortSignal.timeout(budget),
+        },
+      );
+      timedOut = false;
+    } catch (e) {
+      const name = String((e && (e as any).name) || "");
+      gRes = null;
+      timedOut = /timeout|abort/i.test(name);
+      if (!last) continue;
+      return { ok: false, response: errorRes(timedOut ? 504 : 502, timedOut ? "ai_timeout" : "ai_failed", args.lang) };
+    }
+    if ((gRes.status === 429 || gRes.status === 503) && !last) continue;
+    break;
+  }
+  if (!gRes) return { ok: false, response: errorRes(timedOut ? 504 : 502, timedOut ? "ai_timeout" : "ai_failed", args.lang) };
+  if (gRes.status === 429) return { ok: false, response: errorRes(429, "rate_limited", args.lang, {}, { "Retry-After": "20" }) };
+  if (gRes.status === 503) return { ok: false, response: errorRes(503, "ai_busy", args.lang) };
+  if (!gRes.ok) return { ok: false, response: errorRes(502, "ai_failed", args.lang) };
+
+  let gData: any = null;
+  try { gData = await gRes.json(); } catch { gData = null; }
+  const parsed = parseModelJson(extractGeminiText(gData));
+  if (!parsed || typeof parsed !== "object") return { ok: false, response: errorRes(502, "ai_failed", args.lang) };
+  return { ok: true, data: parsed };
+}
+
+function redactPiiMemo(raw: string): string {
+  return raw
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+    .replace(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)?\d{3,4}[\s.-]\d{4}/g, "[redacted-phone]")
+    .replace(/\b0\d{8,10}\b/g, "[redacted-phone]")
+    .trim()
+    .slice(0, MAX_OT_MEMO_CHARS);
+}
+
+function sanitizeOtInquiry(raw: any): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  // 비식별 허용 필드만 추출 (이름·전화번호·이메일 등 식별자는 원천 차단 + memo 내 PII 패턴 마스킹)
+  const gender = raw.gender === "f" || raw.gender === "m" ? raw.gender : "";
+  const ageBand = cleanStr(raw.age_band, 24);
+  const heightCm = raw.height_cm !== undefined && raw.height_cm !== null ? Math.round(clampNum(raw.height_cm, 100, 230, 0)) : null;
+  const weightKg = raw.weight_kg !== undefined && raw.weight_kg !== null ? clampNum(raw.weight_kg, 20, 300, 1) : null;
+  const experience = cleanStr(raw.experience, 40);
+  const goals = Array.isArray(raw.goals)
+    ? raw.goals.map((g: any) => cleanStr(g, 32)).filter(Boolean).slice(0, 8)
+    : [];
+  const timeSlot = cleanStr(raw.time_slot, 80);
+  const memo = typeof raw.memo === "string" ? redactPiiMemo(raw.memo) : "";
+  return {
+    gender,
+    age_band: ageBand,
+    height_cm: heightCm && heightCm > 0 ? heightCm : null,
+    weight_kg: weightKg && weightKg > 0 ? weightKg : null,
+    experience,
+    goals,
+    time_slot: timeSlot,
+    memo,
+  };
+}
+
+function sanitizeCoachDigest(raw: any): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  // 요약 수치와 PR 종목명만 허용 (회원 ID·이름·연락처·메모 원문 차단)
+  const optNum = (v: any, min: number, max: number, decimals = 0) => {
+    if (v === undefined || v === null || v === "") return null;
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    const clamped = Math.max(min, Math.min(max, n));
+    const p = Math.pow(10, decimals);
+    return Math.round(clamped * p) / p;
+  };
+  const pr = Array.isArray(raw.pr)
+    ? raw.pr.slice(0, 6).map((it: any) => {
+        if (!it || typeof it !== "object") return null;
+        const name = cleanStr(it.name, 40);
+        const firstKg = optNum(it.firstKg, 0, 500, 1);
+        const bestKg = optNum(it.bestKg, 0, 500, 1);
+        if (!name || bestKg === null) return null;
+        return { name, firstKg, bestKg };
+      }).filter(Boolean)
+    : [];
+  return {
+    days: optNum(raw.days, 1, 365, 0) ?? 7,
+    avgKcal: optNum(raw.avgKcal, 0, 15000, 0),
+    avgCarbs: optNum(raw.avgCarbs, 0, 1000, 1),
+    avgProtein: optNum(raw.avgProtein, 0, 1000, 1),
+    avgFat: optNum(raw.avgFat, 0, 1000, 1),
+    avgSteps: optNum(raw.avgSteps, 0, 100000, 0),
+    checkinDays: optNum(raw.checkinDays, 0, 365, 0),
+    totalDays: optNum(raw.totalDays, 1, 365, 0),
+    weightStart: optNum(raw.weightStart, 20, 300, 1),
+    weightEnd: optNum(raw.weightEnd, 20, 300, 1),
+    volumeTrendPct: optNum(raw.volumeTrendPct, -100, 500, 0),
+    pr,
+  };
+}
+
+function cleanStrList(raw: any, maxItems: number, maxLen: number): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((x) => cleanStr(x, maxLen)).filter(Boolean).slice(0, maxItems);
+}
+
+const OT_SUMMARY_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    summary: { type: "ARRAY", items: { type: "STRING" } },
+    first4Weeks: { type: "ARRAY", items: { type: "STRING" } },
+    questions: { type: "ARRAY", items: { type: "STRING" } },
+  },
+  required: ["summary", "first4Weeks", "questions"],
+};
+
+const COACH_DRAFT_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    draft: { type: "STRING" },
+  },
+  required: ["draft"],
+};
+
+async function handleOtSummary(body: Record<string, any>, lang: Lang): Promise<Response> {
+  const inquiry = sanitizeOtInquiry(body.inquiry);
+  if (!inquiry) return errorRes(400, "invalid_input", lang);
+  const sys = lang === "en"
+    ? "You are a senior personal training coach. Respond in English ONLY (zero Korean characters). Never diagnose medical conditions. Return concise JSON matching the schema: summary (3 bullet lines), first4Weeks (2-3 lines), questions (2 consultation questions)."
+    : "당신은 베테랑 퍼스널 트레이너입니다. 의료 진단·처방·과장 없이 상담 준비용 한국어 요약을 작성하세요. 스키마에 맞춰 summary 3줄, first4Weeks 2~3줄, questions 2줄 JSON만 반환하세요.";
+  const usr = (lang === "en"
+    ? "Anonymous OT consultation intake JSON:\n"
+    : "비식별 OT 상담 신청 정보(JSON):\n") + JSON.stringify(inquiry);
+  const call = await callGeminiJson({ lang, system: sys, user: usr, schema: OT_SUMMARY_SCHEMA, maxTokens: 1024, temperature: 0.3 });
+  if (!call.ok) return call.response;
+  const summary = cleanStrList(call.data.summary, 3, 180);
+  const first4Weeks = cleanStrList(call.data.first4Weeks, 3, 180);
+  const questions = cleanStrList(call.data.questions, 2, 180);
+  if (!summary.length || !first4Weeks.length || !questions.length) {
+    return errorRes(502, "ai_failed", lang);
+  }
+  return jsonRes({ ok: true, action: "ot_summary", result: { summary, first4Weeks, questions } });
+}
+
+async function handleCoachDraft(body: Record<string, any>, lang: Lang): Promise<Response> {
+  const digest = sanitizeCoachDigest(body.digest);
+  if (!digest) return errorRes(400, "invalid_input", lang);
+  const sys = lang === "en"
+    ? "You are a supportive personal trainer writing a short weekly coaching note for a client. Respond in English ONLY (zero Korean characters). Write 3-4 warm, practical sentences based only on the provided numbers. Avoid medical claims."
+    : "당신은 회원을 응원하는 퍼스널 트레이너입니다. 제공된 요약 수치만 근거로 존댓말 3~4문장의 주간 코칭 메모 초안을 작성하세요. 의료 단정·치료 표현 금지.";
+  const usr = (lang === "en"
+    ? "Anonymous weekly digest JSON:\n"
+    : "비식별 주간 요약 수치(JSON):\n") + JSON.stringify(digest);
+  const call = await callGeminiJson({ lang, system: sys, user: usr, schema: COACH_DRAFT_SCHEMA, maxTokens: 768, temperature: 0.4 });
+  if (!call.ok) return call.response;
+  const draft = cleanStr(call.data.draft, 400);
+  if (!draft) return errorRes(502, "ai_failed", lang);
+  return jsonRes({ ok: true, action: "coach_draft", result: { draft } });
+}
+
+const TRAINER_HANDLERS: Record<string, (body: Record<string, any>, lang: Lang) => Promise<Response>> = {
+  ot_summary: handleOtSummary,
+  coach_draft: handleCoachDraft,
+};
+
+// ---------------------------------------------------------------------------
 // 회원(client_id) 단위 인메모리 요청 제한 (sliding window)
 //   · 5회 / 60초, 30회 / 3600초
 //   · 인증을 통과한 요청에만 확인한다 (잘못된 토큰이 실제 회원 버킷을 오염시키지 않도록)
@@ -794,7 +1088,7 @@ const HANDLERS: Record<string, Handler> = {
 // ---------------------------------------------------------------------------
 // Entry
 // ---------------------------------------------------------------------------
-Deno.serve(async (req: Request) => {
+export async function handleAiCoachRequest(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
   }
@@ -811,6 +1105,26 @@ Deno.serve(async (req: Request) => {
 
     const action = typeof body.action === "string" && body.action.trim() ? body.action.trim() : "estimate_meal";
 
+    // 트레이너 전용 액션(ot_summary / coach_draft): 회원 인증을 타지 않고 Supabase Auth JWT 만 검증한다.
+    if (TRAINER_ACTIONS.has(action)) {
+      const tAuth = await verifyTrainerAuth(req);
+      if (!tAuth.ok) {
+        const status = tAuth.error === "auth_unavailable" ? 503 : 401;
+        const errKey = tAuth.error === "auth_unavailable" ? "trainer_auth_unavailable" : "trainer_unauthorized";
+        return errorRes(status, errKey, lang);
+      }
+      const tHandler = Object.prototype.hasOwnProperty.call(TRAINER_HANDLERS, action)
+        ? TRAINER_HANDLERS[action]
+        : undefined;
+      if (typeof tHandler !== "function") return errorRes(400, "unsupported_action", lang);
+      const tLimit = checkTrainerRateLimit(tAuth.uid);
+      if (!tLimit.allowed) {
+        return errorRes(429, "too_many_requests", lang, {}, { "Retry-After": String(tLimit.retryAfterSec) });
+      }
+      return await tHandler(body, lang);
+    }
+
+    // 회원 액션(estimate_meal 등): 트레이너 JWT 만으로 통과 불가, 반드시 회원 토큰+PIN RPC 검증
     const clientId = typeof body.client_id === "string" ? body.client_id.trim() : "";
     if (!UUID_RE.test(clientId)) return errorRes(400, "invalid_client_id", lang);
 
@@ -844,4 +1158,9 @@ Deno.serve(async (req: Request) => {
     console.error("ai-coach: unhandled error", String((e && (e as any).name) || "error"));
     return errorRes(500, "server_error", hLang);
   }
-});
+}
+
+// Deno 런타임 진입점 (Node 테스트 환경에서 import 시 안전하게 건너뜀)
+if (typeof (globalThis as any).Deno !== "undefined" && typeof (globalThis as any).Deno.serve === "function") {
+  (globalThis as any).Deno.serve(handleAiCoachRequest);
+}

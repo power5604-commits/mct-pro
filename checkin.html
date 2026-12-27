@@ -2197,8 +2197,17 @@
   }
 
   // 팻시크릿 호출 헤더: 회원 체크인 토큰(x-checkin-token) + 잠금 해제된 PIN(x-member-pin)을 함께 보낸다
+  function edgeAuthHeaders(m, extra) {
+    var h = {};
+    var k;
+    if (extra) { for (k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k]; } }
+    h['x-checkin-token'] = (m && m.checkinToken) || '';
+    var pin = pinStored(m);
+    if (pin) h['x-member-pin'] = pin;
+    return h;
+  }
   function fsHeaders(extra) {
-    return cloudHeaders(curMember(), extra);
+    return edgeAuthHeaders(curMember(), extra);
   }
 
   function fsReady() {
@@ -3171,7 +3180,7 @@
     aiMealSetBusy(true);
     return fetchWithTimeout(aiMealBase(), {
       method: 'POST',
-      headers: cloudHeaders(curMember(), { 'Content-Type': 'application/json' }),
+      headers: edgeAuthHeaders(curMember(), { 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload)
     }, AI_MEAL_FETCH_TIMEOUT_MS).then(aiMealReadJson).then(function (r) {
       if (seq !== aiMealRequestSeq) return { ok: false, reason: 'superseded' };
@@ -3604,7 +3613,9 @@
         if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
         if (!res.ok) {
           var msg = (data && (data.message || data.hint || data.details || data.error)) || (res.status + ' ' + res.statusText);
-          throw new Error(msg);
+          var err = new Error(msg);
+          err.status = res.status;
+          throw err;
         }
         return data;
       });
@@ -3655,36 +3666,52 @@
   }
 
   // pt_checkins request headers: member token + the PIN kept in sessionStorage after unlock (x-member-pin)
+  // REST pt_checkins headers: x-checkin-token + x-member-session ONLY (x-member-pin removed to block PIN oracle)
   function cloudHeaders(m, extra) {
     var h = {};
     var k;
     if (extra) { for (k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k]; } }
     h['x-checkin-token'] = (m && m.checkinToken) || '';
-    var pin = pinStored(m);
-    if (pin) h['x-member-pin'] = pin;
+    var sess = sessStored(m);
+    if (sess) h['x-member-session'] = sess;
     return h;
+  }
+  function cloudWithSessionRetry(m, fn) {
+    return fn().catch(function (err) {
+      if (!err || (err.status !== 401 && err.status !== 403)) throw err;
+      setSessStored(m, '');
+      if (typeof refreshProfile !== 'function') throw err;
+      return refreshProfile().then(function (r) {
+        if (r && r.ok && sessStored(m)) return fn();
+        throw err;
+      });
+    });
   }
   function cloudUpsertCheckin(m, rec) {
     if (!cloudLinked()) return Promise.resolve({ ok: false, skipped: true, reason: 'not-linked' });
     var row = buildCheckinRow(m, rec);
-    return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
-      method: 'POST',
-      headers: cloudHeaders(m, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-      body: JSON.stringify([row])
-    }).then(function (data) {
-      return { ok: true, row: row, data: data };
+    return cloudWithSessionRetry(m, function () {
+      return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
+        method: 'POST',
+        headers: cloudHeaders(m, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+        body: JSON.stringify([row])
+      }).then(function (data) {
+        return { ok: true, row: row, data: data };
+      });
     });
   }
 
   function cloudPullCheckins() {
     var m = curMember();
     if (!cloudOn() || !m) return Promise.resolve([]);
-    return cloudFetch(
-      '/rest/v1/' + CLOUD_TABLE +
-      '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,meals,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
-      '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
-      { headers: cloudHeaders(m) }
-    ).then(function (data) { return Array.isArray(data) ? data : []; });
+    return cloudWithSessionRetry(m, function () {
+      return cloudFetch(
+        '/rest/v1/' + CLOUD_TABLE +
+        '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,meals,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
+        '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
+        { headers: cloudHeaders(m) }
+      ).then(function (data) { return Array.isArray(data) ? data : []; });
+    });
   }
 
   function tsOf(v) {
@@ -6271,6 +6298,7 @@
       }
       if (d && d.pin_required) {
         setPinStored(m, '');
+        setSessStored(m, '');
         lockPinGate(true);
         m.profileSyncPending = true;
         saveState();
@@ -7267,11 +7295,24 @@
 
   // 온라인 PT: 회원 프로필 즉시 최신화 · 코칭/처방 카드 · 폼체크 영상 · PIN 잠금
   var PIN_SESSION_PREFIX = 'mct_checkin_pin_v1_';
+  var SESS_TOKEN_PREFIX = 'mct_checkin_sess_v1_';
   var profileBusy = false;
 
   function pinKeyOf(m) { return PIN_SESSION_PREFIX + String((m && m.id) || ''); }
   function pinStored(m) {
     try { return normalizePin(sessionStorage.getItem(pinKeyOf(m))); } catch (e) { return ''; }
+  }
+  function sessKeyOf(m) { return SESS_TOKEN_PREFIX + String((m && m.id) || ''); }
+  function sessStored(m) {
+    try { return String(sessionStorage.getItem(sessKeyOf(m)) || '').trim(); } catch (e) { return ''; }
+  }
+  function setSessStored(m, v) {
+    var clean = String(v || '').trim();
+    try {
+      if (clean && clean.length >= 16) sessionStorage.setItem(sessKeyOf(m), clean);
+      else sessionStorage.removeItem(sessKeyOf(m));
+    } catch (e) {}
+    return clean;
   }
   function setPinStored(m, v) {
     try {
@@ -7733,6 +7774,7 @@
     return fetchProfile(m, v).then(function (d) {
       if (d && d.ok) {
         setPinStored(m, v);
+        if (d.session_token) setSessStored(m, d.session_token);
         setPinStatus('');
         lockPinGate(false);
         applyProfile(m, d);
@@ -7744,6 +7786,7 @@
       }
       if (d && d.pin_required) {
         setPinStored(m, '');
+        setSessStored(m, '');
         if (d.locked) setPinStatus('비밀번호를 5회 틀려 5분 후 다시 시도해 주세요.', 'warn');
         else setPinStatus('PIN이 맞지 않아요. 다시 입력해 주세요.', 'warn');
         if (inp) inp.value = '';
@@ -7769,6 +7812,7 @@
     return fetchProfile(m, pin).then(function (d) {
       profileBusy = false;
       if (d && d.ok) {
+        if (d.session_token) setSessStored(m, d.session_token);
         lockPinGate(false);
         applyProfile(m, d);
         setMemberCloudStatus('트레이너가 방금 고친 목표·처방까지 불러왔어요.');
@@ -7778,6 +7822,7 @@
       }
       if (d && d.pin_required) {
         setPinStored(m, '');
+        setSessStored(m, '');
         lockPinGate(true);
         if (d.locked) setPinStatus('비밀번호를 5회 틀려 5분 후 다시 시도해 주세요.', 'warn');
         setMemberCloudStatus('PIN을 입력하면 최신 목표·처방을 불러와요.');
@@ -8870,6 +8915,9 @@
     exportWorkouts: woExportWorkouts,
     homeworkState: homeworkState,
     cloudHeaders: cloudHeaders,
+    edgeAuthHeaders: edgeAuthHeaders,
+    sessionStored: function () { return sessStored(curMember()); },
+    setSessionStored: function (v) { return setSessStored(curMember(), v); },
     homeworkSummary: function () { return homeworkSummary(curMember()); },
     prescribedSessionOf: prescribedSessionOf,
     prescribedForSession: prescribedForSession,
