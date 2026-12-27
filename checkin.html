@@ -767,7 +767,8 @@
   body.pin-locked #m-tabs,
   body.pin-locked #m-refresh-bar,
   body.pin-locked #m-date-bar,
-  body.pin-locked #m-coach-card { display: none !important; }
+  body.pin-locked #m-coach-card,
+  body.pin-locked #m-report-card { display: none !important; }
   .member-mode .trainer-only { display: none !important; }
   /* 재등록 3단 리포트 · 처음이에요 OT 예약 */
   .renewal-report { margin-top: 12px; }
@@ -804,7 +805,7 @@
   .ot-consent-tx b { font-size: 12.5px; font-weight: 800; color: var(--ink); }
   #m-ot-consent-msg { margin-top: 8px; }
   body.ot-open #v-member, body.ot-open #m-panel-workout, body.ot-open #m-tabs,
-  body.ot-open #m-refresh-bar, body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-pin-gate,
+  body.ot-open #m-refresh-bar, body.ot-open #m-date-bar, body.ot-open #m-coach-card, body.ot-open #m-report-card, body.ot-open #m-pin-gate,
   body.ot-open #m-saved-banner { display: none !important; }
   body:not(.ot-open) #m-ot-panel { display: none !important; }
   @media (max-width: 380px) {
@@ -817,6 +818,7 @@
   body.entry-mode #m-refresh-bar,
   body.entry-mode #m-date-bar,
   body.entry-mode #m-coach-card,
+  body.entry-mode #m-report-card,
   body.entry-mode #v-member,
   body.entry-mode #m-panel-workout,
   body.entry-mode #m-saved-banner { display: none !important; }
@@ -863,6 +865,7 @@
   body.fs-done-mode #m-tabs,
   body.fs-done-mode #m-refresh-bar,
   body.fs-done-mode #m-coach-card,
+  body.fs-done-mode #m-report-card,
   body.fs-done-mode #v-member,
   body.fs-done-mode #m-ot-panel,
   body.fs-done-mode #m-panel-workout,
@@ -891,6 +894,169 @@
   .profile-phone { margin-top: 2px; }
   .profile-phone input { width: 100%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 12px; padding: 11px 12px; font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.01em; outline: none; min-width: 0; }
   .profile-phone input:focus { border-color: var(--accent); }
+
+  /* ===== V1.01 Integrated Progress Report (Design Tokens) ===== */
+  .rpt-shell {
+    --rpt-bg: #f7f9f7;
+    --rpt-card: #ffffff;
+    --rpt-line: #e4eae3;
+    --rpt-ink: #111827;
+    --rpt-sub: #4b5563;
+    --rpt-muted: #6b7280;
+    --rpt-green: #16a34a;
+    --rpt-green-dark: #15803d;
+    --rpt-green-soft: #dcfce7;
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--rpt-bg);
+    color: var(--rpt-ink);
+    border-radius: 18px;
+    padding: 14px;
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .rpt-shell * { box-sizing: border-box; }
+  .rpt-header {
+    background: var(--rpt-card);
+    border: 1px solid var(--rpt-line);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+  }
+  .rpt-brand-row { display: flex; align-items: center; gap: 8px; }
+  .rpt-m-mark {
+    width: 28px; height: 28px; border-radius: 8px; flex: 0 0 auto;
+    background: var(--rpt-green); color: #ffffff;
+    font-size: 15px; font-weight: 800; display: inline-flex;
+    align-items: center; justify-content: center; letter-spacing: -0.02em;
+  }
+  .rpt-brand-txt { font-size: 12px; font-weight: 700; color: var(--rpt-sub); }
+  .rpt-title { margin: 10px 0 4px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--rpt-ink); line-height: 1.28; }
+  .rpt-meta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+  .rpt-meta-txt { font-size: 12.5px; font-weight: 500; color: var(--rpt-sub); }
+  .rpt-pill {
+    display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    background: var(--rpt-green-soft); color: var(--rpt-green-dark);
+    font-size: 11px; font-weight: 800; white-space: nowrap;
+  }
+  .rpt-summary-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px;
+  }
+  .rpt-sum-card {
+    background: var(--rpt-card); border: 1px solid var(--rpt-line); border-radius: 14px;
+    padding: 10px 8px; box-shadow: 0 2px 8px rgba(17, 24, 39, 0.03); min-width: 0;
+  }
+  .rpt-sum-label { font-size: 10.5px; font-weight: 700; color: var(--rpt-muted); line-height: 1.25; }
+  .rpt-sum-val { font-size: 13.5px; font-weight: 800; color: var(--rpt-ink); margin-top: 4px; line-height: 1.3; word-break: keep-all; }
+  .rpt-sum-sub { font-size: 10.5px; font-weight: 500; color: var(--rpt-sub); margin-top: 2px; }
+  .rpt-sum-pill {
+    display: inline-block; margin-top: 4px; padding: 2px 6px; border-radius: 999px;
+    background: var(--rpt-green-soft); color: var(--rpt-green-dark); font-size: 10.5px; font-weight: 800;
+  }
+  .rpt-sum-pill.warn { background: #ffedd5; color: #9a3412; }
+  .rpt-section {
+    background: var(--rpt-card); border: 1px solid var(--rpt-line); border-radius: 16px;
+    padding: 13px; margin-top: 10px; box-shadow: 0 2px 8px rgba(17, 24, 39, 0.03);
+  }
+  .rpt-sec-title { font-size: 13px; font-weight: 800; color: var(--rpt-ink); margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .rpt-sec-title small { font-size: 11px; font-weight: 500; color: var(--rpt-muted); }
+  .rpt-chart { width: 100%; height: 118px; display: block; overflow: visible; }
+  .rpt-chart-dates { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 500; color: var(--rpt-muted); margin-top: 4px; }
+  .rpt-pr-list { display: flex; flex-direction: column; gap: 7px; }
+  .rpt-pr-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 12px; background: var(--rpt-bg); border: 1px solid var(--rpt-line);
+  }
+  .rpt-pr-name { font-size: 12.5px; font-weight: 700; color: var(--rpt-ink); }
+  .rpt-pr-vals { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--rpt-sub); white-space: nowrap; }
+  .rpt-diet-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .rpt-diet-kpi { background: var(--rpt-bg); border: 1px solid var(--rpt-line); border-radius: 12px; padding: 8px 10px; }
+  .rpt-diet-kpi small { display: block; font-size: 10.5px; font-weight: 700; color: var(--rpt-muted); }
+  .rpt-diet-kpi b { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; color: var(--rpt-ink); }
+  .rpt-macro-bars { display: flex; flex-direction: column; gap: 6px; }
+  .rpt-mbar-row { display: grid; grid-template-columns: 58px 1fr 48px; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--rpt-sub); }
+  .rpt-mbar-track { height: 8px; border-radius: 999px; background: #edf1ec; overflow: hidden; }
+  .rpt-mbar-fill { height: 100%; border-radius: 999px; }
+  .rpt-mbar-fill.carbs { background: #16a34a; }
+  .rpt-mbar-fill.protein { background: #15803d; }
+  .rpt-mbar-fill.fat { background: #65a30d; }
+  .rpt-mbar-val { text-align: right; color: var(--rpt-ink); font-weight: 800; }
+  .rpt-routine-list { display: flex; flex-direction: column; gap: 5px; }
+  .rpt-routine-item { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 500; color: var(--rpt-sub); padding: 5px 0; border-bottom: 1px dashed var(--rpt-line); }
+  .rpt-routine-item:last-child { border-bottom: 0; padding-bottom: 0; }
+  .rpt-photos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rpt-photo-box { background: var(--rpt-bg); border: 1px solid var(--rpt-line); border-radius: 12px; overflow: hidden; text-align: center; }
+  .rpt-photo-box img { width: 100%; height: 190px; object-fit: cover; display: block; background: #e9eee8; }
+  .rpt-photo-cap { font-size: 11px; font-weight: 700; color: var(--rpt-sub); padding: 5px 6px; }
+  .rpt-closing {
+    margin-top: 10px; border-radius: 16px; padding: 14px;
+    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+    color: #ffffff; box-shadow: 0 6px 18px rgba(22, 163, 74, 0.22);
+  }
+  .rpt-closing-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2); font-size: 10.5px; font-weight: 800; margin-bottom: 6px;
+  }
+  .rpt-closing p { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.55; word-break: keep-all; }
+  .rpt-empty { font-size: 12px; font-weight: 500; color: var(--rpt-muted); margin: 0; }
+
+  /* Trainer editor modal tweaks */
+  .rpt-modal { max-width: 520px; width: calc(100% - 20px); max-height: 90vh; overflow-y: auto; padding: 16px; }
+  .rpt-mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .rpt-mode-opt {
+    display: flex; align-items: center; gap: 7px; padding: 10px 11px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+    font-size: 12.5px; font-weight: 800; cursor: pointer;
+  }
+  .rpt-photo-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .rpt-photo-slot {
+    border: 1px dashed var(--line); border-radius: 12px; padding: 8px; background: var(--surface-2);
+    display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+  }
+  .rpt-photo-slot img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; background: #e4eae3; }
+  .rpt-photo-slot small { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .rpt-photo-slot-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 800; }
+  .rpt-photo-slot input[type="file"] { font-size: 11px; max-width: 100%; }
+  .rpt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .rpt-actions button { flex: 1 1 auto; }
+  .rpt-preview-wrap { margin-top: 12px; }
+
+  /* Member non-interference report card + fullscreen sheet */
+  .m-report-card {
+    background: #ffffff; border: 1px solid #e4eae3; border-radius: 16px;
+    padding: 12px 14px; margin: 10px 0 12px; display: flex; align-items: center;
+    justify-content: space-between; gap: 10px; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.08);
+    cursor: pointer; text-align: left; width: 100%; font-family: inherit;
+  }
+  .m-report-card[hidden] { display: none !important; }
+  .m-report-card-main { min-width: 0; flex: 1; }
+  .m-report-card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .m-report-card-title { font-size: 13.5px; font-weight: 800; color: #111827; }
+  .m-report-card-badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    background: #dcfce7; color: #15803d; font-size: 10.5px; font-weight: 800;
+  }
+  .m-report-card-sub { font-size: 12px; font-weight: 500; color: #4b5563; margin-top: 3px; }
+  .m-report-card-cta { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: #15803d; white-space: nowrap; }
+  .m-report-sheet {
+    position: fixed; inset: 0; z-index: 1200; background: #f7f9f7;
+    overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 28px;
+  }
+  .m-report-sheet[hidden] { display: none !important; }
+  .m-report-sheet-inner { max-width: 460px; margin: 0 auto; }
+  .m-report-sheet-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px; position: sticky; top: 0; background: #f7f9f7;
+    padding: 6px 0 8px; z-index: 2;
+  }
+  .m-report-sheet-bar h2 { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }
+  @media (max-width: 380px) {
+    .rpt-summary-grid { gap: 5px; }
+    .rpt-sum-val { font-size: 12.5px; }
+    .rpt-mbar-row { grid-template-columns: 50px 1fr 42px; }
+  }
+
 </style>
 </head>
 <body>
@@ -983,6 +1149,9 @@
     <input class="log-date-input" type="date" id="m-log-date" aria-label="체크인 날짜 선택">
     <button class="log-date-btn log-date-today" id="m-date-today" type="button" hidden>오늘</button>
   </div>
+
+  <!-- V1.01 내 리포트 (비간섭: 게시된 리포트가 없으면 숨김·빈 요소) -->
+  <button class="m-report-card" id="m-report-card" type="button" hidden></button>
 
   <nav class="tabs tabs-two" id="m-tabs" role="tablist">
     <button id="m-tab-checkin" class="active" type="button" role="tab">오늘 체크인</button>
@@ -5865,6 +6034,7 @@
     appState = seedState();
     demoForced = true;
     demoOpen = true;
+    if (typeof mRptLoad === 'function') mRptLoad();
     stopEntryAuto();
     return true;
   }
@@ -7569,6 +7739,7 @@
         maybeOpenProfileSetup();
         if (inp) inp.value = '';
         showToast('PIN 확인 완료 · 오늘 체크인을 시작해요.');
+        mRptLoad();
         return fsAfterUnlock().then(function () { return { ok: true }; });
       }
       if (d && d.pin_required) {
@@ -7602,6 +7773,7 @@
         applyProfile(m, d);
         setMemberCloudStatus('트레이너가 방금 고친 목표·처방까지 불러왔어요.');
         if (m.profileSyncPending && m.profile) syncMemberProfile(m);
+        mRptLoad();
         return { ok: true, profile: profileOf(d) };
       }
       if (d && d.pin_required) {
@@ -7903,6 +8075,760 @@
     return target;
   }
 
+
+  // =========================================================================
+  // V1.01 Integrated Progress Report (Pure Helpers + Whitelist + Renderer)
+  // =========================================================================
+  var RPT_MAX_SIDE = 1200;
+  var RPT_MAX_BYTES = 400 * 1024;
+  var RPT_INIT_QUALITY = 0.85;
+  var RPT_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+  var RPT_WO_KEYS = ['daily', 'two', 'twox2', 'three'];
+  var RPT_ALLOWED_KEYS = [
+    'version', 'mode', 'memberName', 'ptTotal', 'ptUsed',
+    'startDate', 'endDate', 'totalDays', 'weeks',
+    'weightStart', 'weightEnd', 'weightDelta', 'weightSeries',
+    'volumeGrowthPct', 'volumeFirstAvg', 'volumeLastAvg',
+    'checkinDays', 'consistencyPct', 'prs', 'diet', 'routine', 'closingMessage'
+  ];
+  var RPT_FORBIDDEN_KEYS = [
+    'coachNote', 'coach_note', 'phone', 'pin', 'checkinToken', 'checkin_token',
+    'client_token', 'period', 'meals', 'memo', 'calc', 'sex', 'age', 'height',
+    'activity', 'memberProfile', 'member_profile', 'email'
+  ];
+  var RPT_L = {
+    brand: "MCT GYM 신촌점 · 송보민 트레이너",
+    nameSuffix: " 님",
+    sumWeight: "체중 변화",
+    sumVolume: "근력(총 볼륨)",
+    sumConsistency: "체크인 꾸준함",
+    noRecord: "기록 없음",
+    firstOnly: "첫 체중",
+    chartTitle: "체중 추이",
+    chartEmpty: "체중 기록이 쌓이면 선그래프가 그려져요.",
+    prTitle: "주요 종목 최고 기록 (PR)",
+    prEmpty: "기간 내 스쿼트 · 벤치프레스 · 데드리프트 기록이 아직 없어요.",
+    prNames: {"squat":"스쿼트","bench":"벤치프레스","deadlift":"데드리프트"},
+    dietTitle: "식단 & 활동 요약 (평균)",
+    kcalLabel: "일 평균 칼로리",
+    stepsLabel: "일 평균 걸음 수",
+    stepsUnit: "보",
+    carbs: "탄수",
+    protein: "단백질",
+    fat: "지방",
+    routineTitle: "코치 추천 · 유지 루틴",
+    photosTitle: "자세평가 사진 비교",
+    before: "비포",
+    after: "애프터",
+    photoExpired: "사진 링크가 만료됐어요.",
+    reloadPhotos: "사진 다시 불러오기",
+    modeRenewal: "재등록 제안",
+    modeGraduation: "졸업 응원",
+    statusPublished: "게시됨 ✓ · 회원 화면 내 리포트에 표시됨",
+    statusUnpublished: "게시 중지됨",
+    statusDeleted: "삭제됨",
+    statusSignedOut: "트레이너 로그인 후 사진 업로드·게시가 가능해요.",
+    statusInvalidFile: "JPG · PNG · WebP 이미지 파일만 업로드할 수 있어요.",
+    statusCompressing: "사진 압축 중…",
+    statusPublishing: "게시 중…",
+    statusNoPhoto: "사진 없음",
+    statusError: "리포트 처리 중 오류가 났어요. 잠시 후 다시 시도해 주세요.",
+    cardTitle: "성과 리포트",
+    cardView: "보기 →",
+    badgeOn: "게시됨 ✓",
+    badgeOff: "미게시",
+    titleRenewal: (n) => `PT ${n}회 성과 리포트`,
+    titleGraduation: (n) => `PT ${n}회 졸업 리포트`,
+    weeksPill: (w) => `${w}주 완성`,
+    daysUnit: (c, t) => `${c}/${t}일`,
+    closeRenewal: (name, w) => `${name} 님, ${w}주 동안 정말 고생 많으셨어요! 쌓아 온 흐름을 다음 사이클에서 이어가요.`,
+    closeGraduation: (name, w) => `${name} 님, ${w}주 동안 정말 고생 많으셨어요! 언제든 다시 이어 갈 수 있어요.`
+  };
+
+  function rptEsc(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function rptIsoValid(s) {
+    var v = String(s || '').trim().slice(0, 10);
+    if (!RPT_ISO_RE.test(v)) return '';
+    var d = parseISO(v);
+    if (!d || isNaN(d.getTime())) return '';
+    return v;
+  }
+  function rptDiffDays(startIso, endIso) {
+    var a = parseISO(startIso), b = parseISO(endIso);
+    if (!a || !b) return 0;
+    return Math.round((b.getTime() - a.getTime()) / 86400000);
+  }
+  function rptIsCheckin(rec) {
+    if (!rec || typeof rec !== 'object') return false;
+    return num(rec.weight) !== null || logSteps(rec) !== null || logKcal(rec) !== null ||
+      !!(rec.cond || rec.memo || rec.sleep || rec.videoUrl);
+  }
+  function rptWorkoutRecords(m, startIso, endIso) {
+    var out = [];
+    var wo = (m && m.workouts && typeof m.workouts === 'object') ? m.workouts : {};
+    RPT_WO_KEYS.forEach(function (k) {
+      var arr = Array.isArray(wo[k]) ? wo[k] : [];
+      arr.forEach(function (w) {
+        if (!w || w.deleted === true) return;
+        var dt = rptIsoValid(w.date);
+        if (!dt) return;
+        if (startIso && dt < startIso) return;
+        if (endIso && dt > endIso) return;
+        out.push(w);
+      });
+    });
+    out.sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+    return out;
+  }
+  function rptWorkoutVolume(w) {
+    if (!w || w.deleted === true) return 0;
+    if (Array.isArray(w.sets) && w.sets.length) {
+      var sum = 0;
+      w.sets.forEach(function (s) {
+        var wt = num(s && s.weight), rp = num(s && s.reps);
+        if (wt !== null && wt > 0 && rp !== null && rp > 0) sum += wt * rp;
+      });
+      return Math.round(sum);
+    }
+    var wt0 = num(w.weight), rp0 = num(w.reps), st0 = num(w.sets);
+    if (wt0 !== null && wt0 > 0 && rp0 !== null && rp0 > 0) return Math.round(wt0 * rp0 * (st0 && st0 > 0 ? st0 : 1));
+    if (typeof woParseVolume === 'function') return woParseVolume(w.text);
+    return 0;
+  }
+  function rptWorkoutMaxWeight(w) {
+    var best = 0;
+    if (Array.isArray(w.sets) && w.sets.length) {
+      w.sets.forEach(function (s) {
+        var wt = num(s && s.weight);
+        if (wt !== null && wt > best) best = wt;
+      });
+    }
+    var direct = num(w && w.weight);
+    if (direct !== null && direct > best) best = direct;
+    return best > 0 ? round1(best) : null;
+  }
+  function rptMatchPrLifts(records) {
+    var defs = [
+      { key: 'squat', label: RPT_L.prNames.squat, re: /\uC2A4\uCFFC\uD2B8|squat/i },
+      { key: 'bench', label: RPT_L.prNames.bench, re: /\uBCA4\uCE58|bench/i },
+      { key: 'deadlift', label: RPT_L.prNames.deadlift, re: /\uB370\uB4DC\uB9AC\uD504\uD2B8|deadlift/i }
+    ];
+    var out = [];
+    defs.forEach(function (def) {
+      var matched = [];
+      (records || []).forEach(function (w) {
+        var nm = String(w.exercise || w.text || '').trim();
+        if (!nm || !def.re.test(nm)) return;
+        var wt = rptWorkoutMaxWeight(w);
+        if (wt === null || wt <= 0) return;
+        matched.push({ date: String(w.date || ''), kg: wt });
+      });
+      if (!matched.length) return;
+      matched.sort(function (a, b) { return a.date.localeCompare(b.date); });
+      var firstKg = matched[0].kg;
+      var bestKg = matched[0].kg;
+      matched.forEach(function (it) { if (it.kg > bestKg) bestKg = it.kg; });
+      out.push({ key: def.key, name: def.label, firstKg: round1(firstKg), bestKg: round1(bestKg), deltaKg: round1(bestKg - firstKg) });
+    });
+    return out;
+  }
+  function rptComputeVolumeGrowth(records, startIso, endIso, totalDays) {
+    var byDate = {};
+    var volDates = [];
+    (records || []).forEach(function (w) {
+      var v = rptWorkoutVolume(w);
+      if (v <= 0) return;
+      var dt = rptIsoValid(w.date);
+      if (!dt) return;
+      if (!byDate[dt]) { byDate[dt] = 0; volDates.push(dt); }
+      byDate[dt] += v;
+    });
+    if (!volDates.length) return { growthPct: null, firstAvg: null, lastAvg: null };
+    var firstEnd, lastStart;
+    if (totalDays >= 28) {
+      firstEnd = addDaysISO(startIso, 13);
+      lastStart = addDaysISO(endIso, -13);
+    } else {
+      var half = Math.max(1, Math.floor(totalDays / 2));
+      firstEnd = addDaysISO(startIso, half - 1);
+      lastStart = addDaysISO(startIso, half);
+    }
+    var firstSum = 0, firstCnt = 0, lastSum = 0, lastCnt = 0;
+    volDates.forEach(function (dt) {
+      if (dt <= firstEnd) { firstSum += byDate[dt]; firstCnt++; }
+      if (dt >= lastStart) { lastSum += byDate[dt]; lastCnt++; }
+    });
+    if (!firstCnt || !lastCnt || firstSum <= 0) {
+      return {
+        growthPct: null,
+        firstAvg: firstCnt ? Math.round(firstSum / firstCnt) : null,
+        lastAvg: lastCnt ? Math.round(lastSum / lastCnt) : null
+      };
+    }
+    var firstAvg = firstSum / firstCnt;
+    var lastAvg = lastSum / lastCnt;
+    return {
+      growthPct: Math.round(((lastAvg - firstAvg) / firstAvg) * 100),
+      firstAvg: Math.round(firstAvg),
+      lastAvg: Math.round(lastAvg)
+    };
+  }
+  function rptClosingMessage(mode, memberName, weeks) {
+    var nm = String(memberName || '').trim() || 'Member';
+    var w = Math.max(1, Math.round(num(weeks) || 1));
+    return mode === 'graduation' ? RPT_L.closeGraduation(nm, w) : RPT_L.closeRenewal(nm, w);
+  }
+  function rptValidateNoSecrets(obj) {
+    var leaks = [];
+    function walk(val, pathStr) {
+      if (!val || typeof val !== 'object') return;
+      if (Array.isArray(val)) {
+        val.forEach(function (it, idx) { walk(it, pathStr + '[' + idx + ']'); });
+        return;
+      }
+      Object.keys(val).forEach(function (k) {
+        if (RPT_FORBIDDEN_KEYS.indexOf(k) >= 0) leaks.push(pathStr ? pathStr + '.' + k : k);
+        walk(val[k], pathStr ? pathStr + '.' + k : k);
+      });
+    }
+    walk(obj, '');
+    return leaks;
+  }
+  function rptBuildPayload(m, opts) {
+    var o = opts || {};
+    var mode = o.mode === 'graduation' ? 'graduation' : 'renewal';
+    var endDate = rptIsoValid(o.today) || todayISO();
+    var logs = (m && Array.isArray(m.logs)) ? m.logs.filter(function (l) { return l && rptIsoValid(l.date) && rptIsCheckin(l); }) : [];
+    logs.sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+    var allWo = rptWorkoutRecords(m, '', endDate);
+    var contractStart = rptIsoValid((o.contractStart !== undefined ? o.contractStart : (m && m.calc && m.calc.contractStart)));
+    var startDate = contractStart;
+    if (!startDate) {
+      var firstLogDate = logs.length ? rptIsoValid(logs[0].date) : '';
+      var firstWoDate = allWo.length ? rptIsoValid(allWo[0].date) : '';
+      if (firstLogDate && firstWoDate) startDate = firstLogDate < firstWoDate ? firstLogDate : firstWoDate;
+      else startDate = firstLogDate || firstWoDate || endDate;
+    }
+    if (startDate > endDate) startDate = endDate;
+    var totalDays = Math.max(1, rptDiffDays(startDate, endDate) + 1);
+    var weeks = Math.max(1, Math.round(totalDays / 7));
+
+    var periodLogs = logs.filter(function (l) {
+      var dt = rptIsoValid(l.date);
+      return dt >= startDate && dt <= endDate;
+    });
+    var periodWo = rptWorkoutRecords(m, startDate, endDate);
+
+    // Weight series
+    var weightSeries = [];
+    periodLogs.forEach(function (l) {
+      var w = num(l.weight);
+      if (w !== null && w > 0) weightSeries.push({ date: rptIsoValid(l.date), weight: round1(w) });
+    });
+    var weightStart = weightSeries.length ? weightSeries[0].weight : null;
+    var weightEnd = weightSeries.length ? weightSeries[weightSeries.length - 1].weight : null;
+    var weightDelta = weightSeries.length >= 2 ? round1(weightEnd - weightStart) : null;
+
+    // Volume growth
+    var vol = rptComputeVolumeGrowth(periodWo, startDate, endDate, totalDays);
+
+    // Check-in consistency (unique dates with real checkin data)
+    var seenDays = {};
+    periodLogs.forEach(function (l) { seenDays[rptIsoValid(l.date)] = true; });
+    var checkinDays = Object.keys(seenDays).length;
+    var consistencyPct = Math.min(100, Math.round((checkinDays / totalDays) * 100));
+
+    // PR 3 lifts
+    var prs = rptMatchPrLifts(periodWo);
+
+    // Diet & activity averages (exclude meals/memo)
+    var kcalSum = 0, kcalCnt = 0, cSum = 0, cCnt = 0, pSum = 0, pCnt = 0, fSum = 0, fCnt = 0, sSum = 0, sCnt = 0;
+    periodLogs.forEach(function (l) {
+      var k = logKcal(l);
+      if (k !== null) { kcalSum += k; kcalCnt++; }
+      var mc = logMacros(l);
+      if (mc) {
+        if (num(mc.carbs) !== null) { cSum += num(mc.carbs); cCnt++; }
+        if (num(mc.protein) !== null) { pSum += num(mc.protein); pCnt++; }
+        if (num(mc.fat) !== null) { fSum += num(mc.fat); fCnt++; }
+      }
+      var st = logSteps(l);
+      if (st !== null) { sSum += st; sCnt++; }
+    });
+    var diet = {
+      avgKcal: kcalCnt ? Math.round(kcalSum / kcalCnt) : null,
+      avgCarbs: cCnt ? Math.round(cSum / cCnt) : null,
+      avgProtein: pCnt ? Math.round(pSum / pCnt) : null,
+      avgFat: fCnt ? Math.round(fSum / fCnt) : null,
+      avgSteps: sCnt ? Math.round(sSum / sCnt) : null
+    };
+
+    // Optional prescribed maintenance routine summary (no internal memo/notes)
+    var routine = [];
+    (Array.isArray(m && m.prescribed) ? m.prescribed : []).forEach(function (p) {
+      if (!p || routine.length >= 12) return;
+      var ex = String(p.exercise || '').trim();
+      if (!ex) return;
+      routine.push({
+        cat: String(p.cat || '').trim().slice(0, 20),
+        exercise: ex.slice(0, 40),
+        weight: num(p.weight) !== null && num(p.weight) > 0 ? round1(num(p.weight)) : null,
+        reps: num(p.reps) !== null && num(p.reps) > 0 ? Math.round(num(p.reps)) : null,
+        sets: num(p.sets) !== null && num(p.sets) > 0 ? Math.round(num(p.sets)) : null
+      });
+    });
+
+    var memberName = String((m && m.name) || '').trim().slice(0, 40) || 'Member';
+    var ptTotal = Math.max(1, Math.round(num(m && m.ptTotal) || 20));
+    var ptUsed = Math.max(0, Math.round(num(m && m.ptUsed) || 0));
+
+    // Strict whitelist payload
+    return {
+      version: 1,
+      mode: mode,
+      memberName: memberName,
+      ptTotal: ptTotal,
+      ptUsed: ptUsed,
+      startDate: startDate,
+      endDate: endDate,
+      totalDays: totalDays,
+      weeks: weeks,
+      weightStart: weightStart,
+      weightEnd: weightEnd,
+      weightDelta: weightDelta,
+      weightSeries: weightSeries,
+      volumeGrowthPct: vol.growthPct,
+      volumeFirstAvg: vol.firstAvg,
+      volumeLastAvg: vol.lastAvg,
+      checkinDays: checkinDays,
+      consistencyPct: consistencyPct,
+      prs: prs,
+      diet: diet,
+      routine: routine,
+      closingMessage: rptClosingMessage(mode, memberName, weeks)
+    };
+  }
+  function rptBuildWeightSvg(series) {
+    var pts = Array.isArray(series) ? series.filter(function (p) { return p && num(p.weight) !== null; }) : [];
+    if (pts.length < 2) return '<p class="rpt-empty">' + rptEsc(RPT_L.chartEmpty) + '</p>';
+    var W = 320, H = 110, padX = 18, padY = 18;
+    var minW = pts[0].weight, maxW = pts[0].weight;
+    pts.forEach(function (p) {
+      if (p.weight < minW) minW = p.weight;
+      if (p.weight > maxW) maxW = p.weight;
+    });
+    if (maxW - minW < 0.5) { minW -= 0.5; maxW += 0.5; }
+    var span = maxW - minW;
+    var coords = pts.map(function (p, i) {
+      var x = padX + ((W - padX * 2) * i) / (pts.length - 1);
+      var y = padY + (H - padY * 2) * (1 - (p.weight - minW) / span);
+      return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, weight: p.weight, date: p.date };
+    });
+    var poly = coords.map(function (c) { return c.x + ',' + c.y; }).join(' ');
+    var area = coords[0].x + ',' + (H - padY + 6) + ' ' + poly + ' ' + coords[coords.length - 1].x + ',' + (H - padY + 6);
+    // Pick up to 8 evenly spaced labeled ticks including start and end
+    var maxLabels = 8;
+    var labelIdx = {};
+    if (coords.length <= maxLabels) {
+      coords.forEach(function (_, i) { labelIdx[i] = true; });
+    } else {
+      for (var t = 0; t < maxLabels; t++) {
+        labelIdx[Math.round((t * (coords.length - 1)) / (maxLabels - 1))] = true;
+      }
+    }
+    var dots = coords.map(function (c, i) {
+      var lbl = labelIdx[i]
+        ? '<text x="' + c.x + '" y="' + Math.max(10, c.y - 8) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#15803d">' + c.weight.toFixed(1) + '</text>'
+        : '';
+      return '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (labelIdx[i] ? 3.5 : 2.2) + '" fill="#16a34a" stroke="#ffffff" stroke-width="1.4"/>' + lbl;
+    }).join('');
+    return '<svg class="rpt-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + rptEsc(RPT_L.chartTitle) + '">' +
+      '<polygon points="' + area + '" fill="#dcfce7" opacity="0.65"/>' +
+      '<polyline points="' + poly + '" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      dots + '</svg>' +
+      '<div class="rpt-chart-dates"><span>' + rptEsc(pts[0].date) + '</span><span>' + rptEsc(pts[pts.length - 1].date) + '</span></div>';
+  }
+  function rptRenderHtml(payload, photos) {
+    var p = payload || {};
+    var ph = photos || {};
+    var mode = p.mode === 'graduation' ? 'graduation' : 'renewal';
+    var title = mode === 'graduation' ? RPT_L.titleGraduation(p.ptTotal || 0) : RPT_L.titleRenewal(p.ptTotal || 0);
+    var wMain = RPT_L.noRecord, wPill = '';
+    if (num(p.weightStart) !== null && num(p.weightEnd) !== null) {
+      if (num(p.weightDelta) !== null) {
+        wMain = p.weightStart.toFixed(1) + ' → ' + p.weightEnd.toFixed(1) + 'kg';
+        var wd = p.weightDelta;
+        var sign = wd > 0 ? '+' : (wd < 0 ? '−' : '');
+        wPill = '<span class="rpt-sum-pill' + (wd > 0 ? ' warn' : '') + '">' + sign + Math.abs(wd).toFixed(1) + ' kg</span>';
+      } else {
+        wMain = p.weightStart.toFixed(1) + ' kg';
+        wPill = '<span class="rpt-sum-pill">' + rptEsc(RPT_L.firstOnly) + '</span>';
+      }
+    }
+    var vMain = RPT_L.noRecord, vPill = '';
+    if (num(p.volumeGrowthPct) !== null) {
+      var vg = Math.round(p.volumeGrowthPct);
+      vMain = (vg > 0 ? '+' : '') + vg + '%';
+      vPill = '<span class="rpt-sum-pill' + (vg < 0 ? ' warn' : '') + '">' + (vg >= 0 ? '↑ ' : '↓ ') + Math.abs(vg) + '%</span>';
+    }
+    var cMain = RPT_L.daysUnit(p.checkinDays || 0, p.totalDays || 1);
+    var cPill = '<span class="rpt-sum-pill">' + (p.consistencyPct || 0) + '%</span>';
+
+    var prHtml = '';
+    if (Array.isArray(p.prs) && p.prs.length) {
+      prHtml = '<div class="rpt-pr-list">' + p.prs.map(function (pr) {
+        var dKg = num(pr.deltaKg) || 0;
+        var pill = dKg > 0 ? '<span class="rpt-sum-pill">+' + round1(dKg) + ' kg</span>' : '';
+        return '<div class="rpt-pr-row"><span class="rpt-pr-name">' + rptEsc(pr.name) + '</span>' +
+          '<span class="rpt-pr-vals"><span>' + round1(pr.firstKg) + ' → ' + round1(pr.bestKg) + ' kg</span>' + pill + '</span></div>';
+      }).join('') + '</div>';
+    } else {
+      prHtml = '<p class="rpt-empty">' + rptEsc(RPT_L.prEmpty) + '</p>';
+    }
+
+    var d = p.diet || {};
+    var cVal = num(d.avgCarbs) || 0, pVal = num(d.avgProtein) || 0, fVal = num(d.avgFat) || 0;
+    var mMax = Math.max(1, cVal, pVal, fVal);
+    var dietHtml = '<div class="rpt-diet-top">' +
+      '<div class="rpt-diet-kpi"><small>' + rptEsc(RPT_L.kcalLabel) + '</small><b>' + (num(d.avgKcal) !== null ? fmtInt(d.avgKcal) + ' kcal' : '—') + '</b></div>' +
+      '<div class="rpt-diet-kpi"><small>' + rptEsc(RPT_L.stepsLabel) + '</small><b>' + (num(d.avgSteps) !== null ? fmtInt(d.avgSteps) + ' ' + rptEsc(RPT_L.stepsUnit) : '—') + '</b></div>' +
+      '</div>' +
+      '<div class="rpt-macro-bars">' +
+        '<div class="rpt-mbar-row"><span>' + rptEsc(RPT_L.carbs) + '</span><div class="rpt-mbar-track"><div class="rpt-mbar-fill carbs" style="width:' + Math.round((cVal / mMax) * 100) + '%"></div></div><span class="rpt-mbar-val">' + (num(d.avgCarbs) !== null ? d.avgCarbs + 'g' : '—') + '</span></div>' +
+        '<div class="rpt-mbar-row"><span>' + rptEsc(RPT_L.protein) + '</span><div class="rpt-mbar-track"><div class="rpt-mbar-fill protein" style="width:' + Math.round((pVal / mMax) * 100) + '%"></div></div><span class="rpt-mbar-val">' + (num(d.avgProtein) !== null ? d.avgProtein + 'g' : '—') + '</span></div>' +
+        '<div class="rpt-mbar-row"><span>' + rptEsc(RPT_L.fat) + '</span><div class="rpt-mbar-track"><div class="rpt-mbar-fill fat" style="width:' + Math.round((fVal / mMax) * 100) + '%"></div></div><span class="rpt-mbar-val">' + (num(d.avgFat) !== null ? d.avgFat + 'g' : '—') + '</span></div>' +
+      '</div>';
+
+    var routineHtml = '';
+    if (Array.isArray(p.routine) && p.routine.length) {
+      routineHtml = '<div class="rpt-section"><div class="rpt-sec-title"><span>' + rptEsc(RPT_L.routineTitle) + '</span></div><div class="rpt-routine-list">' +
+        p.routine.map(function (it) {
+          var meta = [];
+          if (num(it.weight) !== null) meta.push(it.weight + 'kg');
+          if (num(it.reps) !== null) meta.push(it.reps + 'x' + (it.sets || 1));
+          else if (num(it.sets) !== null) meta.push(it.sets + ' sets');
+          return '<div class="rpt-routine-item"><span>' + (it.cat ? '[' + rptEsc(it.cat) + '] ' : '') + rptEsc(it.exercise) + '</span><b>' + rptEsc(meta.join(' · ') || '') + '</b></div>';
+        }).join('') + '</div></div>';
+    }
+
+    var photoHtml = '';
+    if (ph.beforeUrl || ph.afterUrl) {
+      photoHtml = '<div class="rpt-section"><div class="rpt-sec-title"><span>' + rptEsc(RPT_L.photosTitle) + '</span></div><div class="rpt-photos-grid">' +
+        '<div class="rpt-photo-box">' + (ph.beforeUrl ? '<img src="' + rptEsc(ph.beforeUrl) + '" alt="' + rptEsc(RPT_L.before) + '" data-rpt-photo="before">' : '<div style="height:190px;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:11.5px;">' + rptEsc(RPT_L.statusNoPhoto) + '</div>') + '<div class="rpt-photo-cap">' + rptEsc(RPT_L.before) + '</div></div>' +
+        '<div class="rpt-photo-box">' + (ph.afterUrl ? '<img src="' + rptEsc(ph.afterUrl) + '" alt="' + rptEsc(RPT_L.after) + '" data-rpt-photo="after">' : '<div style="height:190px;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:11.5px;">' + rptEsc(RPT_L.statusNoPhoto) + '</div>') + '<div class="rpt-photo-cap">' + rptEsc(RPT_L.after) + '</div></div>' +
+        '</div>' + (ph.allowReload ? '<button class="sec-btn" type="button" id="m-report-refresh-photos" style="margin-top:8px;width:100%" hidden>' + rptEsc(RPT_L.reloadPhotos) + '</button>' : '') + '</div>';
+    }
+
+    var modeLabel = mode === 'graduation' ? RPT_L.modeGraduation : RPT_L.modeRenewal;
+    return '<div class="rpt-shell">' +
+      '<div class="rpt-header">' +
+        '<div class="rpt-brand-row"><span class="rpt-m-mark">M</span><span class="rpt-brand-txt">' + rptEsc(RPT_L.brand) + '</span></div>' +
+        '<h3 class="rpt-title">' + rptEsc(title) + '</h3>' +
+        '<div class="rpt-meta-row"><span class="rpt-meta-txt">' + rptEsc((p.memberName || '') + RPT_L.nameSuffix + ' · ' + (p.startDate || '') + ' ~ ' + (p.endDate || '')) + '</span><span class="rpt-pill">' + rptEsc(RPT_L.weeksPill(p.weeks || 1)) + '</span></div>' +
+      '</div>' +
+      '<div class="rpt-summary-grid">' +
+        '<div class="rpt-sum-card"><div class="rpt-sum-label">' + rptEsc(RPT_L.sumWeight) + '</div><div class="rpt-sum-val">' + rptEsc(wMain) + '</div>' + wPill + '</div>' +
+        '<div class="rpt-sum-card"><div class="rpt-sum-label">' + rptEsc(RPT_L.sumVolume) + '</div><div class="rpt-sum-val">' + rptEsc(vMain) + '</div>' + vPill + '</div>' +
+        '<div class="rpt-sum-card"><div class="rpt-sum-label">' + rptEsc(RPT_L.sumConsistency) + '</div><div class="rpt-sum-val">' + rptEsc(cMain) + '</div>' + cPill + '</div>' +
+      '</div>' +
+      photoHtml +
+      '<div class="rpt-section"><div class="rpt-sec-title"><span>' + rptEsc(RPT_L.chartTitle) + '</span></div>' + rptBuildWeightSvg(p.weightSeries) + '</div>' +
+      '<div class="rpt-section"><div class="rpt-sec-title"><span>' + rptEsc(RPT_L.prTitle) + '</span></div>' + prHtml + '</div>' +
+      '<div class="rpt-section"><div class="rpt-sec-title"><span>' + rptEsc(RPT_L.dietTitle) + '</span></div>' + dietHtml + '</div>' +
+      routineHtml +
+      '<div class="rpt-closing"><span class="rpt-closing-badge">' + rptEsc(modeLabel) + '</span><p>' + rptEsc(p.closingMessage || rptClosingMessage(mode, p.memberName, p.weeks)) + '</p></div>' +
+    '</div>';
+  }
+  function rptDetectImageMagic(bytes) {
+    if (!bytes || bytes.length < 12) return '';
+    if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return 'image/jpeg';
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+        bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A) return 'image/png';
+    if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+        bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return 'image/webp';
+    return '';
+  }
+  function rptComputeCompressSize(w, h, maxSide) {
+    var ms = maxSide || RPT_MAX_SIDE;
+    var sw = Math.max(1, Number(w) || 1);
+    var sh = Math.max(1, Number(h) || 1);
+    var scale = Math.min(1, ms / Math.max(sw, sh));
+    return { width: Math.max(1, Math.round(sw * scale)), height: Math.max(1, Math.round(sh * scale)) };
+  }
+  function rptDataUrlToBytes(dataUrl) {
+    var comma = String(dataUrl || '').indexOf(',');
+    if (comma < 0) return new Uint8Array(0);
+    var b64 = String(dataUrl).slice(comma + 1);
+    var bin = atob(b64);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function rptCompressImage(file) {
+    if (!file || typeof file.arrayBuffer !== 'function') return Promise.reject(new Error('not-image'));
+    var mime = String(file.type || '').toLowerCase();
+    if (mime && mime !== 'image/jpeg' && mime !== 'image/png' && mime !== 'image/webp') {
+      return Promise.reject(new Error('bad-mime'));
+    }
+    return file.arrayBuffer().then(function (buf) {
+      var head = new Uint8Array(buf, 0, Math.min(16, buf.byteLength));
+      var detected = rptDetectImageMagic(head);
+      if (!detected) throw new Error('bad-magic');
+      var objUrl = '';
+      try { objUrl = URL.createObjectURL(new Blob([buf], { type: detected })); } catch (e) { objUrl = ''; }
+      var srcPromise = objUrl
+        ? new Promise(function (resolve, reject) {
+            var img = new Image();
+            img.onload = function () { resolve(img); };
+            img.onerror = function () { reject(new Error('decode-failed')); };
+            img.src = objUrl;
+          })
+        : Promise.reject(new Error('no-object-url'));
+      return srcPromise.then(function (img) {
+        var sides = [RPT_MAX_SIDE, 960, 720];
+        var quals = [RPT_INIT_QUALITY, 0.72, 0.60, 0.48, 0.36];
+        var bestDataUrl = '', bestBytes = null, bestW = 0, bestH = 0;
+        var cv = null;
+        try {
+          for (var si = 0; si < sides.length; si++) {
+            var sz = rptComputeCompressSize(img.naturalWidth || img.width, img.naturalHeight || img.height, sides[si]);
+            cv = document.createElement('canvas');
+            cv.width = sz.width; cv.height = sz.height;
+            var ctx = cv.getContext('2d');
+            if (!ctx) throw new Error('no-canvas');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, sz.width, sz.height);
+            ctx.drawImage(img, 0, 0, sz.width, sz.height);
+            for (var qi = 0; qi < quals.length; qi++) {
+              var du = cv.toDataURL('image/jpeg', quals[qi]);
+              var bytes = rptDataUrlToBytes(du);
+              bestDataUrl = du; bestBytes = bytes; bestW = sz.width; bestH = sz.height;
+              if (bytes.byteLength <= RPT_MAX_BYTES) {
+                return {
+                  blob: new Blob([bytes], { type: 'image/jpeg' }),
+                  dataUrl: du,
+                  bytes: bytes.byteLength,
+                  width: sz.width,
+                  height: sz.height,
+                  quality: quals[qi]
+                };
+              }
+            }
+          }
+          return {
+            blob: new Blob([bestBytes], { type: 'image/jpeg' }),
+            dataUrl: bestDataUrl,
+            bytes: bestBytes ? bestBytes.byteLength : 0,
+            width: bestW,
+            height: bestH,
+            quality: 0.36
+          };
+        } finally {
+          if (cv) { try { cv.width = 0; cv.height = 0; } catch (e) {} }
+          if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
+        }
+      }, function (err) {
+        if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
+        throw err;
+      });
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Member Non-Interference Report Card + Fullscreen Sheet (#m-report-card / #m-report-sheet)
+  // -------------------------------------------------------------------------
+  var memberReportState = { loaded: false, report: null, busy: false };
+
+  function mRptDemoData() {
+    var payload = {
+      version: 1,
+      mode: 'renewal',
+      memberName: "체험 회원",
+      ptTotal: 20,
+      ptUsed: 18,
+      startDate: '2026-10-01',
+      endDate: '2026-12-24',
+      totalDays: 85,
+      weeks: 12,
+      weightStart: 78.4,
+      weightEnd: 72.2,
+      weightDelta: -6.2,
+      weightSeries: [
+        { date: '2026-10-01', weight: 78.4 },
+        { date: '2026-10-18', weight: 76.9 },
+        { date: '2026-11-02', weight: 75.3 },
+        { date: '2026-11-20', weight: 73.8 },
+        { date: '2026-12-08', weight: 72.9 },
+        { date: '2026-12-24', weight: 72.2 }
+      ],
+      volumeGrowthPct: 24,
+      volumeFirstAvg: 3200,
+      volumeLastAvg: 3968,
+      checkinDays: 68,
+      consistencyPct: 80,
+      prs: [
+        { key: 'squat', name: "스쿼트", firstKg: 60, bestKg: 85, deltaKg: 25 },
+        { key: 'bench', name: "벤치프레스", firstKg: 45, bestKg: 60, deltaKg: 15 },
+        { key: 'deadlift', name: "데드리프트", firstKg: 70, bestKg: 100, deltaKg: 30 }
+      ],
+      diet: { avgKcal: 1980, avgCarbs: 210, avgProtein: 145, avgFat: 58, avgSteps: 8420 },
+      routine: [],
+      closingMessage: rptClosingMessage('renewal', "체험 회원", 12)
+    };
+    return {
+      id: 'demo-report',
+      mode: 'renewal',
+      payload: payload,
+      published: true,
+      photoBeforeUrl: "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%20320%22%3E%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23eef2ed%22%2F%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2270%22%20r%3D%2224%22%20fill%3D%22%23cbd5cb%22%2F%3E%3Crect%20x%3D%2286%22%20y%3D%22102%22%20width%3D%2268%22%20height%3D%22104%22%20rx%3D%2222%22%20fill%3D%22%23cbd5cb%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%22210%22%20width%3D%2224%22%20height%3D%2284%22%20rx%3D%2210%22%20fill%3D%22%23cbd5cb%22%2F%3E%3Crect%20x%3D%22124%22%20y%3D%22210%22%20width%3D%2224%22%20height%3D%2284%22%20rx%3D%2210%22%20fill%3D%22%23cbd5cb%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%22308%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-family%3D%22sans-serif%22%20fill%3D%22%236b7280%22%3EBEFORE%3C%2Ftext%3E%3C%2Fsvg%3E",
+      photoAfterUrl: "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%20320%22%3E%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23dcfce7%22%2F%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2268%22%20r%3D%2224%22%20fill%3D%22%2386efac%22%2F%3E%3Crect%20x%3D%2286%22%20y%3D%22100%22%20width%3D%2268%22%20height%3D%22104%22%20rx%3D%2222%22%20fill%3D%22%234ade80%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%22208%22%20width%3D%2224%22%20height%3D%2286%22%20rx%3D%2210%22%20fill%3D%22%2322c55e%22%2F%3E%3Crect%20x%3D%22124%22%20y%3D%22208%22%20width%3D%2224%22%20height%3D%2286%22%20rx%3D%2210%22%20fill%3D%22%2322c55e%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%22308%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-family%3D%22sans-serif%22%20fill%3D%22%2315803d%22%3EAFTER%3C%2Ftext%3E%3C%2Fsvg%3E",
+      expiresIn: 120
+    };
+  }
+  function mRptClear() {
+    memberReportState = { loaded: false, report: null, busy: false };
+    var card = el('m-report-card');
+    if (card) { card.hidden = true; card.innerHTML = ''; }
+    var sheet = el('m-report-sheet');
+    if (sheet) sheet.hidden = true;
+    var body = el('m-report-sheet-body');
+    if (body) body.innerHTML = '';
+  }
+  function mRptRenderCard() {
+    var card = el('m-report-card');
+    if (!card) return false;
+    var rep = memberReportState.report;
+    if (!rep || rep.published !== true || !rep.payload) {
+      card.hidden = true;
+      card.innerHTML = '';
+      return false;
+    }
+    var p = rep.payload;
+    var mode = rep.mode === 'graduation' || p.mode === 'graduation' ? 'graduation' : 'renewal';
+    var badge = mode === 'graduation' ? RPT_L.modeGraduation : RPT_L.modeRenewal;
+    var bits = [RPT_L.weeksPill(p.weeks || 1)];
+    if (num(p.weightDelta) !== null) {
+      var wd = p.weightDelta;
+      bits.push(RPT_L.sumWeight + ' ' + (wd > 0 ? '+' : (wd < 0 ? '−' : '')) + Math.abs(wd).toFixed(1) + 'kg');
+    } else if (num(p.volumeGrowthPct) !== null) {
+      bits.push(RPT_L.sumVolume + ' ' + (p.volumeGrowthPct > 0 ? '+' : '') + Math.round(p.volumeGrowthPct) + '%');
+    }
+    card.innerHTML =
+      '<div class="m-report-card-main">' +
+        '<div class="m-report-card-top"><span class="m-report-card-title">📊 ' + rptEsc(RPT_L.cardTitle) + '</span><span class="m-report-card-badge">' + rptEsc(badge) + '</span></div>' +
+        '<div class="m-report-card-sub">' + rptEsc(bits.join(' · ')) + '</div>' +
+      '</div>' +
+      '<span class="m-report-card-cta">' + rptEsc(RPT_L.cardView) + '</span>';
+    card.hidden = false;
+    return true;
+  }
+  function mRptRenderSheet() {
+    var body = el('m-report-sheet-body');
+    var rep = memberReportState.report;
+    if (!body || !rep || !rep.payload) return false;
+    body.innerHTML = rptRenderHtml(rep.payload, {
+      beforeUrl: rep.photoBeforeUrl || '',
+      afterUrl: rep.photoAfterUrl || '',
+      allowReload: !demoForced
+    });
+    var imgs = body.querySelectorAll('img[data-rpt-photo]');
+    Array.prototype.forEach.call(imgs, function (im) {
+      im.addEventListener('error', function () {
+        var rbtn = el('m-report-refresh-photos');
+        if (rbtn) rbtn.hidden = false;
+      });
+    });
+    var rbtn = el('m-report-refresh-photos');
+    if (rbtn) rbtn.addEventListener('click', function () { mRptLoad({ force: true }).then(mRptRenderSheet); });
+    return true;
+  }
+  function mRptOpenSheet() {
+    if (!memberReportState.report) return false;
+    mRptRenderSheet();
+    var sheet = el('m-report-sheet');
+    if (sheet) sheet.hidden = false;
+    return true;
+  }
+  function mRptCloseSheet() {
+    var sheet = el('m-report-sheet');
+    if (sheet) sheet.hidden = true;
+    return true;
+  }
+  function mRptLoad(opts) {
+    var o = opts || {};
+    if (demoForced) {
+      memberReportState = { loaded: true, report: mRptDemoData(), busy: false };
+      mRptRenderCard();
+      return Promise.resolve({ ok: true, demo: true, report: memberReportState.report });
+    }
+    var m = curMember();
+    if (!cloudOn() || !m || !appState.linked) {
+      mRptClear();
+      return Promise.resolve({ ok: false, skipped: true });
+    }
+    if (memberReportState.busy && !o.force) return Promise.resolve({ ok: false, busy: true });
+    memberReportState.busy = true;
+    var pin = typeof pinStored === 'function' ? (pinStored(m) || '') : '';
+    var key = String(cloudCfg.key || '').trim();
+    return fetch(cloudCfg.url + '/functions/v1/member-report', {
+      method: 'POST',
+      headers: {
+        'apikey': key,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        client_id: m.id,
+        checkin_token: m.checkinToken || '',
+        pin: pin
+      })
+    }).then(function (res) {
+      memberReportState.busy = false;
+      if (!res.ok) {
+        mRptClear();
+        return { ok: false, status: res.status };
+      }
+      return res.json().then(function (d) {
+        if (d && d.ok === true && d.report && d.report.published === true) {
+          // Client-side defense-in-depth: strip any forbidden key if ever returned
+          var cleanPayload = Object.assign({}, d.report.payload);
+          RPT_FORBIDDEN_KEYS.forEach(function (fk) { delete cleanPayload[fk]; });
+          memberReportState = {
+            loaded: true,
+            report: Object.assign({}, d.report, { payload: cleanPayload }),
+            busy: false
+          };
+          mRptRenderCard();
+          return { ok: true, report: memberReportState.report };
+        }
+        mRptClear();
+        return { ok: false, status: 404 };
+      });
+    }).catch(function () {
+      memberReportState.busy = false;
+      mRptClear();
+      return { ok: false, reason: 'network' };
+    });
+  }
+  function mRptBindEvents() {
+    var card = el('m-report-card');
+    if (card) card.addEventListener('click', mRptOpenSheet);
+    var closeBtn = el('m-report-sheet-close');
+    if (closeBtn) closeBtn.addEventListener('click', mRptCloseSheet);
+    document.addEventListener('keydown', function (e) {
+      var sheet = el('m-report-sheet');
+      if (e && e.key === 'Escape' && sheet && !sheet.hidden) mRptCloseSheet();
+    });
+  }
+  mRptBindEvents();
+
   window.MCT = {
     getState: function () { return appState; },
     getMember: function () { return curMember(); },
@@ -8066,6 +8992,23 @@
       connected: function () { return fsConnected; },
       ratioText: function () { var r = el('m-fs-ratio'); return r && r.hidden === false ? String(r.textContent || '') : ''; }
     },
+    report: {
+      isCheckinRecord: rptIsCheckin,
+      buildPayload: rptBuildPayload,
+      matchPrLifts: rptMatchPrLifts,
+      computeVolumeGrowth: rptComputeVolumeGrowth,
+      validateNoSecrets: rptValidateNoSecrets,
+      renderHtml: rptRenderHtml,
+      load: mRptLoad,
+      open: mRptOpenSheet,
+      close: mRptCloseSheet,
+      clear: mRptClear,
+      renderCard: mRptRenderCard,
+      renderSheet: mRptRenderSheet,
+      demoReport: mRptDemoData,
+      state: function () { return memberReportState; },
+      isVisible: function () { var c = el('m-report-card'); return !!c && c.hidden === false; }
+    },
     cloud: {
       config: function () { return cloudCfg; },
       save: saveCloudConfig,
@@ -8085,5 +9028,16 @@
   }
 })();
 </script>
+
+<!-- V1.01 회원 리포트 전체화면 시트 -->
+<div class="m-report-sheet" id="m-report-sheet" role="dialog" aria-modal="true" aria-label="성과 리포트" hidden>
+  <div class="m-report-sheet-inner">
+    <div class="m-report-sheet-bar">
+      <h2>📊 내 리포트</h2>
+      <button class="icon-btn" id="m-report-sheet-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div id="m-report-sheet-body"></div>
+  </div>
+</div>
 </body>
 </html>
