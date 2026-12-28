@@ -35,6 +35,13 @@ check('confirmed address, floor, hours, phone, and map URLs are present', () => 
   assert.match(html, /target="_blank"\s+rel="noopener"/);
 });
 
+check('secondary link to pt.html (trainer intro & reviews) is present once', () => {
+  const links = html.match(/href="pt\.html"/g) || [];
+  assert.equal(links.length, 1, `expected 1 pt.html link, got ${links.length}`);
+  assert.ok(html.includes('>송보민 트레이너 소개 · 후기 보기 →</a>'));
+  assert.match(html, /class="btn-secondary pt-link"\s+href="pt\.html"/);
+});
+
 check('no external scripts, stylesheets, iframes, or font CDNs', () => {
   assert.ok(!/<script[^>]+src=/i.test(html));
   assert.ok(!/<link[^>]+href=["']https?:/i.test(html));
