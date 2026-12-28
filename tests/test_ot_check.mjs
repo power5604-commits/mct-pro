@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const html = fs.readFileSync(path.join(REPO, 'ot-check.html'), 'utf8');
 const checkin = fs.readFileSync(path.join(REPO, 'checkin.html'), 'utf8');
+const pt = fs.readFileSync(path.join(REPO, 'pt.html'), 'utf8');
 
 let passed = 0;
 let failed = 0;
@@ -21,7 +22,7 @@ function check(name, fn) {
 }
 
 check('forbidden words and legacy ad/link remnants are absent (including comments)', () => {
-  const re = /치료|완치|진단|강요|무조건|100%|보장|해결|압박스타킹|보디빌딩|2030|40[~∼]60대|1층|checkin\.html|퇴근할 때 종아리 붓기|무료 체크 시간대 고르기|#22C55E/i;
+  const re = /치료|완치|진단|강요|무조건|100%|보장|해결|압박스타킹|보디빌딩|2030|40[~∼]60대|1층|checkin\.html|퇴근할 때 종아리 붓기|무료 체크 시간대 고르기/i;
   const match = html.match(re);
   assert.equal(match, null, `Found forbidden token: ${match && match[0]}`);
 });
@@ -109,16 +110,34 @@ check('INSERT headers and payload exclude forbidden server columns', () => {
   }
 });
 
-check('MCT green theme and accessibility basics are configured', () => {
-  assert.ok(html.includes('#0d6f68'));
-  assert.ok(html.includes('#0a5852'));
-  assert.ok(html.includes('#FAF8F4'));
+check('MCT dark + green brand palette (pt-common.css dark tokens) is applied', () => {
+  for (const tok of ['--paper: #101310', '--card: #181c18', '--card-2: #222822', '--ink: #eef2ec', '--ink-soft: #b7c1b8', '--ink-faint: #9aa596', '--line: #2b332a', '--line-2: #3a453a', '--mct: #22c55e', '--mct-hover: #16a34a', '--mct-soft: rgba(34, 197, 94, .14)', '--mct-line: rgba(34, 197, 94, .40)', '--err: #fca5a5', '--err-bg: rgba(239, 68, 68, .12)', '--err-line: rgba(239, 68, 68, .45)']) {
+    assert.ok(html.includes(tok), `Missing dark palette token: ${tok}`);
+  }
+  assert.ok(html.includes('background: var(--cta-bg)'), 'primary CTA gradient not applied');
+  assert.ok(html.includes('color: var(--mct-ink)'), 'CTA ink #052e16 not applied');
+  assert.ok(/linear-gradient\(135deg, #22c55e, #16a34a\)/.test(html), 'CTA gradient mismatch');
+  assert.ok(html.includes('content="#101310"'), 'theme-color meta not #101310');
+  assert.ok(html.includes('name="color-scheme" content="dark"'), 'color-scheme meta missing');
+  assert.ok(html.includes('color-scheme: dark'), 'color-scheme CSS missing');
+  for (const old of ['#0d6f68', '#0a5852', '#FAF8F4', '#EAF4F3', '#B7DBD8', '#A4262C', '#FDF2F2', '#D98286', '#EAE5DC', '#BFC6C0', '#677068', '13, 111, 104']) {
+    assert.ok(!html.includes(old), `Legacy light palette color remains: ${old}`);
+  }
+});
+
+check('ot-check accessibility and layout basics are preserved', () => {
+  assert.ok(html.includes('font-size: 17.5px'));
   assert.ok(html.includes('word-break: keep-all'));
   assert.ok(html.includes('viewport-fit=cover'));
   assert.ok(html.includes('env(safe-area-inset-bottom)'));
   assert.ok(html.includes('prefers-reduced-motion'));
   assert.ok(html.includes('aria-live="polite"'));
   assert.ok(html.includes('<form id="ot-form"'));
+});
+
+check('pt.html address reads 2층 and no legacy 1층 remains', () => {
+  assert.ok(!/1층/.test(pt), 'pt.html still contains 1층');
+  assert.ok(pt.includes('서울 서대문구 성산로 565, 2층 MCT GYM'));
 });
 
 console.log(`\n[test_ot_check.mjs] Passed: ${passed}, Failed: ${failed}`);

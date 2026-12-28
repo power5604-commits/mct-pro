@@ -5,26 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>신촌 1회 무료 체형 체크 | MCT GYM 신촌점 · 송보민 트레이너</title>
   <meta name="description" content="신촌 · 이대 · 연대 근처에서 운동이 처음이신가요? 누구나 부담 없이 받을 수 있는 1:1 대면 무료 체형 체크 안내와 한 화면 신청. 서울 서대문구 성산로 565, 2층 MCT GYM 신촌점." />
-  <meta name="theme-color" content="#FAF8F4" />
+  <meta name="theme-color" content="#101310" />
+  <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="신촌 1회 무료 체형 체크 | MCT GYM 신촌점 · 송보민 트레이너" />
   <meta property="og:description" content="신촌 · 이대 · 연대 1:1 대면 무료 체형 체크. 체성분 확인 · 자세·체형 체크 · 목표 설정 상담을 한 화면에서 간편하게 신청해 보세요." />
   <meta property="og:image" content="https://power5604-commits.github.io/mct-pro/assets/img/ot-check-center.jpg" />
   <style>
     :root {
-      --paper: #FAF8F4;
-      --card: #FFFFFF;
-      --ink: #1F2420;
-      --ink-soft: #434A44;
-      --ink-faint: #575F58;
-      --line: #DDD8CE;
-      --mct: #0d6f68;
-      --mct-hover: #0a5852;
-      --mct-soft: #EAF4F3;
-      --mct-line: #B7DBD8;
-      --err: #A4262C;
-      --err-bg: #FDF2F2;
-      --err-line: #D98286;
+      color-scheme: dark;
+      --paper: #101310;
+      --card: #181c18;
+      --card-2: #222822;
+      --surface: #1c221c;
+      --chip: rgba(255, 255, 255, .06);
+      --ink: #eef2ec;
+      --ink-soft: #b7c1b8;
+      --ink-faint: #9aa596;
+      --line: #2b332a;
+      --line-2: #3a453a;
+      --mct: #22c55e;
+      --mct-hover: #16a34a;
+      --mct-ink: #052e16;
+      --mct-soft: rgba(34, 197, 94, .14);
+      --mct-line: rgba(34, 197, 94, .40);
+      --mct-ring: rgba(34, 197, 94, .55);
+      --cta-bg: linear-gradient(135deg, #22c55e, #16a34a);
+      --cta-bg-hover: linear-gradient(135deg, #2ad06a, #1db85a);
+      --err: #fca5a5;
+      --err-bg: rgba(239, 68, 68, .12);
+      --err-line: rgba(239, 68, 68, .45);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -47,6 +57,8 @@
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
     }
+
+    ::selection { background: var(--mct); color: var(--mct-ink); }
 
     .wrap {
       display: flex;
@@ -103,7 +115,7 @@
       border-radius: 18px;
       overflow: hidden;
       border: 1px solid var(--line);
-      background: #EAE5DC;
+      background: #0c0f0d;
       display: flex;
       flex-direction: column;
       align-items: stretch;
@@ -140,16 +152,17 @@
       min-height: 52px;
       padding: 12px 18px;
       border-radius: 14px;
-      background: var(--mct);
-      color: #FFFFFF;
+      background: var(--cta-bg);
+      color: var(--mct-ink);
       font-size: 18px;
       font-weight: 700;
       text-decoration: none;
       text-align: center;
+      box-shadow: 0 12px 28px -12px rgba(22, 163, 74, .55);
     }
-    .hero-jump:hover { background: var(--mct-hover); }
+    .hero-jump:hover { background: var(--cta-bg-hover); }
     .hero-jump:focus-visible {
-      outline: 3px solid rgba(13, 111, 104, 0.45);
+      outline: 3px solid var(--mct-ring);
       outline-offset: 3px;
     }
 
@@ -195,7 +208,7 @@
       gap: 10px;
       padding: 12px 14px;
       border-radius: 14px;
-      background: var(--paper);
+      background: var(--surface);
       border: 1px solid var(--line);
       font-size: 17.5px;
       font-weight: 600;
@@ -286,7 +299,7 @@
       margin: 10px 0 0;
       padding: 12px 14px;
       border-radius: 14px;
-      background: var(--paper);
+      background: var(--surface);
       border: 1px solid var(--line);
       font-size: 17px;
       font-weight: 700;
@@ -328,7 +341,7 @@
     }
     .btn-map:hover { background: var(--mct-soft); }
     .btn-map:focus-visible {
-      outline: 3px solid rgba(13, 111, 104, 0.45);
+      outline: 3px solid var(--mct-ring);
       outline-offset: 2px;
     }
 
@@ -346,7 +359,7 @@
       text-underline-offset: 3px;
     }
     .tel-link:focus-visible {
-      outline: 3px solid rgba(13, 111, 104, 0.45);
+      outline: 3px solid var(--mct-ring);
       outline-offset: 2px;
     }
 
@@ -381,8 +394,8 @@
       min-height: 52px;
       padding: 13px 15px;
       border-radius: 14px;
-      border: 1.5px solid #BFC6C0;
-      background: #FFFFFF;
+      border: 1.5px solid var(--line-2);
+      background: var(--card-2);
       color: var(--ink);
       font: inherit;
       font-size: 18px;
@@ -396,12 +409,12 @@
     input[type="text"]::placeholder,
     input[type="tel"]::placeholder,
     textarea::placeholder {
-      color: #677068;
+      color: var(--ink-faint);
     }
     input[type="text"]:focus,
     input[type="tel"]:focus,
     textarea:focus {
-      outline: 3px solid rgba(13, 111, 104, 0.3);
+      outline: 3px solid var(--mct-ring);
       border-color: var(--mct);
     }
     .is-invalid {
@@ -427,8 +440,8 @@
       min-height: 48px;
       padding: 11px 16px;
       border-radius: 14px;
-      border: 1.5px solid #BFC6C0;
-      background: #FFFFFF;
+      border: 1.5px solid var(--line-2);
+      background: var(--chip);
       color: var(--ink);
       font: inherit;
       font-size: 17px;
@@ -436,15 +449,15 @@
       line-height: 1.2;
       cursor: pointer;
     }
-    .chip:hover { border-color: var(--mct); }
+    .chip:hover { border-color: var(--mct); color: var(--mct); }
     .chip.selected,
     .chip[aria-pressed="true"] {
       background: var(--mct);
       border-color: var(--mct);
-      color: #FFFFFF;
+      color: var(--mct-ink);
     }
     .chip:focus-visible {
-      outline: 3px solid rgba(13, 111, 104, 0.45);
+      outline: 3px solid var(--mct-ring);
       outline-offset: 2px;
     }
 
@@ -455,8 +468,8 @@
       min-height: 48px;
       padding: 14px;
       border-radius: 14px;
-      border: 1.5px solid var(--line);
-      background: var(--paper);
+      border: 1.5px solid var(--line-2);
+      background: var(--surface);
       cursor: pointer;
     }
     .consent-box.is-error {
@@ -472,7 +485,7 @@
       cursor: pointer;
     }
     .consent-box input[type="checkbox"]:focus-visible {
-      outline: 3px solid rgba(13, 111, 104, 0.45);
+      outline: 3px solid var(--mct-ring);
       outline-offset: 2px;
     }
     .consent-tx {
@@ -497,21 +510,22 @@
       padding: 14px 20px;
       border: 0;
       border-radius: 16px;
-      background: var(--mct);
-      color: #FFFFFF;
+      background: var(--cta-bg);
+      color: var(--mct-ink);
       font: inherit;
       font-size: 19px;
       font-weight: 800;
       letter-spacing: -0.02em;
       cursor: pointer;
+      box-shadow: 0 12px 28px -12px rgba(22, 163, 74, .55);
     }
-    .btn-primary:hover { background: var(--mct-hover); }
+    .btn-primary:hover { background: var(--cta-bg-hover); }
     .btn-primary:disabled {
       opacity: 0.65;
       cursor: not-allowed;
     }
     .btn-primary:focus-visible {
-      outline: 3px solid rgba(13, 111, 104, 0.45);
+      outline: 3px solid var(--mct-ring);
       outline-offset: 3px;
     }
 
@@ -533,7 +547,7 @@
     }
     .btn-secondary:hover { background: var(--mct-soft); }
     .btn-secondary:focus-visible {
-      outline: 3px solid rgba(13, 111, 104, 0.45);
+      outline: 3px solid var(--mct-ring);
       outline-offset: 2px;
     }
     .pt-link { margin-top: 14px; }
@@ -607,7 +621,7 @@
       margin: 0;
       padding: 14px;
       border-radius: 14px;
-      background: var(--paper);
+      background: var(--surface);
       border: 1px solid var(--line);
       font-size: 17px;
       line-height: 1.55;
