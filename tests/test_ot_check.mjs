@@ -21,7 +21,7 @@ function check(name, fn) {
 }
 
 check('forbidden words and legacy ad/link remnants are absent (including comments)', () => {
-  const re = /치료|완치|진단|강요|무조건|100%|보장|해결|압박스타킹|보디빌딩|2030|1층|checkin\.html|퇴근할 때 종아리 붓기|무료 체크 시간대 고르기|#22C55E/i;
+  const re = /치료|완치|진단|강요|무조건|100%|보장|해결|압박스타킹|보디빌딩|2030|40[~∼]60대|1층|checkin\.html|퇴근할 때 종아리 붓기|무료 체크 시간대 고르기|#22C55E/i;
   const match = html.match(re);
   assert.equal(match, null, `Found forbidden token: ${match && match[0]}`);
 });
