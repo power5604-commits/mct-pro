@@ -8867,12 +8867,18 @@
     if (card) card.addEventListener('click', mRptOpenSheet);
     var closeBtn = el('m-report-sheet-close');
     if (closeBtn) closeBtn.addEventListener('click', mRptCloseSheet);
+    var sheet = el('m-report-sheet');
+    if (sheet) sheet.addEventListener('click', function (e) { if (e && e.target === sheet) mRptCloseSheet(); });
     document.addEventListener('keydown', function (e) {
       var sheet = el('m-report-sheet');
       if (e && e.key === 'Escape' && sheet && !sheet.hidden) mRptCloseSheet();
     });
   }
-  mRptBindEvents();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mRptBindEvents);
+  } else {
+    mRptBindEvents();
+  }
 
   window.MCT = {
     getState: function () { return appState; },
