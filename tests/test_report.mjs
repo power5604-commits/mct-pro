@@ -355,7 +355,7 @@ await test('buildPayload handles single weight, zero workouts (no divide-by-zero
   assert.ok(p.closingMessage.includes('이어 갈 수 있어요'));
   const html = trRpt.renderHtml(p);
   assert.ok(html.includes('기록 없음'));
-  assert.ok(html.includes('졸업 리포트'));
+  assert.ok(html.includes('성과 리포트'));
 });
 
 await test('renewal vs graduation modes produce distinct closing copy', () => {

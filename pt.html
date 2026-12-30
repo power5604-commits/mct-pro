@@ -41,9 +41,156 @@
   <style>
     .contact-links .contact-link:last-child,
     .contact-channels a:last-child { grid-column: 1 / -1; }
+
+    /* V1.04 scoped tactile buttons & typography (does not affect cases.html) */
+    body.page-pt .pair-card p,
+    body.page-pt .pair-list li,
+    body.page-pt .feature p,
+    body.page-pt .checkin-demo .demo-desc,
+    body.page-pt .flow-step p,
+    body.page-pt .service-card .service-sub,
+    body.page-pt .service-list li,
+    body.page-pt .service-quote,
+    body.page-pt .case-sub,
+    body.page-pt .faq-item p,
+    body.page-pt .policy-list span,
+    body.page-pt .preview-cta p {
+      font-size: 15px;
+      line-height: 1.62;
+    }
+
+    body.page-pt .note,
+    body.page-pt .feature .tag,
+    body.page-pt .flow-step .flow-tag,
+    body.page-pt .j-step span,
+    body.page-pt .pair-foot,
+    body.page-pt .hero .fineprint,
+    body.page-pt .hero-caption span,
+    body.page-pt .price-card .price-note,
+    body.page-pt .hero .chip,
+    body.page-pt .hero-assure,
+    body.page-pt .lv2-grid span,
+    body.page-pt .blog-card span,
+    body.page-pt .footer-brand p,
+    body.page-pt .footer-meta,
+    body.page-pt .visit-item b,
+    body.page-pt .location-list b {
+      font-size: 13px;
+    }
+
+    body.page-pt .btn {
+      transition: transform 70ms ease, box-shadow 70ms ease, border-color 120ms ease, background 120ms ease, color 120ms ease;
+    }
+    body.page-pt .btn-primary {
+      box-shadow: 0 4px 0 #0f7a37;
+    }
+    body.page-pt .btn-primary:hover {
+      transform: none;
+      filter: brightness(1.04);
+      box-shadow: 0 4px 0 #0f7a37;
+    }
+    body.page-pt .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0f7a37;
+    }
+
+    body.page-pt .btn-ghost {
+      box-shadow: 0 3px 0 rgba(0, 0, 0, .42);
+    }
+    html[data-theme="light"] body.page-pt .btn-ghost {
+      box-shadow: 0 3px 0 rgba(23, 26, 22, .20);
+    }
+    body.page-pt .btn-ghost:hover {
+      transform: none;
+    }
+    body.page-pt .btn-ghost:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, .42);
+    }
+    html[data-theme="light"] body.page-pt .btn-ghost:active {
+      box-shadow: 0 1px 0 rgba(23, 26, 22, .20);
+    }
+
+    body.page-pt .btn-soft {
+      box-shadow: 0 3px 0 rgba(22, 163, 74, .45);
+    }
+    body.page-pt .btn-soft:hover {
+      transform: none;
+    }
+    body.page-pt .btn-soft:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(22, 163, 74, .45);
+    }
+
+    body.page-pt .pill-btn,
+    body.page-pt .ohsa-view-btn,
+    body.page-pt .ohsa-member-btn,
+    body.page-pt .theme-btn {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 70ms ease, box-shadow 70ms ease, border-color 120ms ease, background 120ms ease, color 120ms ease;
+    }
+    body.page-pt .pill-btn,
+    body.page-pt .ohsa-view-btn {
+      box-shadow: 0 2px 0 rgba(0, 0, 0, .28);
+    }
+    body.page-pt .pill-btn[aria-pressed="true"],
+    body.page-pt .ohsa-view-btn[aria-selected="true"],
+    body.page-pt .ohsa-member-btn[aria-selected="true"] {
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, .28);
+      transform: translateY(1px);
+    }
+    body.page-pt .pill-btn:active,
+    body.page-pt .ohsa-view-btn:active,
+    body.page-pt .theme-btn:active {
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, .25);
+    }
+
+    body.page-pt .page-version {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-3);
+      letter-spacing: .02em;
+    }
+
+    @media (max-width: 900px) {
+      body.page-pt .hero-grid { padding: 0 14px 20px; }
+      body.page-pt .hero-copy { gap: 8px; }
+      body.page-pt .hero-assure { font-size: 13px; padding: 5px 10px; }
+      body.page-pt .hero-cta { gap: 8px; }
+      body.page-pt .hero-cta .btn {
+        min-height: 54px;
+        height: auto;
+        padding: 8px 6px;
+        font-size: 15px;
+        line-height: 1.2;
+        gap: 4px;
+        border-radius: 14px;
+        white-space: normal;
+        text-align: center;
+      }
+      body.page-pt .hero .chip { font-size: 13px; padding: 4px 9px; }
+      body.page-pt .hero .fineprint { font-size: 13px; }
+    }
+
+    @media (max-width: 420px) {
+      body.page-pt .hero-cta .btn {
+        min-height: 54px;
+        padding: 8px 5px;
+        font-size: 15px;
+        gap: 3px;
+      }
+    }
+
+    @media print {
+      .page-version { display: none !important; }
+    }
   </style>
 </head>
-<body>
+<body class="page-pt">
 <a class="skip-link" href="#main">본문 바로가기</a>
 
 <header class="site-header">
@@ -435,6 +582,7 @@
       <div>본 페이지의 체형·인바디 자료는 회원 동의하에 촬영·측정한 비식별 자료입니다.</div>
       <div>환불·휴회·유효기간: 소비자분쟁해결기준 및 센터 규정에 따라 잔여 회차 기준 환불, 사전 협의 시 휴회 가능. 등록 전 계약서로 상세 내용을 고지합니다.</div>
       <div>개인정보 안내: 무료 OT·상담 신청 시 이름·전화번호·운동 설문을 무료 OT·PT 상담 연락 및 사전 분석 목적으로만 수집·이용합니다.</div>
+      <div class="page-version">MCT PRO · V1.04</div>
     </div>
   </div>
 </footer>
