@@ -7,9 +7,9 @@
 //
 // 인증 (verify_jwt = false, 함수 안에서 직접 검증)
 //   · 회원은 Supabase Auth JWT 가 없다. 체크인 링크의 client_id + x-checkin-token
-//     (+ PIN 잠금 회원이면 x-member-pin)을 기존 RPC get_member_checkin_profile 로
-//     검증해, 삭제 회원 · 토큰 불일치 · PIN 불일치 · PIN 5회 실패 잠금을
-//     회원 체크인 화면과 똑같이 적용한다.
+//     (+ PIN 잠금 회원이면 x-member-pin)을 비회전 인증 전용 RPC verify_member_checkin_auth 로
+//     검증해, 브라우저 세션을 회전·무효화하지 않으면서 삭제 회원 · 토큰 불일치 · PIN 불일치 ·
+//     PIN 5회 실패 잠금을 회원 체크인 화면과 똑같이 적용한다.
 //   · RPC 는 anon/authenticated 에만 EXECUTE 가 있어서 SUPABASE_ANON_KEY 로 호출한다.
 //     (함수는 SECURITY DEFINER 이고 토큰·PIN 이 맞아야만 ok:true 를 돌려준다)
 //   · 실패는 모두 401 (unauthorized / pin_required / pin_locked) 로 응답한다.
@@ -245,7 +245,7 @@ async function verifyMemberAuth(clientId: string, token: string, pin: string): P
 
   let res: Response;
   try {
-    res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_member_checkin_profile`, {
+    res = await fetch(`${supabaseUrl}/rest/v1/rpc/verify_member_checkin_auth`, {
       method: "POST",
       headers,
       body: JSON.stringify({ p_cid: clientId, p_token: token, p_pin: pin || null }),

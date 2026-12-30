@@ -2,8 +2,9 @@
 // MCT PRO V1.01 · member-report Edge Function (초안 — 배포 전 검수용)
 // ----------------------------------------------------------------------------
 // 역할:
-//   · 회원 체크인 링크(client_id + checkin_token + pin)를 기존 RPC
-//     `get_member_checkin_profile(p_cid, p_token, p_pin)` 으로 검증한다.
+//   · 회원 체크인 링크(client_id + checkin_token + pin)를 비회전 인증 전용 RPC
+//     `verify_member_checkin_auth(p_cid, p_token, p_pin)` 으로 검증해 브라우저 세션을
+//     회전·무효화하지 않는다.
 //   · 인증 통과(ok:true) 시에만 public.pt_reports 의 최신 published=true 리포트
 //     1건의 화이트리스트 payload 와 비공개 버킷 `pt-reports` 사진의 2분(120초)
 //     서명 URL 을 발급해 반환한다.
@@ -185,7 +186,7 @@ async function readJsonObject(req: Request): Promise<Record<string, any> | null>
 }
 
 // ---------------------------------------------------------------------------
-// 회원 인증 (기존 RPC get_member_checkin_profile 재사용)
+// 회원 인증 (비회전 인증 전용 RPC verify_member_checkin_auth 사용)
 // ---------------------------------------------------------------------------
 async function verifyMemberAuth(
   supabaseUrl: string,
@@ -202,7 +203,7 @@ async function verifyMemberAuth(
 
   let res: Response;
   try {
-    res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_member_checkin_profile`, {
+    res = await fetch(`${supabaseUrl}/rest/v1/rpc/verify_member_checkin_auth`, {
       method: "POST",
       headers,
       body: JSON.stringify({

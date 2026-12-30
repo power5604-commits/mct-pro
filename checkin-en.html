@@ -3416,6 +3416,9 @@
   var checkinDate = todayISO();
   var toastTimer = null;
   var cloudBusy = false;
+  var pullStateByMember = {};
+  var PULL_EMPTY_FAIL_MSG = 'Could not load trainer records. Please refresh.';
+  var PULL_WORKOUT_GUARD_MSG = 'Could not verify trainer records, so workout overwrite was skipped. Please refresh and save again.';
   // Built-in cloud (trainer Supabase): used for sync when nothing is saved on this device
   var DEFAULT_SB = { url: 'https://mygdlijzebbyjbkthrcc.supabase.co', key: 'sb_publishable_qkAa8_hK2jMUwuFu2RZWoA_W-cmbNvh' };
   var cloudCfg = { url: '', key: '' };
@@ -3665,7 +3668,7 @@
     });
   }
 
-  function buildCheckinRow(m, rec) {
+  function buildCheckinRow(m, rec, opts) {
     var steps = logSteps(rec);
     var row = {
       client_id: m.id,
@@ -3684,9 +3687,10 @@
       video_url: safeLink(rec.videoUrl) || null,
       period: rec.period === true,
       renewal_intent: rec.renewalIntent || m.renewalIntent || null,
-      workouts: woExportWorkouts(m),
       source: rec.source === 'trainer' ? 'trainer' : 'member'
     };
+    // Include workouts only for workout-save paths (or explicit callers) so check-in saves never overwrite server workouts
+    if (!(opts && opts.includeWorkouts === false)) row.workouts = woExportWorkouts(m);
     // Include meals only when it is an array — legacy records and workout-only upserts never touch the meals column
     if (Array.isArray(rec.meals)) row.meals = normalizeMealList(rec.meals);
     return row;
@@ -3730,16 +3734,181 @@
       });
     });
   }
-  function cloudUpsertCheckin(m, rec) {
+  function memberHasLocalHistory(m) {
+    if (!m || typeof m !== 'object') return false;
+    if (Array.isArray(m.logs) && m.logs.length > 0) return true;
+    if (Array.isArray(m.dailyLogs) && m.dailyLogs.length > 0) return true;
+    if (m.workouts && typeof m.workouts === 'object') {
+      for (var i = 0; i < WO_KEYS.length; i++) {
+        if (Array.isArray(m.workouts[WO_KEYS[i]]) && m.workouts[WO_KEYS[i]].length > 0) return true;
+      }
+    }
+    return false;
+  }
+  function memberHasSyncedHistory(m) {
+    if (!m || typeof m !== 'object') return false;
+    var st = getPullState(m.id);
+    if (st && st.hasRows === true) return true;
+    if (Array.isArray(m.logs)) {
+      for (var i = 0; i < m.logs.length; i++) {
+        var l = m.logs[i];
+        if (l && (l.fromCloud === true || tsOf(l.syncedAt) > 0)) return true;
+      }
+    }
+    return false;
+  }
+  function woMarkPending(m, id) {
+    if (!m || !id) return;
+    if (!m.woPendingIds || typeof m.woPendingIds !== 'object') m.woPendingIds = {};
+    m.woPendingIds[String(id)] = true;
+  }
+  function woUnmarkPending(m, id) {
+    if (!m || !id || !m.woPendingIds || typeof m.woPendingIds !== 'object') return;
+    delete m.woPendingIds[String(id)];
+  }
+  function woClearPendingFromExport(m, exported) {
+    if (!m || !exported || !m.woPendingIds || typeof m.woPendingIds !== 'object') return;
+    WO_KEYS.forEach(function (k) {
+      (Array.isArray(exported[k]) ? exported[k] : []).forEach(function (w) {
+        if (w && w.id) delete m.woPendingIds[String(w.id)];
+      });
+    });
+    (Array.isArray(exported.dailyLogs) ? exported.dailyLogs : []).forEach(function (p) {
+      if (p && p.id) delete m.woPendingIds[String(p.id)];
+    });
+  }
+  function makePullEmptyError() {
+    var err = new Error(PULL_EMPTY_FAIL_MSG);
+    err.status = 401;
+    err.code = 'empty_suspicious';
+    return err;
+  }
+  function setPullState(memberId, status, hasRows, hasWorkouts, reason) {
+    if (!memberId) return;
+    pullStateByMember[memberId] = {
+      status: status,
+      hasRows: !!hasRows,
+      hasWorkouts: !!hasWorkouts,
+      at: Date.now(),
+      reason: String(reason || '')
+    };
+  }
+  function getPullState(memberId) {
+    var id = memberId || (curMember() && curMember().id) || '';
+    return id && pullStateByMember[id] ? pullStateByMember[id] : null;
+  }
+  function refreshMemberSessionOnce(m) {
+    if (!m || !m.id) return Promise.resolve(false);
+    setSessStored(m, '');
+    if (typeof refreshProfile !== 'function') return Promise.resolve(false);
+    return refreshProfile(m).then(function (r) {
+      return !!(r && r.ok && sessStored(m));
+    }).catch(function () { return false; });
+  }
+  function ensureFreshWorkoutsBeforePush(m) {
+    var mid = m && m.id;
+    var prev = getPullState(mid);
+    var didRefresh = false;
+    var refreshedOk = false;
+    var hasLocal = memberHasLocalHistory(m);
+    var hasSynced = memberHasSyncedHistory(m);
+    function fetchTopWorkouts() {
+      return cloudFetch(
+        '/rest/v1/' + CLOUD_TABLE +
+        '?select=client_id,log_date,workouts,updated_at&client_id=eq.' + encodeURIComponent(mid) +
+        '&workouts=not.is.null&order=updated_at.desc&limit=3',
+        { headers: cloudHeaders(m) }
+      ).then(function (data) { return Array.isArray(data) ? data : []; });
+    }
+    function fetchRowProbe() {
+      return cloudFetch(
+        '/rest/v1/' + CLOUD_TABLE +
+        '?select=client_id,log_date&client_id=eq.' + encodeURIComponent(mid) + '&limit=1',
+        { headers: cloudHeaders(m) }
+      ).then(function (data) { return Array.isArray(data) ? data : []; });
+    }
+    function attempt() {
+      return fetchTopWorkouts().then(function (rows) {
+        if (rows.length > 0) {
+          rows.slice().reverse().forEach(function (row) {
+            if (row && row.workouts) woMergeCloudWorkoutsSafe(m, row.workouts);
+          });
+          saveState();
+          if (curMember() && curMember().id === mid && !workoutEditingElement()) woRenderList();
+          setPullState(mid, 'ok', true, true, '');
+          return { ok: true };
+        }
+        // Never trust cached hasWorkouts:false; always run a fresh row probe to verify session validity
+        return fetchRowProbe().then(function (probe) {
+          if (probe.length > 0) {
+            setPullState(mid, 'ok', true, false, '');
+            return { ok: true };
+          }
+          // On empty response, refresh session once and retry to distinguish stale 200 [] from a genuinely empty server
+          if (!didRefresh) {
+            didRefresh = true;
+            return refreshMemberSessionOnce(m).then(function (ok) {
+              if (ok) {
+                refreshedOk = true;
+                return attempt();
+              }
+              if (hasLocal || hasSynced || (prev && prev.status === 'failed')) {
+                setPullState(mid, 'failed', false, false, 'empty_suspicious');
+                return { ok: false, reason: 'pull-failed' };
+              }
+              setPullState(mid, 'failed', false, false, 'session-refresh-failed');
+              return { ok: false, reason: 'pull-failed' };
+            });
+          }
+          if (refreshedOk && prev && prev.status === 'ok' && prev.hasRows === false && !hasSynced) {
+            setPullState(mid, 'ok', false, false, '');
+            return { ok: true };
+          }
+          if (hasLocal || hasSynced || (prev && prev.status !== 'ok') || (prev && prev.hasRows === true)) {
+            setPullState(mid, 'failed', false, false, 'empty_suspicious');
+            return { ok: false, reason: 'pull-failed' };
+          }
+          setPullState(mid, 'ok', false, false, '');
+          return { ok: true };
+        });
+      }).catch(function (err) {
+        if (!didRefresh && err && (err.status === 401 || err.status === 403)) {
+          didRefresh = true;
+          return refreshMemberSessionOnce(m).then(function (ok) {
+            if (ok) {
+              refreshedOk = true;
+              return attempt();
+            }
+            setPullState(mid, 'failed', false, false, (err && err.message) || 'pull-failed');
+            return { ok: false, reason: 'pull-failed' };
+          });
+        }
+        setPullState(mid, 'failed', false, false, (err && err.message) || 'pull-failed');
+        return { ok: false, reason: 'pull-failed' };
+      });
+    }
+    return attempt();
+  }
+  function cloudUpsertCheckin(m, rec, opts) {
     if (!cloudLinked()) return Promise.resolve({ ok: false, skipped: true, reason: 'not-linked' });
-    var row = buildCheckinRow(m, rec);
-    return cloudWithSessionRetry(m, function () {
-      return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
-        method: 'POST',
-        headers: cloudHeaders(m, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-        body: JSON.stringify([row])
-      }).then(function (data) {
-        return { ok: true, row: row, data: data };
+    var sendWorkouts = !(opts && opts.includeWorkouts === false);
+    var prep = sendWorkouts ? ensureFreshWorkoutsBeforePush(m) : Promise.resolve({ ok: true });
+    return prep.then(function (pre) {
+      if (!pre || !pre.ok) return { ok: false, skipped: true, reason: (pre && pre.reason) || 'pull-failed' };
+      var row = buildCheckinRow(m, rec, { includeWorkouts: sendWorkouts });
+      var sentWorkouts = sendWorkouts ? JSON.parse(JSON.stringify(row.workouts)) : null;
+      return cloudWithSessionRetry(m, function () {
+        return cloudFetch('/rest/v1/' + CLOUD_TABLE + '?on_conflict=client_id,log_date', {
+          method: 'POST',
+          headers: cloudHeaders(m, { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+          body: JSON.stringify([row])
+        }).then(function (data) {
+          if (sentWorkouts) {
+            woClearPendingFromExport(m, sentWorkouts);
+            saveState();
+          }
+          return { ok: true, row: row, data: data };
+        });
       });
     });
   }
@@ -3747,13 +3916,65 @@
   function cloudPullCheckins() {
     var m = curMember();
     if (!cloudOn() || !m) return Promise.resolve([]);
-    return cloudWithSessionRetry(m, function () {
+    var mid = m.id;
+    var didRefresh = false;
+    var hasLocal = memberHasLocalHistory(m);
+    function attempt() {
       return cloudFetch(
         '/rest/v1/' + CLOUD_TABLE +
         '?select=client_id,client_name,log_date,weight,steps,kcal,carbs,protein,fat,macros,meals,condition,memo,renewal_intent,source,updated_at,workouts,video_url,period' +
-        '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(m.id),
+        '&order=log_date.desc&limit=90&client_id=eq.' + encodeURIComponent(mid),
         { headers: cloudHeaders(m) }
-      ).then(function (data) { return Array.isArray(data) ? data : []; });
+      ).then(function (data) {
+        var rows = Array.isArray(data) ? data : [];
+        if (rows.length > 0) {
+          setPullState(mid, 'ok', true, rows.some(function (r) { return !!(r && r.workouts); }), '');
+          return rows;
+        }
+        // Empty 200 [] while local history exists suggests an invalidated session: refresh once and retry
+        var shouldRetryEmpty = hasLocal || !sessStored(m) || (typeof profileBootWait !== 'undefined' && profileBootWait);
+        if (!didRefresh && shouldRetryEmpty) {
+          didRefresh = true;
+          return refreshMemberSessionOnce(m).then(function (ok) {
+            if (ok) return attempt();
+            if (hasLocal) {
+              var errNoSess = makePullEmptyError();
+              setPullState(mid, 'failed', false, false, errNoSess.code);
+              throw errNoSess;
+            }
+            setPullState(mid, 'ok', false, false, '');
+            return [];
+          });
+        }
+        if (hasLocal) {
+          var errEmpty = makePullEmptyError();
+          setPullState(mid, 'failed', false, false, errEmpty.code);
+          throw errEmpty;
+        }
+        setPullState(mid, 'ok', false, false, '');
+        return [];
+      }).catch(function (err) {
+        if (!didRefresh && err && (err.status === 401 || err.status === 403) && err.code !== 'empty_suspicious') {
+          didRefresh = true;
+          return refreshMemberSessionOnce(m).then(function (ok) {
+            if (ok) return attempt();
+            setPullState(mid, 'failed', false, false, (err && err.message) || 'pull-failed');
+            throw err;
+          });
+        }
+        if (!(err && err.code === 'empty_suspicious')) {
+          setPullState(mid, 'failed', false, false, (err && err.message) || 'pull-failed');
+        }
+        throw err;
+      });
+    }
+    return attempt();
+  }
+  function cloudPullCheckinsResult() {
+    return cloudPullCheckins().then(function (rows) {
+      return { ok: true, rows: rows };
+    }).catch(function (err) {
+      return { ok: false, rows: [], reason: (err && (err.code || err.message)) || 'pull-failed' };
     });
   }
 
@@ -3773,7 +3994,7 @@
     (rows || []).forEach(function (row) {
       if (!row || !row.log_date) return;
       if (row.client_id && row.client_id !== m.id) return;
-      if (row.workouts) woMergeWorkouts(m, row.workouts);
+      if (row.workouts) woMergeCloudWorkoutsSafe(m, row.workouts);
       var date = String(row.log_date).slice(0, 10);
       var cloudTs = tsOf(row.updated_at);
       var exist = logOf(m, date);
@@ -3848,8 +4069,11 @@
       if (!silent) showToast('Load complete · ' + res.added + ' new / ' + res.updated + ' updated');
       return { ok: true, added: res.added, updated: res.updated, rows: rows.length };
     }).catch(function (err) {
-      if (!silent) showToast('Sync failed: ' + err.message);
-      return { ok: false, reason: err.message };
+      var isEmptyFail = !!(err && err.code === 'empty_suspicious');
+      setMemberCloudStatus(PULL_EMPTY_FAIL_MSG);
+      if (isEmptyFail) showToast(PULL_EMPTY_FAIL_MSG);
+      else if (!silent) showToast('Sync failed: ' + err.message);
+      return { ok: false, reason: isEmptyFail ? err.code : err.message, pullFailed: true };
     }).then(function (r) {
       cloudBusy = false;
       updateRefreshButtons();
@@ -4543,6 +4767,7 @@
     var existed = woDailyExists(m, d);
     var legacyTag = existed ? woDailyTagOf(m, d) : '';
     var page = woDailyPageFor(m, d, true);
+    if (!existed) woMarkPending(m, page.id);
     if (!page.tag && legacyTag) page.tag = legacyTag;
     page.updatedAt = Date.now();
     woPersist();
@@ -4559,7 +4784,7 @@
     // Every merged page on the same date must be tombstoned so an older page cannot come back
     var samePages = (Array.isArray(m.dailyLogs) ? m.dailyLogs : []).filter(function (p) { return p && p.date === d; });
     if (samePages.length) {
-      samePages.forEach(function (p) { p.deleted = true; p.updatedAt = now; });
+      samePages.forEach(function (p) { p.deleted = true; p.updatedAt = now; woUnmarkPending(m, p.id); });
     } else {
       if (!Array.isArray(m.dailyLogs)) m.dailyLogs = [];
       m.dailyLogs.push({ id: 'dl_' + newToken().slice(0, 8), date: d, tag: '', createdAt: now, updatedAt: now, deleted: true });
@@ -4568,7 +4793,7 @@
       ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
         if (!w || w.deleted === true) return;
         var wd = String(w.date || '').slice(0, 10);
-        if (wd === d) { w.deleted = true; w.updatedAt = now; }
+        if (wd === d) { w.deleted = true; w.updatedAt = now; woUnmarkPending(m, w.id); }
       });
     });
     deleteArmedDate = '';
@@ -4609,7 +4834,9 @@
     var items = prescribedForSession(m, s);
     if (!items.length) return 0;
     var date = selDate();
+    var dateExisted = woDailyExists(m, date);
     var page = woDailyPageFor(m, date, true);
+    if (!dateExisted) woMarkPending(m, page.id);
     page.updatedAt = Date.now();
     var tag = page.tag || '';
     if (!tag && items[0] && items[0].cat && DAILY_TAGS.indexOf(String(items[0].cat)) >= 0) {
@@ -5087,7 +5314,9 @@
     var raw = String(text || '').trim();
     if (!raw) return false;
     var date = clampLogDate(o.date || selDate());
+    var dateExisted = woDailyExists(m, date);
     var page = woDailyPageFor(m, date, true);
+    if (!dateExisted) woMarkPending(m, page.id);
     page.updatedAt = Date.now();
     var tag = page.tag || woDailyTagOf(m, date) || '';
     var cat = o.cat || tag || '';
@@ -5126,6 +5355,7 @@
     if (!Array.isArray(m.workouts.daily)) m.workouts.daily = [];
     woSyncSummary(m, rec);
     m.workouts.daily.push(rec);
+    woMarkPending(m, rec.id);
     if (o.silent !== true) {
       woPersist();
       woRefresh();
@@ -5213,7 +5443,7 @@
     }
     woSetWorkoutStatus('Sending the workout log to your trainer…', '');
     var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, macros: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
-    return cloudUpsertCheckin(m, rec).then(function (res) {
+    return cloudUpsertCheckin(m, rec, { includeWorkouts: true }).then(function (res) {
       if (res && res.ok) {
         var target = logOf(m, day);
         if (target) { if (!syncLocalSavedAt(target, res)) target.syncedAt = Date.now(); saveState(); }
@@ -5221,6 +5451,12 @@
         showToast('Workout log saved and synced to your trainer');
         setMemberCloudStatus('Workout log saved and synced to your trainer');
         return { ok: true, synced: true };
+      }
+      if (res && res.skipped && res.reason === 'pull-failed') {
+        woSetWorkoutStatus(PULL_WORKOUT_GUARD_MSG, 'warn');
+        showToast(PULL_EMPTY_FAIL_MSG);
+        setMemberCloudStatus(PULL_WORKOUT_GUARD_MSG);
+        return { ok: false, synced: false, skipped: true, reason: 'pull-failed' };
       }
       woSetWorkoutStatus('Workout log saved · cloud sync will retry later', 'warn');
       showToast('Workout log saved');
@@ -5244,6 +5480,7 @@
     if (!w) return false;
     w.deleted = true;
     w.updatedAt = Date.now();
+    woUnmarkPending(m, w.id);
     woPersist();
     woRefresh();
     return true;
@@ -5476,6 +5713,56 @@
       if (!m.weekDone || !m.weekDone.week || String(wd.week) >= String(m.weekDone.week)) m.weekDone = wd;
     }
   }
+  // Keep woMergeById deletion rules (tombstones and snapAt > lt omissions) intact;
+  // protect only items newly created on this device and never yet synced (woPendingIds)
+  function woMergeCloudWorkoutsSafe(m, remote) {
+    if (!m || !remote || typeof remote !== 'object') return;
+    if (!m.workouts || typeof m.workouts !== 'object') m.workouts = { daily: [], two: [], twox2: [], three: [] };
+    var pending = (m.woPendingIds && typeof m.woPendingIds === 'object') ? m.woPendingIds : {};
+    var pendingLocalById = {};
+    WO_KEYS.forEach(function (k) {
+      ((m.workouts && m.workouts[k]) || []).forEach(function (w) {
+        if (w && w.id && w.deleted !== true && pending[w.id] === true) pendingLocalById[w.id] = { key: k, rec: w };
+      });
+    });
+    var pendingDaysById = {};
+    (Array.isArray(m.dailyLogs) ? m.dailyLogs : []).forEach(function (p) {
+      if (p && p.id && p.deleted !== true && pending[p.id] === true) pendingDaysById[p.id] = p;
+    });
+    woMergeWorkouts(m, remote);
+    var remoteIds = {};
+    WO_KEYS.forEach(function (k) {
+      (Array.isArray(remote[k]) ? remote[k] : []).forEach(function (rw) {
+        if (rw && rw.id) {
+          remoteIds[rw.id] = true;
+          woUnmarkPending(m, rw.id);
+        }
+      });
+    });
+    Object.keys(pendingLocalById).forEach(function (id) {
+      if (remoteIds[id]) return;
+      var keep = pendingLocalById[id];
+      var arr = m.workouts[keep.key] || (m.workouts[keep.key] = []);
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return;
+      arr.push(keep.rec);
+    });
+    if (Array.isArray(remote.dailyLogs)) {
+      var remoteDayIds = {};
+      remote.dailyLogs.forEach(function (rw) {
+        if (rw && rw.id) {
+          remoteDayIds[rw.id] = true;
+          woUnmarkPending(m, rw.id);
+        }
+      });
+      if (!Array.isArray(m.dailyLogs)) m.dailyLogs = [];
+      Object.keys(pendingDaysById).forEach(function (id) {
+        if (remoteDayIds[id]) return;
+        for (var j = 0; j < m.dailyLogs.length; j++) if (m.dailyLogs[j] && m.dailyLogs[j].id === id) return;
+        m.dailyLogs.push(pendingDaysById[id]);
+      });
+      m.dailyLogs = woDedupeDailyLogs(m.dailyLogs);
+    }
+  }
 
   // C_WO_BIND
   function woBindEvents() {
@@ -5637,8 +5924,9 @@
     var day = selDate();
     if (!woHasDataForDate(m, day)) return;
     var rec = logOf(m, day) || { date: day, weight: null, sleep: '', cond: '', neat: '', steps: null, kcal: null, macros: null, memo: '', renewalIntent: m.renewalIntent || '', savedAt: Date.now(), source: 'member' };
-    cloudUpsertCheckin(m, rec).then(function (res) {
+    cloudUpsertCheckin(m, rec, { includeWorkouts: true }).then(function (res) {
       if (res && res.ok) setMemberCloudStatus('Workout log saved to the cloud too.');
+      else if (res && res.skipped && res.reason === 'pull-failed') setMemberCloudStatus(PULL_WORKOUT_GUARD_MSG);
     }).catch(function () {});
   }
   WO_REFRESH = function () {
@@ -5749,7 +6037,7 @@
       setMemberCloudStatus(PERIOD_T.sending);
       periodSaveChain = periodSaveChain.then(function () {
         if (seq !== periodSaveSeq) return null;
-        return cloudUpsertCheckin(m, snap).then(function (res) {
+        return cloudUpsertCheckin(m, snap, { includeWorkouts: false }).then(function (res) {
           if (seq !== periodSaveSeq) return;
           if (res && res.ok) {
             if (syncLocalSavedAt(rec, res)) saveState();
@@ -6568,7 +6856,7 @@
     showToast(existed ? (dateLabel() + ' check-in updated (no duplicate saved)')
       : (cloudLinked() ? 'Saved! Reflected on the trainer screen right away.' : 'Saved on this device.'));
     setMemberCloudStatus(cloudLinked() ? 'Sending to cloud…' : '');
-    cloudUpsertCheckin(m, rec).then(function (res) {
+    cloudUpsertCheckin(m, rec, { includeWorkouts: false }).then(function (res) {
       if (res.ok) {
         var todayRec = logOf(m, date) || rec;
         if (!syncLocalSavedAt(todayRec, res)) todayRec.syncedAt = Date.now();
@@ -6580,7 +6868,7 @@
     }).catch(function (err) {
       setMemberCloudStatus('Cloud upload failed · ' + err.message);
     });
-    return { ok: true, record: rec, duplicate: existed, row: buildCheckinRow(m, rec) };
+    return { ok: true, record: rec, duplicate: existed, row: buildCheckinRow(m, rec, { includeWorkouts: false }) };
   }
 
   function setIntent(key) {
@@ -6597,7 +6885,7 @@
     renderMember();
     showToast('Renewal intent · ' + intentLabel(key));
     if (t && cloudLinked()) {
-      cloudUpsertCheckin(m, t).then(function (res) {
+      cloudUpsertCheckin(m, t, { includeWorkouts: false }).then(function (res) {
         if (res.ok) {
           if (syncLocalSavedAt(t, res)) saveState();
           setMemberCloudStatus('Renewal intent sent to cloud too.');
@@ -7332,6 +7620,7 @@
   var PIN_SESSION_PREFIX = 'mct_checkin_pin_v1_';
   var SESS_TOKEN_PREFIX = 'mct_checkin_sess_v1_';
   var profileBusy = false;
+  var profilePromiseByMember = {};
 
   function pinKeyOf(m) { return PIN_SESSION_PREFIX + String((m && m.id) || ''); }
   function pinStored(m) {
@@ -7747,7 +8036,9 @@
     var weight = homeworkWeightOf(m, p);
     var name = prescribedTitle(p);
     var date = selDate();
+    var dateExisted = woDailyExists(m, date);
     var page = woDailyPageFor(m, date, true);
+    if (!dateExisted) woMarkPending(m, page.id);
     page.updatedAt = Date.now();
     var rec = prescribedTodayRecord(m, p);
     if (rec) {
@@ -7838,40 +8129,56 @@
       return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
     });
   }
-  function refreshProfile() {
-    var m = curMember();
-    if (!cloudOn() || !m || !appState.linked) return Promise.resolve({ ok: false, reason: 'not-linked' });
-    if (profileBusy) return Promise.resolve({ ok: false, reason: 'busy' });
+  function refreshProfile(targetMember) {
+    var m = targetMember || curMember();
+    if (!cloudOn() || !m || !m.id || !appState.linked) return Promise.resolve({ ok: false, reason: 'not-linked' });
+    var mid = m.id;
+    if (profilePromiseByMember[mid]) return profilePromiseByMember[mid];
     profileBusy = true;
     var pin = pinStored(m);
-    return fetchProfile(m, pin).then(function (d) {
-      profileBusy = false;
+    var p = fetchProfile(m, pin).then(function (d) {
+      delete profilePromiseByMember[mid];
+      profileBusy = Object.keys(profilePromiseByMember).length > 0;
+      var isCurrent = !!(curMember() && curMember().id === mid);
       if (d && d.ok) {
         if (d.session_token) setSessStored(m, d.session_token);
-        lockPinGate(false);
-        applyProfile(m, d);
-        setMemberCloudStatus('Loaded the latest goals and prescriptions from your trainer.');
-        if (m.profileSyncPending && m.profile) syncMemberProfile(m);
-        mRptLoad();
+        if (isCurrent) {
+          lockPinGate(false);
+          applyProfile(m, d);
+          setMemberCloudStatus('Loaded the latest goals and prescriptions from your trainer.');
+          if (m.profileSyncPending && m.profile) syncMemberProfile(m);
+          mRptLoad();
+        }
         return { ok: true, profile: profileOf(d) };
       }
       if (d && d.pin_required) {
         setPinStored(m, '');
         setSessStored(m, '');
-        lockPinGate(true);
-        if (d.locked) setPinStatus('Wrong PIN entered 5 times. Please try again in 5 minutes.', 'warn');
-        setMemberCloudStatus('Enter your PIN to load the latest goals and prescriptions.');
-        var hint = el('m-pin-hint');
-        if (hint) hint.hidden = false;
+        if (isCurrent) {
+          lockPinGate(true);
+          if (d.locked) setPinStatus('Wrong PIN entered 5 times. Please try again in 5 minutes.', 'warn');
+          setMemberCloudStatus('Enter your PIN to load the latest goals and prescriptions.');
+          var hint = el('m-pin-hint');
+          if (hint) hint.hidden = false;
+        }
         return { ok: false, reason: d.locked ? 'locked' : 'pin' };
       }
       if (d && d.error === 'not_found') {
         // This device's check-in token no longer matches the server (link reissued etc.) — keep the gate locked and ask for a fresh link (H6)
-        setPinStatus('This check-in link is out of date. Ask your trainer for a new check-in link.', 'warn');
+        if (isCurrent) setPinStatus('This check-in link is out of date. Ask your trainer for a new check-in link.', 'warn');
         return { ok: false, reason: 'not_found' };
       }
       return { ok: false, reason: (d && (d.reason || d.error)) || 'fail' };
-    }).then(function (r) { profileBootFinished(r); return r; });
+    }).catch(function (err) {
+      delete profilePromiseByMember[mid];
+      profileBusy = Object.keys(profilePromiseByMember).length > 0;
+      return { ok: false, reason: (err && err.message) || 'fail' };
+    }).then(function (r) {
+      if (curMember() && curMember().id === mid) profileBootFinished(r);
+      return r;
+    });
+    profilePromiseByMember[mid] = p;
+    return p;
   }
   function renderOptCheckin() {
     var m = curMember();
@@ -9106,6 +9413,8 @@
       refresh: manualRefresh,
       upsert: cloudUpsertCheckin,
       pullRows: cloudPullCheckins,
+      pullResult: cloudPullCheckinsResult,
+      pullState: getPullState,
       merge: mergeCloudRows
     }
   };

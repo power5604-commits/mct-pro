@@ -553,6 +553,9 @@ if (edgeMod && typeof edgeMod.handleMemberReportRequest === 'function') {
       const sc = scenarios[i];
       globalThis.fetch = async (u) => {
         if (String(u).includes('/rpc/get_member_checkin_profile')) {
+          throw new Error('member-report must NOT call rotating get_member_checkin_profile');
+        }
+        if (String(u).includes('/rpc/verify_member_checkin_auth')) {
           return new Response(JSON.stringify(sc.rpc), { status: 200 });
         }
         return new Response(JSON.stringify(sc.rows), { status: 200 });
@@ -583,7 +586,10 @@ if (edgeMod && typeof edgeMod.handleMemberReportRequest === 'function') {
     globalThis.fetch = async (u, init) => {
       const urlStr = String(u);
       if (urlStr.includes('/rpc/get_member_checkin_profile')) {
-        return new Response(JSON.stringify({ ok: true, profile: { id: cid } }), { status: 200 });
+        throw new Error('member-report must NOT call rotating get_member_checkin_profile');
+      }
+      if (urlStr.includes('/rpc/verify_member_checkin_auth')) {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
       }
       if (urlStr.includes('/rest/v1/pt_reports')) {
         return new Response(JSON.stringify([{
