@@ -280,8 +280,9 @@
     position: relative; border-radius: 12px; overflow: hidden; min-width: 0;
     background: var(--surface-2); border: 1.5px dashed var(--line); aspect-ratio: 3 / 4;
   }
-  .photo-slot[data-group="ohsa"] { aspect-ratio: 4 / 3; }
+  .photo-slot[data-group="ohsa"] { aspect-ratio: 3 / 4; }
   .photo-slot.has-photo { border-style: solid; border-color: var(--accent); background: #101310; }
+  .photo-slot.is-guide-adjust { box-shadow: 0 0 0 2.5px var(--accent); }
   .photo-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
   .photo-pick {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -290,12 +291,12 @@
   .photo-cam { font-size: 18px; line-height: 1; }
   .photo-name { font-size: 12px; font-weight: 900; color: var(--ink); }
   .photo-hint { font-size: 9.5px; font-weight: 700; color: var(--muted); }
-  .photo-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+  .photo-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #101310; display: block; cursor: pointer; }
   .photo-slot.has-photo .photo-pick {
-    inset: auto auto 6px 6px; flex-direction: row; gap: 4px; padding: 3px 8px;
-    background: rgba(23, 26, 22, 0.74); border-radius: 999px; color: #ffffff;
+    inset: 6px auto auto 6px; flex-direction: row; gap: 4px; padding: 2px 7px;
+    background: rgba(23, 26, 22, 0.78); border-radius: 999px; color: #ffffff; z-index: 2;
   }
-  .photo-slot.has-photo .photo-pick .photo-name { color: #ffffff; font-size: 10.5px; }
+  .photo-slot.has-photo .photo-pick .photo-name { color: #ffffff; font-size: 10px; }
   .photo-slot.has-photo .photo-cam,
   .photo-slot.has-photo .photo-hint { display: none; }
   .photo-remove {
@@ -309,6 +310,122 @@
     background: rgba(16, 19, 16, 0.68); color: #ffffff; font-size: 11px; font-weight: 800;
   }
   .photo-note { margin: 8px 2px 0; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+
+  /* ---------- guide lines & adjustment panel ---------- */
+  .photo-section-head { align-items: center; flex-wrap: wrap; }
+  .guide-open-btn {
+    min-height: 44px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--accent); background: var(--surface); color: var(--accent-ink);
+    font-size: 12px; font-weight: 900; white-space: nowrap; flex: none;
+  }
+  .guide-open-btn[aria-expanded="true"] { background: var(--accent); color: #ffffff; }
+  .guide-overlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .photo-slot.is-guide-adjust .guide-overlay { pointer-events: auto; touch-action: none; }
+  .guide-rect { position: absolute; overflow: visible; pointer-events: none; }
+  .photo-slot.is-guide-adjust .guide-rect { pointer-events: auto; }
+  .guide-line { position: absolute; pointer-events: none; }
+  .photo-slot.is-guide-adjust .guide-line { pointer-events: auto; }
+  .guide-line.guide-v { top: 0; bottom: 0; width: 22px; transform: translateX(-50%); cursor: ew-resize; }
+  .guide-line.guide-h { left: 0; right: 0; height: 22px; transform: translateY(-50%); cursor: ns-resize; }
+  .guide-line::before {
+    content: ""; position: absolute; display: block;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.92);
+  }
+  .guide-line.guide-v::before {
+    top: 0; bottom: 0; left: 50%; width: 0; transform: translateX(-50%);
+    border-left: 2px dashed #22c55e;
+  }
+  .guide-line.guide-h::before {
+    left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-50%);
+    background: var(--guide-color, #f59e0b);
+  }
+  .guide-line.is-active::before { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.98); }
+  .guide-k-shoulder { --guide-color: #f59e0b; }
+  .guide-k-pelvis { --guide-color: #0ea5e9; }
+  .guide-k-knee { --guide-color: #a855f7; }
+  .guide-tag {
+    position: absolute; font-size: 9px; font-weight: 900; line-height: 1.25;
+    padding: 1px 4px; border-radius: 4px; color: #ffffff;
+    background: var(--guide-color, #16a34a);
+    white-space: nowrap; pointer-events: none;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+  }
+  .guide-line.guide-v .guide-tag { left: 50%; top: 6px; transform: translateX(-50%); --guide-color: #16a34a; }
+  .photo-slot.has-photo .photo-remove { z-index: 3; }
+  .guide-line.guide-h .guide-tag { right: 3px; top: 50%; transform: translateY(-100%); }
+  .guide-panel {
+    margin-top: 9px; padding: 12px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--accent); box-shadow: var(--shadow);
+  }
+  .guide-panel-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 8px; }
+  .guide-panel-head strong { font-size: 13px; font-weight: 900; }
+  .guide-panel-head small { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .guide-row-label { display: block; font-size: 11px; font-weight: 800; color: var(--muted); margin: 8px 0 5px; }
+  .guide-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .guide-chip {
+    min-height: 44px; padding: 0 10px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;
+    white-space: nowrap;
+  }
+  .guide-chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .guide-chip.has-on::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .guide-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--guide-color, #16a34a); }
+  .guide-toggle {
+    min-height: 44px; padding: 0 10px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .guide-toggle[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .guide-adjust-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+  .guide-nudge-btn {
+    min-width: 44px; min-height: 44px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font-size: 16px; font-weight: 900; display: grid; place-items: center; padding: 0;
+  }
+  .guide-nudge-btn:disabled { opacity: 0.35; cursor: default; }
+  .guide-reset-btn {
+    min-height: 44px; padding: 0 12px; border-radius: 12px; margin-left: auto;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: 12px; font-weight: 800; white-space: nowrap;
+  }
+  .guide-readout { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); margin-top: 6px; }
+  .guide-panel :focus-visible, .guide-open-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .oneliner-input { min-height: 68px; }
+  .save-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+  .save-row .copy-btn { margin-bottom: 0; min-height: 54px; padding: 8px 6px; font-size: 12.5px; line-height: 1.3; word-break: keep-all; overflow-wrap: break-word; }
+  .save-row .print-pdf-btn { grid-column: 1 / -1; background: var(--surface); border-color: var(--line); color: var(--ink); min-height: 48px; }
+  .save-row .print-pdf-btn:active { background: var(--surface-2); }
+  .pdf-hint { margin: 0 2px 10px; font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; }
+
+  /* ---------- image preview fallback sheet ---------- */
+  .preview-sheet {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(16, 19, 16, 0.72);
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+  .preview-sheet-body {
+    width: 100%; max-width: 520px; max-height: 92vh; overflow: auto;
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 20px; padding: 16px 14px 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  .preview-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .preview-sheet-head h3 { margin: 0; font-size: 16px; font-weight: 900; letter-spacing: -0.02em; }
+  .preview-sheet-msg { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.5; }
+  .preview-sheet-sub { margin: 0 0 10px; font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+  .preview-img-wrap {
+    border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+    background: var(--surface-2); margin-bottom: 12px; text-align: center;
+  }
+  .preview-img-wrap img { display: block; max-width: 100%; max-height: 52vh; width: auto; height: auto; margin: 0 auto; }
+  .preview-sheet-actions { display: grid; gap: 8px; }
+  .preview-sheet-actions .copy-btn,
+  .preview-sheet-actions .ghost-btn { margin-bottom: 0; min-height: 48px; font-size: 14px; }
+  @media (min-width: 700px) {
+    .preview-sheet { align-items: center; }
+  }
 
   /* ---------- step 3 : diagnostic sheet ---------- */
   .diag-card {
@@ -373,11 +490,11 @@
   .diag-photo-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .diag-photo { position: relative; margin: 0; border-radius: 12px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
   .diag-photo-grid.cols-3 .diag-photo { aspect-ratio: 3 / 4; }
-  .diag-photo-grid.cols-2 .diag-photo { aspect-ratio: 4 / 3; }
-  .diag-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .diag-photo-grid.cols-2 .diag-photo { aspect-ratio: 3 / 4; }
+  .diag-photo img { width: 100%; height: 100%; object-fit: contain; background: var(--surface-2); display: block; }
   .diag-photo figcaption {
-    position: absolute; left: 6px; bottom: 6px; background: rgba(23, 26, 22, 0.74); color: #ffffff;
-    border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 800; line-height: 1.4;
+    position: absolute; left: 6px; top: 6px; bottom: auto; background: rgba(23, 26, 22, 0.78); color: #ffffff;
+    border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 800; line-height: 1.4; z-index: 2;
   }
   .diag-footer { margin-top: 13px; padding-top: 10px; border-top: 1px dashed var(--line); text-align: center; font-size: 11.5px; font-weight: 900; color: var(--muted); letter-spacing: 0.01em; }
 
@@ -473,7 +590,84 @@
     .diag-memo { font-size: 14px; }
     .diag-footer { font-size: 13px; }
     .copy-btn, .primary-btn, .ghost-btn { font-size: 16px; min-height: 58px; }
+    .save-row .copy-btn { font-size: 15px; min-height: 56px; }
     .convert-state, .convert-note { font-size: 12.5px; }
+  }
+
+  /* ---------- print / A4 PDF ---------- */
+  @page { size: A4 portrait; margin: 10mm; }
+  @media print {
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f3f5f2;
+      --ink: #111411;
+      --muted: #4b5548;
+      --line: #cfd6cc;
+      --accent: #16a34a;
+      --accent-2: #15803d;
+      --accent-soft: #dcfce7;
+      --accent-ink: #14532d;
+      --good: #16a34a;
+      --good-soft: #dcfce7;
+      --good-ink: #14532d;
+      --warn: #ea580c;
+      --warn-soft: #ffedd5;
+      --warn-ink: #9a3412;
+      --bad: #dc2626;
+      --bad-soft: #fee2e2;
+      --bad-ink: #991b1b;
+    }
+    html, body {
+      background: #ffffff !important;
+      color: #111411 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .wrap { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+    .ot-head, #stepbar, #privacy-strip, #inquiry-banner, .page-foot, #toast,
+    #step-1, #step-2, .photo-section, #guide-panel,
+    #copy-summary, #save-image-btn, #save-photo-btn, #print-pdf-btn, .save-row, .pdf-hint,
+    #share-fallback, #convert-btn, #convert-state, #convert-note, #convert-result, #step3-back,
+    #prio-chips, .diag-section h3 small, [role="dialog"], input, textarea, select {
+      display: none !important;
+    }
+    /* Keep #step-3 printable even when hidden; hidden child sections stay suppressed by [hidden]. */
+    #step-3 { display: block !important; }
+    [hidden] { display: none !important; }
+    .diag-card {
+      box-shadow: none !important;
+      border: 1px solid #cfd6cc !important;
+      border-radius: 14px !important;
+      background: #ffffff !important;
+      color: #111411 !important;
+      margin: 0 !important;
+      padding: 16px 16px 12px !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .diag-card::before, .st-badge, .goal-badge, .diag-kcal, .diag-macros span,
+    .diag-memo, .diag-photo, .guide-overlay, .guide-line, .guide-line::before, .guide-tag, .prio-list li::before {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .diag-head, .diag-who, .diag-nutri, .diag-section,
+    .diag-photo-group, .diag-photo, #diag-memo-wrap, #diag-oneliner-wrap {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .diag-photo-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+    .diag-photo-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+    .diag-photo-grid.cols-3 .diag-photo,
+    .diag-photo-grid.cols-2 .diag-photo { aspect-ratio: 3 / 4 !important; }
+    .diag-photo img { object-fit: contain !important; background: #f3f5f2 !important; }
+    .diag-meta, .diag-date, .diag-status-note, .diag-photo-group h4, .diag-footer,
+    .diag-kcal small, .diag-macros small, .diag-section h3 small {
+      font-size: 10.5px !important;
+    }
+    .diag-status-name, .diag-memo, .diag-status-row { font-size: 11.5px !important; }
+    .diag-status-row { padding: 6px 9px !important; }
+    .guide-overlay { display: block !important; }
   }
 </style>
 </head>
@@ -579,15 +773,20 @@
       <div class="photo-section" id="photo-section" aria-label="자세·동작 사진 첨부">
         <div class="photo-section-head">
           <strong>📸 자세·동작 사진 첨부 <small>선택</small></strong>
-          <small>탭해서 촬영·앨범 선택</small>
+          <button type="button" class="guide-open-btn" id="guide-panel-toggle" aria-expanded="false" aria-controls="guide-panel">📏 기준선 조정</button>
         </div>
         <div id="photo-groups"></div>
+        <div class="guide-panel" id="guide-panel" hidden aria-label="자세 기준선 조정 패널"></div>
         <p class="photo-note">사진은 이 화면에서만 쓰이고 서버에 저장되지 않아요. 진단표 이미지·공유에만 포함돼요.</p>
       </div>
 
       <div class="card">
         <label class="field-label" for="coach-note">💬 종합 코칭 메모 <small>선택</small></label>
         <textarea id="coach-note" class="input textarea" maxlength="300" rows="3" placeholder="오늘 OT에서 전달할 핵심 포인트 · 다음에 이어갈 과제"></textarea>
+      </div>
+      <div class="card" id="oneliner-card">
+        <label class="field-label" for="ot-oneliner">오티 한줄평 / 전할 말</label>
+        <textarea id="ot-oneliner" class="input textarea oneliner-input" maxlength="120" rows="2" placeholder="회원에게 한 줄로 전할 말 (예: 오늘 자세 진짜 좋아지셨어요. 내일은 상체 가볍게 가요!)"></textarea>
       </div>
       <div class="step-actions">
         <button type="button" class="ghost-btn" id="to-step-1">← 이전</button>
@@ -635,13 +834,22 @@
           <h3>💬 코칭 메모</h3>
           <p class="diag-memo" id="diag-memo"></p>
         </div>
+        <div class="diag-section" id="diag-oneliner-wrap" hidden>
+          <h3>✍️ 오티 한줄평 / 전할 말</h3>
+          <p class="diag-memo diag-oneliner" id="diag-oneliner"></p>
+        </div>
         <div class="diag-footer">MCT GYM 신촌점 · 송보민 트레이너</div>
       </article>
 
       <div class="convert-result" id="convert-result" hidden></div>
 
       <button type="button" class="copy-btn" id="copy-summary">📋 카톡용 요약 복사</button>
-      <button type="button" class="copy-btn save-img-btn" id="save-image-btn">🖼️ 진단표 이미지 저장 / 공유</button>
+      <div class="save-row">
+        <button type="button" class="copy-btn save-img-btn" id="save-image-btn">🖼️ 진단표 이미지 저장 / 공유</button>
+        <button type="button" class="copy-btn save-img-btn" id="save-photo-btn">⚡ 사진 바로 저장</button>
+        <button type="button" class="copy-btn print-pdf-btn" id="print-pdf-btn">📄 PDF로 저장</button>
+      </div>
+      <p class="pdf-hint">인쇄 화면에서 &ldquo;PDF로 저장&rdquo;을 선택하면 A4 PDF로 저장할 수 있어요.</p>
       <div class="share-fallback" id="share-fallback" hidden>
         <p class="share-fallback-msg" id="share-fallback-msg">공유 시트를 바로 열지 못했어요. 아래 버튼을 한 번 더 탭해 주세요.</p>
         <div class="share-fallback-actions">
@@ -657,6 +865,24 @@
   </main>
 
   <div class="page-foot">MCT PRO · OT 현장 전용 화면 · 회원 명단 미표시</div>
+</div>
+
+<div class="preview-sheet" id="preview-sheet" role="dialog" aria-modal="true" aria-labelledby="preview-sheet-title" hidden>
+  <div class="preview-sheet-body">
+    <div class="preview-sheet-head">
+      <h3 id="preview-sheet-title">🖼️ 진단표 이미지가 준비됐어요</h3>
+    </div>
+    <p class="preview-sheet-msg" id="preview-sheet-msg">이미지를 길게 눌러 「사진 저장」을 눌러 주세요.</p>
+    <p class="preview-sheet-sub" id="preview-sheet-sub">아래 버튼으로 다시 시도할 수 있어요.</p>
+    <div class="preview-img-wrap" id="preview-img-wrap">
+      <img id="preview-sheet-img" alt="오늘의 OT 진단표 미리보기">
+    </div>
+    <div class="preview-sheet-actions">
+      <button type="button" class="copy-btn" id="preview-retry-btn">🔄 다시 시도</button>
+      <button type="button" class="copy-btn save-img-btn" id="preview-share-btn" hidden>📤 공유 시트 열기</button>
+      <button type="button" class="ghost-btn" id="preview-close-btn">✕ 닫기</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -814,6 +1040,15 @@
   var PHOTO_JPEG_QUALITY = 0.85;
   var PHOTO_MAX_BYTES = 60 * 1024 * 1024;
   var DIAG_IMG_SCALE = 2; // 진단표 PNG 고해상도 배율 (720 × 2 = 1440px)
+  var DIAG_MAX_CANVAS_AREA = 16777216; // Safari 캔버스 면적 상한 (약 16.7MP)
+  var GUIDE_DEFAULTS = { v: 0.50, shoulder: 0.28, pelvis: 0.52, knee: 0.78 };
+  var GUIDE_STEP = 0.01;
+  var GUIDE_META = [
+    { key: 'v', axis: 'x', label: '수직 중심선', short: '중심', color: '#22c55e', dash: [6, 4] },
+    { key: 'shoulder', axis: 'y', label: '어깨', short: '어깨', color: '#f59e0b', dash: null },
+    { key: 'pelvis', axis: 'y', label: '골반', short: '골반', color: '#0ea5e9', dash: null },
+    { key: 'knee', axis: 'y', label: '무릎', short: '무릎', color: '#a855f7', dash: null }
+  ];
 
   var INQ_GOAL_LABELS = { diet: '다이어트', posture: '체형교정', strength: '근력·체력', other: '기타' };
   var INQ_TIME_LABELS = {
@@ -833,10 +1068,25 @@
   var checks = {};
   ITEMS.forEach(function (it) { checks[it.id] = { status: '', note: '' }; });
   var coachNote = '';
-  // 사진은 세션 메모리에만 존재한다 (dataUrl·크기·파일명). localStorage·DB·pt_clients에 저장하지 않는다.
+  var otOneLiner = '';
+  // 사진·기준선·한줄평은 세션 메모리에만 존재한다. localStorage·DB·pt_clients에 저장하지 않는다.
   var photoState = {};
   var photoSlotTokens = {};
-  PHOTO_GROUPS.forEach(function (g) { g.slots.forEach(function (s) { photoState[s.id] = null; }); });
+  var guideState = {};
+  var guidePanelOpen = false;
+  var activeGuideSlot = 'posture_front';
+  var activeGuideLine = 'shoulder';
+  var guideDrag = null;
+  PHOTO_GROUPS.forEach(function (g) {
+    g.slots.forEach(function (s) {
+      photoState[s.id] = null;
+      guideState[s.id] = makeDefaultGuides();
+    });
+  });
+  var previewObjectUrl = '';
+  var previewEntry = null;
+  var previewErrorMode = false;
+  var imgOpToken = 0;
   // 진단표 PNG 프리렌더 캐시 — 사용자가 버튼을 탭한 첫 틱에 navigator.share()를 바로 호출하려면 File이 미리 있어야 한다
   var diagPngCache = null;      // { key, blob, file, fileName, width, height }
   var diagPngSeq = 0;
@@ -1250,9 +1500,432 @@
     });
     var cn = el('coach-note');
     if (cn) coachNote = String(cn.value || '').trim().slice(0, 300);
+    var ol = el('ot-oneliner');
+    if (ol) otOneLiner = String(ol.value || '').trim().slice(0, 120);
     return coachNote;
   }
   function coachNoteText() { return String(coachNote || '').trim(); }
+  function oneLinerText() { return String(otOneLiner || '').trim().slice(0, 120); }
+
+  // =========================================================================
+  // 7.4 기준선 상태·좌표 계산 (Step 2 미리보기 · Step 3 진단표 · PNG 공통)
+  // =========================================================================
+  function makeDefaultGuides() {
+    return {
+      v: { on: false, pos: GUIDE_DEFAULTS.v },
+      shoulder: { on: false, pos: GUIDE_DEFAULTS.shoulder },
+      pelvis: { on: false, pos: GUIDE_DEFAULTS.pelvis },
+      knee: { on: false, pos: GUIDE_DEFAULTS.knee }
+    };
+  }
+  function guideLineMeta(key) {
+    for (var i = 0; i < GUIDE_META.length; i++) if (GUIDE_META[i].key === key) return GUIDE_META[i];
+    return null;
+  }
+  function clampGuidePos(val) {
+    var n = Number(val);
+    if (!isFinite(n)) return 0.5;
+    n = Math.max(0, Math.min(1, n));
+    return Math.round(n * 10000) / 10000;
+  }
+  function ensureGuideSlot(slotId) {
+    if (!guideState[slotId]) guideState[slotId] = makeDefaultGuides();
+    return guideState[slotId];
+  }
+  function resetGuidesForSlot(slotId) {
+    if (!photoSlotDef(slotId)) return false;
+    guideState[slotId] = makeDefaultGuides();
+    syncPhotoSlot(slotId);
+    if (guidePanelOpen && activeGuideSlot === slotId) renderGuidePanel();
+    invalidateDiagPng();
+    if (state.step === 3) { renderSummary(); }
+    return true;
+  }
+  function guideSlotSnapshot(slotId) {
+    var g = ensureGuideSlot(slotId);
+    var out = {};
+    GUIDE_META.forEach(function (m) {
+      out[m.key] = { on: !!g[m.key].on, pos: clampGuidePos(g[m.key].pos) };
+    });
+    return out;
+  }
+  function allGuidesSnapshot() {
+    var out = {};
+    PHOTO_GROUPS.forEach(function (gr) {
+      gr.slots.forEach(function (s) { out[s.id] = guideSlotSnapshot(s.id); });
+    });
+    return out;
+  }
+  function slotHasAnyGuide(slotId) {
+    var g = guideState[slotId];
+    if (!g) return false;
+    return GUIDE_META.some(function (m) { return !!(g[m.key] && g[m.key].on); });
+  }
+  function activeGuidesForOps(slotId) {
+    var g = guideState[slotId];
+    if (!g) return [];
+    var out = [];
+    GUIDE_META.forEach(function (m) {
+      if (g[m.key] && g[m.key].on) {
+        out.push({ key: m.key, axis: m.axis, label: m.short, pos: clampGuidePos(g[m.key].pos), color: m.color, dash: m.dash });
+      }
+    });
+    return out;
+  }
+  function guideKeyPart() {
+    var bits = [];
+    PHOTO_GROUPS.forEach(function (gr) {
+      gr.slots.forEach(function (s) {
+        var g = ensureGuideSlot(s.id);
+        var vals = GUIDE_META.map(function (m) {
+          return m.key + ':' + (g[m.key].on ? '1' : '0') + ':' + clampGuidePos(g[m.key].pos).toFixed(4);
+        }).join(',');
+        bits.push(s.id + '{' + vals + '}');
+      });
+    });
+    return bits.join(';');
+  }
+  function diagPhotoRect(op, imgW, imgH) {
+    var boxW = Number(op && op.w) || 1;
+    var boxH = Number(op && op.h) || 1;
+    var boxX = Number(op && op.x) || 0;
+    var boxY = Number(op && op.y) || 0;
+    var iw = Number(imgW) || (op && op.img && (op.img.naturalWidth || op.img.width)) || Number(op && op.iw) || boxW;
+    var ih = Number(imgH) || (op && op.img && (op.img.naturalHeight || op.img.height)) || Number(op && op.ih) || boxH;
+    if (!isFinite(iw) || iw <= 0 || !isFinite(ih) || ih <= 0) { iw = boxW; ih = boxH; }
+    var scale = Math.min(boxW / iw, boxH / ih);
+    var sw = iw * scale;
+    var sh = ih * scale;
+    return {
+      x: boxX + (boxW - sw) / 2,
+      y: boxY + (boxH - sh) / 2,
+      w: sw,
+      h: sh,
+      scale: scale
+    };
+  }
+  function computeGuideLinesForOp(op, imgW, imgH) {
+    var list = op && op.guides;
+    if (!Array.isArray(list) || !list.length) return [];
+    var r = diagPhotoRect(op, imgW, imgH);
+    return list.map(function (g) {
+      var pos = clampGuidePos(g.pos);
+      if (g.axis === 'x') {
+        var gx = r.x + r.w * pos;
+        return { key: g.key, axis: 'x', pos: pos, label: g.label, color: g.color, dash: g.dash, x1: gx, y1: r.y, x2: gx, y2: r.y + r.h };
+      }
+      var gy = r.y + r.h * pos;
+      return { key: g.key, axis: 'y', pos: pos, label: g.label, color: g.color, dash: g.dash, x1: r.x, y1: gy, x2: r.x + r.w, y2: gy };
+    });
+  }
+  function buildGuideOverlayEl(slotId, photo, interactive) {
+    var list = activeGuidesForOps(slotId);
+    if (!list.length) return null;
+    var iw = (photo && (photo.width || (photo.img && (photo.img.naturalWidth || photo.img.width)))) || 0;
+    var ih = (photo && (photo.height || (photo.img && (photo.img.naturalHeight || photo.img.height)))) || 0;
+    var rect = diagPhotoRect({ x: 0, y: 0, w: 3, h: 4, iw: iw, ih: ih }, iw, ih);
+    var overlay = document.createElement('div');
+    overlay.className = 'guide-overlay';
+    overlay.setAttribute('data-guide-slot', slotId);
+
+    var box = document.createElement('div');
+    box.className = 'guide-rect';
+    box.style.left = (rect.x / 3 * 100).toFixed(4) + '%';
+    box.style.top = (rect.y / 4 * 100).toFixed(4) + '%';
+    box.style.width = (rect.w / 3 * 100).toFixed(4) + '%';
+    box.style.height = (rect.h / 4 * 100).toFixed(4) + '%';
+
+    list.forEach(function (g) {
+      var line = document.createElement('div');
+      line.className = 'guide-line ' + (g.axis === 'x' ? 'guide-v' : 'guide-h') + ' guide-k-' + g.key +
+        (interactive && activeGuideLine === g.key ? ' is-active' : '');
+      line.setAttribute('data-guide-line', g.key);
+      line.setAttribute('data-pos', g.pos.toFixed(4));
+      if (g.axis === 'x') line.style.left = (g.pos * 100).toFixed(4) + '%';
+      else line.style.top = (g.pos * 100).toFixed(4) + '%';
+      var tag = document.createElement('span');
+      tag.className = 'guide-tag';
+      tag.textContent = g.label;
+      line.appendChild(tag);
+      if (interactive) {
+        line.addEventListener('pointerdown', function (ev) { startGuideDrag(ev, slotId, g.key, box); });
+        line.addEventListener('click', function (ev) {
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          if (ev && ev.preventDefault) ev.preventDefault();
+        });
+      }
+      box.appendChild(line);
+    });
+    if (interactive) {
+      overlay.addEventListener('click', function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        if (ev && ev.preventDefault) ev.preventDefault();
+      });
+    }
+    overlay.appendChild(box);
+    return overlay;
+  }
+  function startGuideDrag(ev, slotId, lineKey, rectEl) {
+    if (!guidePanelOpen || activeGuideSlot !== slotId) return;
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    activeGuideLine = lineKey;
+    guideDrag = { slotId: slotId, lineKey: lineKey, rectEl: rectEl, pointerId: ev && ev.pointerId };
+    try { if (ev.target && ev.target.setPointerCapture && ev.pointerId !== undefined) ev.target.setPointerCapture(ev.pointerId); } catch (e) {}
+    moveGuideDrag(ev);
+  }
+  function moveGuideDrag(ev) {
+    if (!guideDrag || !ev) return;
+    if (guideDrag.pointerId !== undefined && ev.pointerId !== undefined && ev.pointerId !== guideDrag.pointerId) return;
+    var meta = guideLineMeta(guideDrag.lineKey);
+    if (!meta || !guideDrag.rectEl || !guideDrag.rectEl.getBoundingClientRect) return;
+    var r = guideDrag.rectEl.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var nextPos = meta.axis === 'x' ? ((ev.clientX - r.left) / r.width) : ((ev.clientY - r.top) / r.height);
+    var g = ensureGuideSlot(guideDrag.slotId);
+    g[guideDrag.lineKey].on = true;
+    g[guideDrag.lineKey].pos = clampGuidePos(nextPos);
+    var slot = photoSlotEl(guideDrag.slotId);
+    if (slot) {
+      var lineEl = slot.querySelector('.guide-line[data-guide-line="' + guideDrag.lineKey + '"]');
+      if (lineEl) {
+        lineEl.setAttribute('data-pos', g[guideDrag.lineKey].pos.toFixed(4));
+        if (meta.axis === 'x') lineEl.style.left = (g[guideDrag.lineKey].pos * 100).toFixed(4) + '%';
+        else lineEl.style.top = (g[guideDrag.lineKey].pos * 100).toFixed(4) + '%';
+      }
+    }
+    var ro = el('guide-readout');
+    if (ro) ro.textContent = meta.label + ' ' + Math.round(g[guideDrag.lineKey].pos * 100) + '%';
+    invalidateDiagPng();
+  }
+  function endGuideDrag() {
+    if (!guideDrag) return;
+    var slotId = guideDrag.slotId;
+    guideDrag = null;
+    syncPhotoSlot(slotId);
+    if (guidePanelOpen) renderGuidePanel();
+    if (state.step === 3) { renderSummary(); scheduleDiagPrerender(); }
+  }
+  function syncGuideAdjustHighlights() {
+    PHOTO_GROUPS.forEach(function (gr) {
+      gr.slots.forEach(function (s) {
+        var slot = photoSlotEl(s.id);
+        if (slot) slot.classList.toggle('is-guide-adjust', !!(guidePanelOpen && activeGuideSlot === s.id));
+      });
+    });
+  }
+  function setGuideState(slotId, patch) {
+    if (!photoSlotDef(slotId)) return null;
+    var g = ensureGuideSlot(slotId);
+    if (patch && typeof patch === 'object') {
+      if (patch.line && guideLineMeta(patch.line)) {
+        if (patch.on !== undefined) g[patch.line].on = !!patch.on;
+        if (patch.pos !== undefined) g[patch.line].pos = clampGuidePos(patch.pos);
+        activeGuideLine = patch.line;
+      } else {
+        GUIDE_META.forEach(function (m) {
+          if (patch[m.key] && typeof patch[m.key] === 'object') {
+            if (patch[m.key].on !== undefined) g[m.key].on = !!patch[m.key].on;
+            if (patch[m.key].pos !== undefined) g[m.key].pos = clampGuidePos(patch[m.key].pos);
+          }
+        });
+      }
+    }
+    syncPhotoSlot(slotId);
+    if (guidePanelOpen && activeGuideSlot === slotId) renderGuidePanel();
+    invalidateDiagPng();
+    if (state.step === 3) { renderSummary(); scheduleDiagPrerender(); }
+    return guideSlotSnapshot(slotId);
+  }
+  function nudgeGuideLine(slotId, lineKey, delta) {
+    if (!photoSlotDef(slotId) || !guideLineMeta(lineKey)) return null;
+    var g = ensureGuideSlot(slotId);
+    g[lineKey].on = true;
+    g[lineKey].pos = clampGuidePos(g[lineKey].pos + Number(delta || 0));
+    activeGuideLine = lineKey;
+    syncPhotoSlot(slotId);
+    if (guidePanelOpen && activeGuideSlot === slotId) renderGuidePanel();
+    invalidateDiagPng();
+    if (state.step === 3) { renderSummary(); scheduleDiagPrerender(); }
+    return guideSlotSnapshot(slotId);
+  }
+  function toggleGuideLine(slotId, lineKey) {
+    if (!photoSlotDef(slotId) || !guideLineMeta(lineKey)) return false;
+    var g = ensureGuideSlot(slotId);
+    var next = !g[lineKey].on;
+    g[lineKey].on = next;
+    if (next) activeGuideLine = lineKey;
+    syncPhotoSlot(slotId);
+    renderGuidePanel('toggle-' + lineKey);
+    invalidateDiagPng();
+    if (state.step === 3) { renderSummary(); scheduleDiagPrerender(); }
+    return next;
+  }
+  function selectGuideSlot(slotId) {
+    if (!photoSlotDef(slotId)) return false;
+    activeGuideSlot = slotId;
+    syncGuideAdjustHighlights();
+    renderGuidePanel('slot-' + slotId);
+    return true;
+  }
+  function toggleGuidePanel(forceOpen) {
+    guidePanelOpen = (forceOpen !== undefined) ? !!forceOpen : !guidePanelOpen;
+    var btn = el('guide-panel-toggle');
+    if (btn) btn.setAttribute('aria-expanded', guidePanelOpen ? 'true' : 'false');
+    var panel = el('guide-panel');
+    if (panel) panel.hidden = !guidePanelOpen;
+    if (guidePanelOpen) {
+      if (!photoState[activeGuideSlot]) {
+        for (var i = 0; i < PHOTO_GROUPS.length; i++) {
+          for (var j = 0; j < PHOTO_GROUPS[i].slots.length; j++) {
+            var sid = PHOTO_GROUPS[i].slots[j].id;
+            if (photoState[sid]) { activeGuideSlot = sid; i = PHOTO_GROUPS.length; break; }
+          }
+        }
+      }
+      renderGuidePanel();
+    }
+    syncGuideAdjustHighlights();
+    return guidePanelOpen;
+  }
+  function renderGuidePanel(focusKey) {
+    var panel = el('guide-panel');
+    if (!panel) return;
+    panel.innerHTML = '';
+
+    var head = document.createElement('div');
+    head.className = 'guide-panel-head';
+    var title = document.createElement('strong');
+    title.textContent = '📏 기준선 조정';
+    var sub = document.createElement('small');
+    sub.textContent = '선택한 사진 위에서 선을 드래그하거나 버튼으로 이동해요';
+    head.appendChild(title);
+    head.appendChild(sub);
+    panel.appendChild(head);
+
+    var slotLbl = document.createElement('span');
+    slotLbl.className = 'guide-row-label';
+    slotLbl.textContent = '대상 사진';
+    panel.appendChild(slotLbl);
+
+    var slotRow = document.createElement('div');
+    slotRow.className = 'guide-chip-row';
+    PHOTO_GROUPS.forEach(function (gr) {
+      gr.slots.forEach(function (s) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'guide-chip' + (activeGuideSlot === s.id ? ' selected' : '') + (slotHasAnyGuide(s.id) ? ' has-on' : '');
+        b.setAttribute('data-guide-slot-btn', s.id);
+        b.setAttribute('data-focus-key', 'slot-' + s.id);
+        b.setAttribute('aria-pressed', activeGuideSlot === s.id ? 'true' : 'false');
+        var shortGrp = gr.id === 'ohsa' ? 'OHSA' : '자세';
+        b.textContent = shortGrp + ' ' + s.label;
+        b.addEventListener('click', function () { selectGuideSlot(s.id); });
+        slotRow.appendChild(b);
+      });
+    });
+    panel.appendChild(slotRow);
+
+    var g = ensureGuideSlot(activeGuideSlot);
+    var lineLbl = document.createElement('span');
+    lineLbl.className = 'guide-row-label';
+    lineLbl.textContent = '선 표시 ON / OFF';
+    panel.appendChild(lineLbl);
+
+    var toggleRow = document.createElement('div');
+    toggleRow.className = 'guide-chip-row';
+    GUIDE_META.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'guide-toggle';
+      b.setAttribute('data-guide-toggle', m.key);
+      b.setAttribute('data-focus-key', 'toggle-' + m.key);
+      b.setAttribute('aria-pressed', g[m.key].on ? 'true' : 'false');
+      var dot = document.createElement('span');
+      dot.className = 'guide-dot';
+      dot.style.background = m.color;
+      b.appendChild(dot);
+      b.appendChild(document.createTextNode(m.short + (g[m.key].on ? ' ON' : ' OFF')));
+      b.addEventListener('click', function () { toggleGuideLine(activeGuideSlot, m.key); });
+      toggleRow.appendChild(b);
+    });
+    panel.appendChild(toggleRow);
+
+    var pickLbl = document.createElement('span');
+    pickLbl.className = 'guide-row-label';
+    pickLbl.textContent = '미세 이동할 선 (1% 단위)';
+    panel.appendChild(pickLbl);
+
+    var pickRow = document.createElement('div');
+    pickRow.className = 'guide-chip-row';
+    GUIDE_META.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'guide-chip' + (activeGuideLine === m.key ? ' selected' : '');
+      b.setAttribute('data-guide-pick', m.key);
+      b.setAttribute('data-focus-key', 'pick-' + m.key);
+      b.setAttribute('aria-pressed', activeGuideLine === m.key ? 'true' : 'false');
+      b.textContent = m.short;
+      b.addEventListener('click', function () {
+        activeGuideLine = m.key;
+        syncPhotoSlot(activeGuideSlot);
+        renderGuidePanel('pick-' + m.key);
+      });
+      pickRow.appendChild(b);
+    });
+    panel.appendChild(pickRow);
+
+    var meta = guideLineMeta(activeGuideLine) || GUIDE_META[0];
+    var bar = document.createElement('div');
+    bar.className = 'guide-adjust-bar';
+    var dirs = [
+      { key: 'left', txt: '←', axis: 'x', d: -GUIDE_STEP, aria: meta.label + ' 왼쪽으로 1% 이동' },
+      { key: 'right', txt: '→', axis: 'x', d: GUIDE_STEP, aria: meta.label + ' 오른쪽으로 1% 이동' },
+      { key: 'up', txt: '↑', axis: 'y', d: -GUIDE_STEP, aria: meta.label + ' 위로 1% 이동' },
+      { key: 'down', txt: '↓', axis: 'y', d: GUIDE_STEP, aria: meta.label + ' 아래로 1% 이동' }
+    ];
+    dirs.forEach(function (dir) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'guide-nudge-btn';
+      b.setAttribute('data-guide-nudge', dir.key);
+      b.setAttribute('data-focus-key', 'nudge-' + dir.key);
+      b.setAttribute('aria-label', dir.aria);
+      b.textContent = dir.txt;
+      b.disabled = (dir.axis !== meta.axis);
+      b.addEventListener('click', function () {
+        nudgeGuideLine(activeGuideSlot, activeGuideLine, dir.d);
+        renderGuidePanel('nudge-' + dir.key);
+      });
+      bar.appendChild(b);
+    });
+
+    var reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'guide-reset-btn';
+    reset.setAttribute('data-guide-reset', activeGuideSlot);
+    reset.setAttribute('data-focus-key', 'reset');
+    reset.textContent = '↺ 리셋';
+    reset.addEventListener('click', function () {
+      resetGuidesForSlot(activeGuideSlot);
+      renderGuidePanel('reset');
+    });
+    bar.appendChild(reset);
+    panel.appendChild(bar);
+
+    var ro = document.createElement('div');
+    ro.className = 'guide-readout';
+    ro.id = 'guide-readout';
+    ro.textContent = meta.label + ' ' + Math.round(g[meta.key].pos * 100) + '%' + (g[meta.key].on ? '' : ' (꺼짐 · 이동 시 켜짐)');
+    panel.appendChild(ro);
+
+    if (focusKey) {
+      var target = panel.querySelector('[data-focus-key="' + focusKey + '"]');
+      if (target && !target.disabled && typeof target.focus === 'function') {
+        try { target.focus(); } catch (e) {}
+      }
+    }
+  }
 
   // =========================================================================
   // 7.5 Step 2 : 📸 자세·동작 사진 첨부 (정적 자세 검사 3컷 · OHSA 2컷)
@@ -1388,6 +2061,8 @@
     var p = photoState[slotId] || null;
     var thumb = slot.querySelector('.photo-thumb');
     var rm = slot.querySelector('.photo-remove');
+    var oldOverlay = slot.querySelector('.guide-overlay');
+    if (oldOverlay && oldOverlay.parentNode) oldOverlay.parentNode.removeChild(oldOverlay);
     if (p && p.dataUrl) {
       slot.classList.add('has-photo');
       if (thumb) {
@@ -1395,6 +2070,8 @@
         thumb.hidden = false;
       }
       if (rm) rm.hidden = false;
+      var ov = buildGuideOverlayEl(slotId, p, true);
+      if (ov) slot.appendChild(ov);
     } else {
       slot.classList.remove('has-photo');
       if (thumb) { thumb.hidden = true; try { thumb.removeAttribute('src'); } catch (e) {} }
@@ -1402,6 +2079,7 @@
       var input = slot.querySelector('.photo-input');
       if (input && !slot.classList.contains('is-busy')) { try { input.value = ''; } catch (e) {} }
     }
+    slot.classList.toggle('is-guide-adjust', !!(guidePanelOpen && activeGuideSlot === slotId));
   }
   function loadImageForPhoto(src) {
     return new Promise(function (resolve, reject) {
@@ -1480,8 +2158,10 @@
     return compressImageFile(file).then(function (res) {
       if (photoSlotTokens[slotId] !== token) return { ok: false, reason: 'superseded' };
       photoState[slotId] = res;
+      guideState[slotId] = makeDefaultGuides();
       setPhotoBusy(slotId, false);
       syncPhotoSlot(slotId);
+      if (guidePanelOpen && activeGuideSlot === slotId) renderGuidePanel();
       try { input.value = ''; } catch (e) {}
       invalidateDiagPng();
       if (state.step === 3) renderSummary();
@@ -1502,8 +2182,10 @@
     if (!photoSlotDef(slotId)) return false;
     photoSlotTokens[slotId] = (photoSlotTokens[slotId] || 0) + 1;
     photoState[slotId] = null;
+    guideState[slotId] = makeDefaultGuides();
     setPhotoBusy(slotId, false);
     syncPhotoSlot(slotId);
+    if (guidePanelOpen && activeGuideSlot === slotId) renderGuidePanel();
     invalidateDiagPng();
     if (state.step === 3) renderSummary();
     showToast('사진을 삭제했어요.');
@@ -1520,9 +2202,11 @@
       name: (meta && meta.name) || '',
       img: (meta && meta.img) || null
     };
+    guideState[slotId] = makeDefaultGuides();
     photoSlotTokens[slotId] = (photoSlotTokens[slotId] || 0) + 1;
     setPhotoBusy(slotId, false);
     syncPhotoSlot(slotId);
+    if (guidePanelOpen && activeGuideSlot === slotId) renderGuidePanel();
     invalidateDiagPng();
     if (state.step === 3) renderSummary();
     return true;
@@ -1557,6 +2241,8 @@
         var cap = document.createElement('figcaption');
         cap.textContent = e.slot.label;
         fig.appendChild(img);
+        var ov = buildGuideOverlayEl(e.slot.id, e.photo, false);
+        if (ov) fig.appendChild(ov);
         fig.appendChild(cap);
         grid.appendChild(fig);
       });
@@ -1703,6 +2389,10 @@
     var memoWrap = el('diag-memo-wrap');
     if (memoWrap) memoWrap.hidden = !memo;
     setText('diag-memo', memo);
+    var ol = oneLinerText();
+    var olWrap = el('diag-oneliner-wrap');
+    if (olWrap) olWrap.hidden = !ol;
+    setText('diag-oneliner', ol);
     renderDiagPhotos();
     // ③단계 화면이 그려진 직후 진단표 PNG를 미리 만들어 둔다 (사용자 탭 첫 틱에 공유 시트를 바로 열기 위해)
     if (state.step === 3) scheduleDiagPrerender();
@@ -1735,7 +2425,9 @@
       form.name || '', form.sex || '', form.age || '', form.height || '', form.weight || '',
       form.goal || '', r.ready ? [r.target, r.pro, r.carb, r.fat].join(',') : '-',
       priorityOrder().join(','), selectedPriority().join(','),
-      coachNoteText()
+      coachNoteText(),
+      oneLinerText(),
+      guideKeyPart()
     ];
     ITEMS.forEach(function (it) {
       var c = checks[it.id] || { status: '', note: '' };
@@ -1917,7 +2609,18 @@
         id: entry.group.id,
         title: entry.group.shortTitle || entry.group.title,
         cols: entry.group.cols,
-        photos: entry.slots.map(function (e) { return { slotId: e.slot.id, label: e.slot.label, dataUrl: e.photo.dataUrl }; })
+        photos: entry.slots.map(function (e) {
+          var pw = e.photo.width || (e.photo.img && (e.photo.img.naturalWidth || e.photo.img.width)) || 0;
+          var ph = e.photo.height || (e.photo.img && (e.photo.img.naturalHeight || e.photo.img.height)) || 0;
+          return {
+            slotId: e.slot.id,
+            label: e.slot.label,
+            dataUrl: e.photo.dataUrl,
+            width: pw,
+            height: ph,
+            guides: activeGuidesForOps(e.slot.id)
+          };
+        })
       };
     });
     return {
@@ -1935,6 +2638,7 @@
       priority: prioLines,
       priorityEmptyText: prioEmptyText,
       memo: coachNoteText(),
+      oneliner: oneLinerText(),
       photoGroups: groups,
       footer: 'MCT GYM 신촌점 · 송보민 트레이너'
     };
@@ -2097,6 +2801,21 @@
       y += boxH + 22;
     }
 
+    // ✍️ 오티 한줄평 / 전할 말
+    if (data.oneliner) {
+      text('✍️ 오티 한줄평 / 전할 말', X, y, diagFont(900, 18), C.ink, 'left', 'top');
+      y += 31;
+      var olFont = diagFont(600, 14);
+      setFont(olFont);
+      var olLines = diagWrapText(mctx, data.oneliner, CW - 28);
+      var olLh = 21;
+      var olBoxH = olLines.length * olLh + 26;
+      rr(X, y, CW, olBoxH, 14, C.surface2, '', 0);
+      var oy = y + 13;
+      olLines.forEach(function (ln) { text(ln, X + 14, oy, olFont, C.ink, 'left', 'top'); oy += olLh; });
+      y += olBoxH + 22;
+    }
+
     // 📸 자세 · 동작 사진
     if (data.photoGroups && data.photoGroups.length) {
       text('📸 자세 · 동작 사진', X, y, diagFont(900, 18), C.ink, 'left', 'top');
@@ -2107,13 +2826,17 @@
         y += 25;
         var cols = g.cols || 3;
         var tileW = Math.floor((CW - gapP * (cols - 1)) / cols);
-        var tileH = cols === 2 ? Math.round(tileW * 0.75) : Math.round(tileW * 4 / 3);
+        var tileH = Math.round(tileW * 4 / 3);
         g.photos.forEach(function (ph, i) {
-          ops.push({
-            t: 'img', img: ph.img || null,
+          var imgOp = {
+            t: 'img', slotId: ph.slotId || '', img: ph.img || null, fit: 'contain',
+            iw: ph.width || 0, ih: ph.height || 0,
+            guides: Array.isArray(ph.guides) ? ph.guides : [],
             x: X + (i % cols) * (tileW + gapP), y: y + Math.floor(i / cols) * (tileH + gapP),
             w: tileW, h: tileH, r: 14, label: ph.label || ''
-          });
+          };
+          imgOp.guideLines = computeGuideLinesForOp(imgOp, imgOp.iw, imgOp.ih);
+          ops.push(imgOp);
         });
         var rows = Math.ceil(g.photos.length / cols);
         y += rows * tileH + (rows - 1) * gapP + 22;
@@ -2132,18 +2855,49 @@
     ops.push({ t: 'topbar', x: CARD_X, y: CARD_Y, w: CARD_W, h: 8, r: 30 });
     return { width: W, height: endY, ops: ops };
   }
+  function drawGuideLinesOnCanvas(ctx, op, rect, iw, ih) {
+    var gLines = computeGuideLinesForOp(op, iw, ih);
+    if (!gLines.length || !hasFn(ctx, 'beginPath')) return;
+    gLines.forEach(function (gl) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+      ctx.lineWidth = 3.2;
+      if (gl.dash && hasFn(ctx, 'setLineDash')) { try { ctx.setLineDash(gl.dash); } catch (e) {} }
+      ctx.beginPath(); ctx.moveTo(gl.x1, gl.y1); ctx.lineTo(gl.x2, gl.y2);
+      if (hasFn(ctx, 'stroke')) ctx.stroke();
+      ctx.strokeStyle = gl.color || '#22c55e';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(gl.x1, gl.y1); ctx.lineTo(gl.x2, gl.y2);
+      if (hasFn(ctx, 'stroke')) ctx.stroke();
+      if (hasFn(ctx, 'setLineDash')) { try { ctx.setLineDash([]); } catch (e) {} }
+      if (gl.label) {
+        var gf = diagFont(800, 10.5);
+        ctx.font = gf;
+        var tw = diagMeasureWidth(ctx, gl.label) + 10;
+        var th = 16;
+        var tx = gl.axis === 'x' ? Math.max(rect.x + 2, Math.min(rect.x + rect.w - tw - 2, gl.x1 - tw / 2)) : (rect.x + rect.w - tw - 4);
+        var ty = gl.axis === 'x' ? (rect.y + 6) : Math.max(rect.y + 2, gl.y1 - th - 2);
+        diagFillRR(ctx, tx, ty, tw, th, 4, gl.color || '#16a34a', 'rgba(255,255,255,0.85)', 0.8);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = gf;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        if (hasFn(ctx, 'fillText')) ctx.fillText(gl.label, tx + 5, ty + th / 2 + 0.5);
+      }
+      ctx.restore();
+    });
+  }
   function paintImgOp(ctx, op) {
     diagFillRR(ctx, op.x, op.y, op.w, op.h, op.r, '#eef1ec', '', 0);
+    var iw = (op.img && (op.img.naturalWidth || op.img.width)) || op.iw || 0;
+    var ih = (op.img && (op.img.naturalHeight || op.img.height)) || op.ih || 0;
+    var rect = diagPhotoRect(op, iw, ih);
     if (op.img) {
       ctx.save();
       diagPathRR(ctx, op.x, op.y, op.w, op.h, op.r);
       if (hasFn(ctx, 'clip')) ctx.clip();
-      var iw = op.img.naturalWidth || op.img.width || 1;
-      var ih = op.img.naturalHeight || op.img.height || 1;
-      var scale = Math.max(op.w / iw, op.h / ih);
-      var sw = iw * scale, sh = ih * scale;
-      var dx = op.x + (op.w - sw) / 2, dy = op.y + (op.h - sh) / 2;
-      try { ctx.drawImage(op.img, dx, dy, sw, sh); } catch (e) {}
+      try { ctx.drawImage(op.img, rect.x, rect.y, rect.w, rect.h); } catch (e) {}
+      drawGuideLinesOnCanvas(ctx, op, rect, iw, ih);
       ctx.restore();
     }
     diagFillRR(ctx, op.x, op.y, op.w, op.h, op.r, '', '#dfe4dc', 1.5);
@@ -2153,8 +2907,8 @@
       ctx.font = f;
       var lw = diagMeasureWidth(ctx, op.label) + 18;
       var lh = 24;
-      var lx = op.x + 8, ly = op.y + op.h - lh - 8;
-      diagFillRR(ctx, lx, ly, lw, lh, 12, 'rgba(23,26,22,0.74)', '', 0);
+      var lx = op.x + 8, ly = op.y + 8;
+      diagFillRR(ctx, lx, ly, lw, lh, 12, 'rgba(23,26,22,0.78)', '', 0);
       ctx.fillStyle = '#ffffff';
       ctx.font = f;
       ctx.textAlign = 'left';
@@ -2261,7 +3015,160 @@
       fromDataUrl();
     });
   }
-  function buildDiagCanvas() {
+  function isIOSLike() {
+    try {
+      var ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+      var plat = String((typeof navigator !== 'undefined' && navigator.platform) || '');
+      var mtp = Number((typeof navigator !== 'undefined' && navigator.maxTouchPoints) || 0);
+      return /iPad|iPhone|iPod/i.test(ua) || (plat === 'MacIntel' && mtp > 1);
+    } catch (e) { return false; }
+  }
+  function isInAppBrowser() {
+    try {
+      var ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+      return /KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER|DaumApps|\bband\b|everytime|;\s*wv\)/i.test(ua);
+    } catch (e) { return false; }
+  }
+  function canDirectDownload() {
+    if (isIOSLike() || isInAppBrowser()) return false;
+    try {
+      var a = document.createElement('a');
+      return ('download' in a);
+    } catch (e) { return false; }
+  }
+  function setImageButtonsDisabled(disabled) {
+    var b1 = el('save-image-btn');
+    var b2 = el('save-photo-btn');
+    var b3 = el('preview-retry-btn');
+    var b4 = el('preview-share-btn');
+    if (b1) b1.disabled = !!disabled;
+    if (b2) b2.disabled = !!disabled;
+    if (b3) b3.disabled = !!disabled;
+    if (b4) b4.disabled = !!disabled;
+  }
+  function revokePreviewUrl() {
+    if (previewObjectUrl) {
+      try { URL.revokeObjectURL(previewObjectUrl); } catch (e) {}
+      previewObjectUrl = '';
+    }
+  }
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result || '')); };
+        fr.onerror = function () { reject(new Error('read-failed')); };
+        fr.readAsDataURL(blob);
+      } catch (e) { reject(e); }
+    });
+  }
+  function showPreviewSheetState(src, entry, errorMsg) {
+    var sheet = el('preview-sheet');
+    var title = el('preview-sheet-title');
+    var msg = el('preview-sheet-msg');
+    var sub = el('preview-sheet-sub');
+    var imgWrap = el('preview-img-wrap');
+    var img = el('preview-sheet-img');
+    var shareBtn = el('preview-share-btn');
+    previewEntry = entry || null;
+    previewErrorMode = !!errorMsg || !src;
+    if (previewErrorMode) {
+      if (title) title.textContent = '⚠️ 진단표 이미지를 만들지 못했어요';
+      if (msg) msg.textContent = errorMsg || '이미지 생성 중 문제가 생겼어요.';
+      if (sub) sub.textContent = '아래 「다시 시도」 버튼을 눌러 한 번 더 시도해 주세요.';
+      if (imgWrap) imgWrap.hidden = true;
+      if (img) { try { img.removeAttribute('src'); } catch (e) {} }
+      if (shareBtn) shareBtn.hidden = true;
+    } else {
+      if (title) title.textContent = '🖼️ 진단표 이미지가 준비됐어요';
+      if (msg) msg.textContent = '이미지를 길게 눌러 「사진 저장」을 눌러 주세요.';
+      if (sub) sub.textContent = '아래 버튼으로 다시 시도할 수 있어요.';
+      if (imgWrap) imgWrap.hidden = false;
+      if (img) img.src = src;
+      if (shareBtn) shareBtn.hidden = !(entry && entry.file && canShareFile(entry.file));
+    }
+    if (sheet) sheet.hidden = false;
+  }
+  function openPreviewSheet(entry) {
+    revokePreviewUrl();
+    var blob = entry && entry.blob;
+    if (!blob || !blob.size) {
+      showPreviewSheetState('', null, '이미지 파일이 비어 있어요. 다시 시도해 주세요.');
+      return Promise.resolve({ ok: false, method: 'failed', reason: 'empty-blob' });
+    }
+    var url = '';
+    try {
+      if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        url = URL.createObjectURL(blob);
+      }
+    } catch (e) { url = ''; }
+    if (url) {
+      previewObjectUrl = url;
+      showPreviewSheetState(url, entry, '');
+      return Promise.resolve({ ok: true, method: 'preview', fileName: entry.fileName, size: blob.size });
+    }
+    var tok = imgOpToken;
+    return blobToDataUrl(blob).then(function (dataUrl) {
+      if (tok !== imgOpToken) return { ok: false, reason: 'superseded' };
+      if (!dataUrl) throw new Error('empty-dataurl');
+      showPreviewSheetState(dataUrl, entry, '');
+      return { ok: true, method: 'preview', fileName: entry.fileName, size: blob.size };
+    }).catch(function () {
+      if (tok !== imgOpToken) return { ok: false, reason: 'superseded' };
+      showPreviewSheetState('', null, '미리보기를 열지 못했어요. 다시 시도해 주세요.');
+      return { ok: false, method: 'failed', reason: 'preview-src-failed' };
+    });
+  }
+  function openPreviewError(reasonMsg) {
+    revokePreviewUrl();
+    showPreviewSheetState('', null, reasonMsg || '진단표 이미지를 만들지 못했어요. 다시 시도해 주세요.');
+  }
+  function closePreviewSheet() {
+    imgOpToken++;
+    var sheet = el('preview-sheet');
+    if (sheet) sheet.hidden = true;
+    var img = el('preview-sheet-img');
+    if (img) { try { img.removeAttribute('src'); } catch (e) {} }
+    revokePreviewUrl();
+    previewEntry = null;
+    previewErrorMode = false;
+    state.generatingImage = false;
+    setImageButtonsDisabled(false);
+    return true;
+  }
+  function previewSheetInfo() {
+    var sheet = el('preview-sheet');
+    var img = el('preview-sheet-img');
+    var imgWrap = el('preview-img-wrap');
+    var src = img ? String(img.getAttribute('src') || img.src || '') : '';
+    return {
+      visible: !!(sheet && !sheet.hidden),
+      hasImg: !!(imgWrap && !imgWrap.hidden && src),
+      imgSrcLength: src.length,
+      canRetry: !!el('preview-retry-btn'),
+      errorMode: !!previewErrorMode,
+      objectUrlActive: !!previewObjectUrl
+    };
+  }
+  function renderDiagAtScale(built, scale) {
+    var canvas = null;
+    try {
+      canvas = paintDiagOps(built.ops, built.width, built.height, scale);
+    } catch (e) {
+      if (canvas) { try { canvas.width = 0; canvas.height = 0; } catch (e2) {} }
+      return Promise.reject(e);
+    }
+    var outW = canvas.width, outH = canvas.height;
+    return canvasToBlobPng(canvas).then(function (blob) {
+      try { canvas.width = 0; canvas.height = 0; } catch (e) {}
+      if (!blob || !blob.size) throw new Error('empty-blob');
+      return { canvas: canvas, blob: blob, width: outW, height: outH, scale: scale };
+    }, function (err) {
+      try { canvas.width = 0; canvas.height = 0; } catch (e) {}
+      throw err;
+    });
+  }
+  function buildDiagCanvas(scaleOverride) {
     var data = buildDiagData();
     var jobs = [];
     data.photoGroups.forEach(function (g) {
@@ -2283,14 +3190,19 @@
       var mctx = diagMeasureCtx();
       var built = buildDiagOps(data, mctx);
       try { if (mctx && mctx.canvas) { mctx.canvas.width = 0; mctx.canvas.height = 0; } } catch (e) {}
-      var canvas = paintDiagOps(built.ops, built.width, built.height, DIAG_IMG_SCALE);
-      var outW = canvas.width, outH = canvas.height;
-      return canvasToBlobPng(canvas).then(function (blob) {
-        // 인코딩 직후 큰 캔버스 백킹스토어를 바로 반환한다 (구형 iPhone 피크 메모리 보호)
-        try { canvas.width = 0; canvas.height = 0; } catch (e) {}
-        return { canvas: canvas, blob: blob, width: outW, height: outH, data: data };
+      var desired = (scaleOverride !== undefined) ? scaleOverride : DIAG_IMG_SCALE;
+      var area = Math.round(built.width * desired) * Math.round(built.height * desired);
+      var firstScale = (desired > 1 && area > DIAG_MAX_CANVAS_AREA) ? 1 : desired;
+      return renderDiagAtScale(built, firstScale).then(function (res) {
+        res.data = data;
+        return res;
       }, function (err) {
-        try { canvas.width = 0; canvas.height = 0; } catch (e) {}
+        if (firstScale > 1) {
+          return renderDiagAtScale(built, 1).then(function (res1) {
+            res1.data = data;
+            return res1;
+          });
+        }
         throw err;
       });
     });
@@ -2301,6 +3213,13 @@
     return 'MCT_OT_' + safe + '_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.png';
   }
   function downloadPngBlob(blob, fileName) {
+    if (!blob || !blob.size) {
+      openPreviewError('이미지 파일이 비어 있어요. 다시 시도해 주세요.');
+      return Promise.resolve({ ok: false, method: 'failed', reason: 'empty-blob' });
+    }
+    if (!canDirectDownload()) {
+      return openPreviewSheet({ blob: blob, file: null, fileName: fileName });
+    }
     return new Promise(function (resolve) {
       try {
         var url = URL.createObjectURL(blob);
@@ -2318,8 +3237,7 @@
         showToast('🖼️ 진단표 PNG를 저장했어요. 사진 앱·카톡으로 보낼 수 있어요.');
         resolve({ ok: true, method: 'download', fileName: fileName, size: blob.size });
       } catch (e) {
-        showToast('이미지를 저장하지 못했어요. 다시 시도해 주세요.');
-        resolve({ ok: false, reason: (e && e.message) || 'download-failed' });
+        openPreviewSheet({ blob: blob, file: null, fileName: fileName }).then(resolve);
       }
     });
   }
@@ -2339,48 +3257,131 @@
         return { ok: false, reason: 'aborted' };
       }
       if (err && err.name === 'NotAllowedError') {
-        // 제스처 만료 등으로 공유 시트가 거절되면 — 이미 만든 File로 한 번 더 탭해 열 수 있는 버튼을 보여 준다
+        // 기존 #share-fallback 패널·문구·토스트는 유지하면서 실제 <img> 미리보기 시트도 함께 연다
         showShareFallback(entry, '공유 시트를 바로 열지 못했어요. 아래 「공유 시트 열기」를 한 번 더 탭해 주세요.');
         showToast('공유 시트를 바로 열지 못했어요 · 아래 버튼을 한 번 더 탭해 주세요.');
-        return { ok: false, reason: 'not-allowed', fileName: entry.fileName };
+        return openPreviewSheet(entry).then(function () {
+          return { ok: false, reason: 'not-allowed', fileName: entry.fileName };
+        });
       }
-      return downloadPngBlob(entry.blob, entry.fileName);
+      return canDirectDownload() ? downloadPngBlob(entry.blob, entry.fileName) : openPreviewSheet(entry);
     });
   }
   function saveDiagImage() {
     if (state.generatingImage) return Promise.resolve({ ok: false, reason: 'busy' });
     readForm(); readNotes();
-    var btn = el('save-image-btn');
     var key = diagPngKey();
+    var opToken = ++imgOpToken;
     function finish(res) {
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
       state.generatingImage = false;
-      if (btn) btn.disabled = false;
+      setImageButtonsDisabled(false);
       return res;
     }
     // ① 프리렌더 캐시가 현재 진단표와 일치하면 — 탭 첫 틱에서 곧바로 navigator.share()로 이어진다
     if (diagPngCache && diagPngCache.key === key && diagPngCache.file) {
       var cached = diagPngCache;
       state.generatingImage = true;
-      if (btn) btn.disabled = true;
+      setImageButtonsDisabled(true);
       hideShareFallback();
-      if (!canShareFile(cached.file)) return downloadPngBlob(cached.blob, cached.fileName).then(finish);
+      if (!canShareFile(cached.file)) {
+        return (canDirectDownload() ? downloadPngBlob(cached.blob, cached.fileName) : openPreviewSheet(cached)).then(finish);
+      }
       return shareDiagEntry(cached).then(finish);
     }
     // ② 아직 캐시가 없으면 빌드 후 전달 (제스처가 만료됐으면 공유 재시도 버튼을 보여 준다)
     state.generatingImage = true;
-    if (btn) btn.disabled = true;
+    setImageButtonsDisabled(true);
     hideShareFallback();
     showToast('🖼️ 진단표 이미지를 준비하고 있어요…');
     var seq = ++diagPngSeq;
     return buildDiagCanvas().then(function (result) {
       var entry = makeDiagPngEntry(result, key);
       if (seq === diagPngSeq && diagPngKey() === key) diagPngCache = entry;
-      if (!canShareFile(entry.file)) return downloadPngBlob(entry.blob, entry.fileName);
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
+      if (!canShareFile(entry.file)) {
+        return canDirectDownload() ? downloadPngBlob(entry.blob, entry.fileName) : openPreviewSheet(entry);
+      }
       return shareDiagEntry(entry);
     }).catch(function (err) {
-      showToast('진단표 이미지를 만들지 못했어요 · 다시 시도해 주세요.');
-      return { ok: false, reason: (err && err.message) || 'failed' };
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
+      var reason = (err && err.message) || 'failed';
+      openPreviewError('진단표 이미지를 만들지 못했어요. 다시 시도해 주세요.');
+      return { ok: false, reason: reason };
     }).then(finish);
+  }
+  function savePhotoOneTap() {
+    if (state.generatingImage) return Promise.resolve({ ok: false, reason: 'busy' });
+    readForm(); readNotes();
+    var key = diagPngKey();
+    var opToken = ++imgOpToken;
+    function finish(res) {
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
+      state.generatingImage = false;
+      setImageButtonsDisabled(false);
+      return res;
+    }
+    // 캐시가 최신이면 첫 틱에서 바로 저장 또는 미리보기 시트 오픈 (공유 시트 호출 금지)
+    if (diagPngCache && diagPngCache.key === key && diagPngCache.blob && diagPngCache.blob.size > 0) {
+      var cached = diagPngCache;
+      state.generatingImage = true;
+      setImageButtonsDisabled(true);
+      hideShareFallback();
+      return (canDirectDownload() ? downloadPngBlob(cached.blob, cached.fileName) : openPreviewSheet(cached)).then(finish);
+    }
+    state.generatingImage = true;
+    setImageButtonsDisabled(true);
+    hideShareFallback();
+    showToast('⚡ 사진 저장을 준비하고 있어요…');
+    var seq = ++diagPngSeq;
+    return buildDiagCanvas().then(function (result) {
+      var entry = makeDiagPngEntry(result, key);
+      if (seq === diagPngSeq && diagPngKey() === key) diagPngCache = entry;
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
+      return canDirectDownload() ? downloadPngBlob(entry.blob, entry.fileName) : openPreviewSheet(entry);
+    }).catch(function (err) {
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
+      var reason = (err && err.message) || 'failed';
+      openPreviewError('진단표 이미지를 만들지 못했어요. 다시 시도해 주세요.');
+      return { ok: false, method: 'failed', reason: reason };
+    }).then(finish);
+  }
+  function savePreviewRetry() {
+    if (state.generatingImage) return Promise.resolve({ ok: false, reason: 'busy' });
+    readForm(); readNotes();
+    var key = diagPngKey();
+    var opToken = ++imgOpToken;
+    state.generatingImage = true;
+    setImageButtonsDisabled(true);
+    var seq = ++diagPngSeq;
+    return buildDiagCanvas().then(function (result) {
+      var entry = makeDiagPngEntry(result, key);
+      if (seq === diagPngSeq && diagPngKey() === key) diagPngCache = entry;
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
+      return openPreviewSheet(entry).then(function (r) {
+        r.scale = result.scale;
+        return r;
+      });
+    }).catch(function (err) {
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
+      var reason = (err && err.message) || 'failed';
+      openPreviewError('진단표 이미지를 만들지 못했어요. 다시 시도해 주세요.');
+      return { ok: false, method: 'failed', reason: reason };
+    }).then(function (res) {
+      if (opToken !== imgOpToken) return { ok: false, reason: 'superseded' };
+      state.generatingImage = false;
+      setImageButtonsDisabled(false);
+      return res;
+    });
+  }
+  function printPdf() {
+    readForm();
+    readNotes();
+    renderSummary();
+    try {
+      if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+    } catch (e) {}
+    return true;
   }
 
   // =========================================================================
@@ -2429,6 +3430,12 @@
       lines.push('');
       lines.push('💬 코칭 메모');
       lines.push(memo);
+    }
+    var ol = oneLinerText();
+    if (ol) {
+      lines.push('');
+      lines.push('✍️ 오티 한줄평 / 전할 말');
+      lines.push(ol);
     }
     lines.push('');
     lines.push('— MCT GYM 신촌점 · 송보민 트레이너');
@@ -2864,8 +3871,35 @@
       invalidateDiagPng();
       if (state.step === 3) scheduleDiagPrerender();
     });
+    var ol = el('ot-oneliner');
+    if (ol) ol.addEventListener('input', function () {
+      otOneLiner = String(ol.value || '').slice(0, 120);
+      invalidateDiagPng();
+      if (state.step === 3) scheduleDiagPrerender();
+    });
+    if (el('guide-panel-toggle')) el('guide-panel-toggle').addEventListener('click', function () { toggleGuidePanel(); });
+    window.addEventListener('pointermove', moveGuideDrag);
+    window.addEventListener('pointerup', endGuideDrag);
+    window.addEventListener('pointercancel', endGuideDrag);
     if (el('copy-summary')) el('copy-summary').addEventListener('click', copySummary);
     if (el('save-image-btn')) el('save-image-btn').addEventListener('click', saveDiagImage);
+    if (el('save-photo-btn')) el('save-photo-btn').addEventListener('click', savePhotoOneTap);
+    if (el('print-pdf-btn')) el('print-pdf-btn').addEventListener('click', printPdf);
+    if (el('preview-retry-btn')) el('preview-retry-btn').addEventListener('click', savePreviewRetry);
+    if (el('preview-share-btn')) el('preview-share-btn').addEventListener('click', function () {
+      var entry = previewEntry;
+      if (!entry || !entry.file || !canShareFile(entry.file)) return;
+      shareDiagEntry(entry);
+    });
+    if (el('preview-close-btn')) el('preview-close-btn').addEventListener('click', closePreviewSheet);
+    var pSheet = el('preview-sheet');
+    if (pSheet) pSheet.addEventListener('click', function (ev) { if (ev && ev.target === pSheet) closePreviewSheet(); });
+    window.addEventListener('keydown', function (ev) {
+      if (ev && ev.key === 'Escape') {
+        var s = el('preview-sheet');
+        if (s && !s.hidden) closePreviewSheet();
+      }
+    });
     // 공유 시트 재시도(1탭) — 이 버튼의 클릭 핸들러 첫 틱에서 navigator.share()를 바로 호출한다
     if (el('share-sheet-btn')) el('share-sheet-btn').addEventListener('click', function () {
       var entry = pendingShareEntry;
@@ -2925,12 +3959,19 @@
     autoPriority: autoPriority,
     summaryText: buildSummaryText,
     coachNote: buildCoachNote,
+    oneLiner: oneLinerText,
     copy: copySummary,
     photos: photosSnapshot,
     photoSlots: function () { return PHOTO_GROUPS; },
     photoCount: photoCount,
     setPhoto: setPhotoData,
     removePhoto: removePhoto,
+    guides: function (slotId) { return slotId ? guideSlotSnapshot(slotId) : allGuidesSnapshot(); },
+    guideDefaults: function () { return Object.assign({}, GUIDE_DEFAULTS); },
+    setGuide: setGuideState,
+    nudgeGuide: nudgeGuideLine,
+    resetGuide: resetGuidesForSlot,
+    photoRect: diagPhotoRect,
     diagData: buildDiagData,
     diagOps: function (data) {
       var d = data || buildDiagData();
@@ -2941,6 +3982,13 @@
     },
     buildImage: buildDiagCanvas,
     saveImage: saveDiagImage,
+    savePhotoOneTap: savePhotoOneTap,
+    previewSheet: previewSheetInfo,
+    savePreviewRetry: savePreviewRetry,
+    closePreviewSheet: closePreviewSheet,
+    printPdf: printPdf,
+    isIOSLike: isIOSLike,
+    isInAppBrowser: isInAppBrowser,
     prerender: prerenderDiagPng,
     imageCache: function () {
       return diagPngCache ? { key: diagPngCache.key, fileName: diagPngCache.fileName, size: diagPngCache.blob.size, width: diagPngCache.width, height: diagPngCache.height, hasFile: !!diagPngCache.file } : null;
