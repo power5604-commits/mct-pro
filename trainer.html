@@ -276,6 +276,35 @@
   .ot-field small { flex: 0 0 78px; color: var(--muted); font-weight: 800; font-size: 11.5px; }
   .ot-field span { flex: 1; min-width: 0; word-break: break-word; }
   .ot-field a { color: var(--accent-ink); font-weight: 800; text-decoration: none; }
+  /* OT reservation accordion */
+  .ot-acc-list { display: grid; gap: 8px; }
+  .ot-acc-item {
+    border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); overflow: hidden;
+  }
+  .ot-acc-item.is-new { border-color: var(--warn); }
+  .ot-acc-item.is-open { border-color: var(--accent); background: var(--surface); }
+  .ot-acc-head {
+    width: 100%; min-height: 52px; padding: 10px 12px; border: 0; background: transparent; color: var(--ink);
+    display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left;
+    font-family: inherit; cursor: pointer;
+  }
+  .ot-acc-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 13px; }
+  .ot-acc-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ot-acc-name { font-size: 14px; font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .ot-acc-chev { font-size: 12px; font-weight: 900; color: var(--muted); flex: none; margin-left: 2px; }
+  .ot-acc-summary {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ot-acc-panel {
+    padding: 10px 12px 12px; border-top: 1px solid var(--line); background: var(--surface);
+  }
+  .ot-acc-panel[hidden] { display: none !important; }
+  .ot-acc-panel .sec-btn, .ot-acc-panel .primary-btn { min-height: 44px; }
+  .page-version {
+    text-align: center; font-size: 11px; font-weight: 700; color: var(--muted);
+    padding: 14px 12px 24px; letter-spacing: 0.02em;
+  }
   /* OT 현장 전용 세션(ot-session.html) 진입 버튼 — 회원 명단 없이 오늘 OT 손님만 본다 */
   .ot-session-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
   .ot-session-bar .primary-btn { width: auto; flex: 0 0 auto; margin-top: 0; padding: 11px 16px; font-size: 13px; border-radius: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
@@ -1117,6 +1146,70 @@
     .rpt-mbar-row { grid-template-columns: 50px 1fr 42px; }
   }
 
+  /* ---------- print / A4 PDF ---------- */
+  @page { size: A4 portrait; margin: 10mm; }
+  @media print {
+    html, body {
+      background: #ffffff !important;
+      color: #111827 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    header, nav, .tabs, button, input, select, textarea, .page-version,
+    .modal-head, .rpt-actions, .rpt-mode-row, .rpt-photo-edit-grid, .sub-title,
+    #t-report-status, #t-report-start, .toast, body > :not(#t-report-modal) {
+      display: none !important;
+    }
+    [hidden] { display: none !important; }
+    #t-report-modal {
+      display: block !important;
+      position: static !important;
+      inset: auto !important;
+      background: #ffffff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: visible !important;
+      width: 100% !important;
+      height: auto !important;
+    }
+    #t-report-modal .rpt-modal {
+      display: block !important;
+      max-width: none !important;
+      width: 100% !important;
+      max-height: none !important;
+      overflow: visible !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      background: #ffffff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    #t-report-modal .rpt-modal > :not(#t-report-preview) { display: none !important; }
+    #t-report-preview { display: block !important; margin: 0 !important; padding: 0 !important; }
+    .rpt-shell {
+      display: block !important;
+      max-width: none !important;
+      width: 100% !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      box-shadow: none !important;
+      border: 1px solid #d1d5db !important;
+      margin: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-shell * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-header, .rpt-summary-grid, .rpt-section, .rpt-photos-grid, .rpt-pr-row, .rpt-closing {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .rpt-shell img[data-rpt-photo] { max-width: 100% !important; height: auto !important; }
+  }
 </style>
 </head>
 <body class="auth-locked">
@@ -1241,31 +1334,8 @@
     </div>
     <div class="card">
       <div class="card-label"><span>🆕 OT · 상담 예약 신청자</span><button class="sec-btn" id="t-ot-refresh" type="button">새로고침</button></div>
-      <div class="ot-pills" id="t-ot-pills"></div>
-      <div class="delta-note" id="t-ot-status" style="text-align:left"></div>
-    </div>
-    <div class="card" id="t-ot-detail" hidden>
-      <div class="card-label"><span id="t-ot-name">—</span><span class="badge muted" id="t-ot-badge">신규</span></div>
-      <div class="ot-fields" id="t-ot-fields"></div>
-      <div class="row wrap" style="margin-top:10px">
-        <button class="sec-btn" id="t-ot-cal" type="button">📅 구글 캘린더에 추가</button>
-        <button class="sec-btn" id="t-ot-convert" type="button">✅ 정식 회원으로 전환</button>
-        <a class="sec-btn" id="t-ot-session" href="ot-session.html">🎯 OT 진행</a>
-      </div>
-      <div class="delta-note" id="t-ot-cal-hint" style="text-align:left;color:#b45309;font-weight:700" hidden></div>
-      <div class="row wrap" style="margin-top:8px">
-        <button class="sec-btn" id="t-ot-done" type="button">상담 완료로 표시</button>
-        <button class="sec-btn danger-ghost" id="t-ot-delete" type="button" data-armed="0">삭제</button>
-      </div>
-      <div class="row wrap" style="margin-top:10px;align-items:center">
-        <button class="sec-btn" id="t-ot-ai-btn" type="button">🤖 AI 요약</button>
-        <span class="hint" id="t-ot-ai-status" style="font-size:11px;font-weight:700;color:var(--muted)"></span>
-      </div>
-      <div id="t-ot-ai-wrap" hidden style="margin-top:8px">
-        <textarea class="coach-input" id="t-ot-ai-box" maxlength="2000" aria-label="AI 상담 요약 초안"></textarea>
-        <button class="primary-btn sm" id="t-ot-ai-save" type="button" style="margin-top:6px">요약 메모 저장</button>
-      </div>
-      <div class="delta-note" id="t-ot-note" style="text-align:left"></div>
+      <div class="delta-note" id="t-ot-status" style="text-align:left;margin-bottom:8px"></div>
+      <div class="ot-acc-list" id="t-ot-list" role="list"></div>
     </div>
   </section>
   <!-- ================= ⚙️ 등록·백업 ================= -->
@@ -1433,6 +1503,17 @@
       </div>
       <div class="cloud-status" id="t-coach-ai-status" hidden style="margin-top:6px"></div>
       <a class="video-link" id="t-latest-video" hidden target="_blank" rel="noopener">🎥 폼체크 영상 보기</a>
+    </div>
+
+    <div class="card compact" id="t-report-print-card">
+      <div class="card-label">
+        <span>📊 성과 리포트</span>
+        <span class="badge muted" id="t-report-print-badge">미리보기 · PDF</span>
+      </div>
+      <div class="row wrap" style="gap:8px">
+        <button class="primary-btn sm" id="t-report-print-btn" type="button" style="flex:1;min-height:44px">📊 성과 리포트 뽑기</button>
+        <button class="sec-btn" id="t-report-card-pdf-btn" type="button" style="min-height:44px">📄 PDF로 저장</button>
+      </div>
     </div>
 
     <div class="card">
@@ -1696,6 +1777,7 @@
     <div class="cloud-status" id="t-report-status" style="margin-top:8px"></div>
     <div class="rpt-actions">
       <button class="primary-btn sm" id="t-report-publish" type="button">게시</button>
+      <button class="sec-btn" id="t-report-pdf-btn" type="button">📄 PDF로 저장</button>
       <button class="sec-btn" id="t-report-unpublish" type="button">게시 중지</button>
       <button class="sec-btn danger-ghost" id="t-report-delete" type="button">삭제</button>
     </div>
@@ -9781,6 +9863,12 @@
     loginFirst: '로그인하면 OT 신청을 바꿀 수 있어요.',
     convertedNote: '정식 회원으로 전환된 신청이에요. "관리 회원"에서 이어서 관리하세요.',
     note: '구글 캘린더 버튼으로 OT 일정을 캘린더에 바로 넣을 수 있어요. 정식 회원으로 전환하면 체크인 링크가 바로 만들어져요.',
+    calBtn: '📅 구글 캘린더에 추가',
+    convertBtn: '✅ 정식 회원으로 전환',
+    sessionBtn: '🎯 OT 진행',
+    aiBtn: '🤖 AI 요약',
+    aiSave: '요약 메모 저장',
+    aiAria: 'AI 상담 요약 초안',
     calPhone: '연락처', calGoal: '목표', calWhen: '희망', calMemo: '메모',
     calSource: 'MCT GYM 신촌 · 무료 OT/상담',
     convertDone: function (name) { return name + ' 회원으로 전환했어요. 체크인 링크를 보내면 바로 시작돼요.'; },
@@ -9912,7 +10000,7 @@
         otState.loaded = true;
         otState.error = '';
         var keep = otState.activeId && otState.list.some(function (r) { return r.id === otState.activeId; });
-        if (!keep) otState.activeId = otState.list.length ? otState.list[0].id : '';
+        if (!keep) otState.activeId = '';
         otRender();
         return { ok: true, rows: otState.list };
       })
@@ -9944,22 +10032,46 @@
     if (t) bits.push(t);
     return bits.join(' · ');
   }
-  function otRender() {
-    renderOtBadge();
-    var pills = el('t-ot-pills');
-    if (pills) {
-      pills.innerHTML = '';
-      (otState.list || []).forEach(function (r) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ot-pill' + (String(r.status || 'new') === 'new' ? ' new' : '') +
-          (r.id === otState.activeId ? ' selected' : '');
-        b.setAttribute('data-ot-id', r.id);
-        b.textContent = (r.name || '—') + ' · ' + otStatusOf(r);
-        b.addEventListener('click', function () { otSelect(r.id); });
-        pills.appendChild(b);
-      });
+  function otPanelId(id) {
+    return 'ot-panel-' + String(id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+  }
+  function otFindInList(attr, id) {
+    var list = el('t-ot-list');
+    if (!list) return null;
+    var nodes = list.querySelectorAll('[' + attr + ']');
+    for (var i = 0; i < nodes.length; i++) if (nodes[i].getAttribute(attr) === String(id)) return nodes[i];
+    return null;
+  }
+  function otSummaryLine(row) {
+    var bits = [];
+    var when = otWhenText(row);
+    if (when) bits.push(when);
+    var goal = otGoalText(row.goal);
+    if (goal) bits.push(goal);
+    if (!bits.length) {
+      var body = otBodyText(row);
+      if (body) bits.push(body);
+      var dt = String(row.created_at || '').slice(0, 10);
+      if (dt) bits.push(dt);
     }
+    return bits.join(' · ');
+  }
+  function otToggleRow(id) {
+    otState.activeId = (otState.activeId === id) ? '' : (id || '');
+    var res = otRender(id);
+    return res;
+  }
+  function otFindActInList(act, id) {
+    var list = el('t-ot-list');
+    if (!list) return null;
+    var nodes = list.querySelectorAll('[data-ot-act]');
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].getAttribute('data-ot-act') === String(act) && nodes[i].getAttribute('data-ot-id') === String(id)) return nodes[i];
+    }
+    return null;
+  }
+  function otRender(focusToggleId, focusAct) {
+    renderOtBadge();
     var st = el('t-ot-status');
     if (st) {
       st.hidden = false;
@@ -9969,57 +10081,211 @@
       st.className = 'delta-note' + (otState.error ? ' warn' : '');
       st.style.textAlign = 'left';
     }
-    var card = el('t-ot-detail');
-    var row = otFind(otState.activeId);
-    if (card) card.hidden = !row;
-    if (row) otRenderDetail(row);
-    return row;
+    var listEl = el('t-ot-list');
+    if (listEl) {
+      listEl.innerHTML = '';
+      (otState.list || []).forEach(function (r) {
+        var isOpen = (r.id === otState.activeId);
+        var isNew = String(r.status || 'new') === 'new';
+        var item = document.createElement('div');
+        item.className = 'ot-acc-item' + (isNew ? ' is-new' : '') + (isOpen ? ' is-open' : '');
+        item.setAttribute('data-ot-item', r.id);
+        item.setAttribute('role', 'listitem');
+
+        var panelId = otPanelId(r.id);
+        var head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'ot-acc-head';
+        head.setAttribute('data-ot-toggle', r.id);
+        head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        head.setAttribute('aria-controls', panelId);
+        head.addEventListener('click', function () { otToggleRow(r.id); });
+
+        var top = document.createElement('span');
+        top.className = 'ot-acc-top';
+        var nm = document.createElement('span');
+        nm.className = 'ot-acc-name';
+        nm.textContent = r.name || '—';
+        var badge = document.createElement('span');
+        badge.className = 'badge' + (isNew ? ' warn' : (String(r.status) === 'converted' ? '' : ' muted'));
+        badge.textContent = otStatusOf(r);
+        var chev = document.createElement('span');
+        chev.className = 'ot-acc-chev';
+        chev.setAttribute('aria-hidden', 'true');
+        chev.textContent = isOpen ? '▴' : '▾';
+        top.appendChild(nm);
+        top.appendChild(badge);
+        top.appendChild(chev);
+        head.appendChild(top);
+
+        var sumTxt = otSummaryLine(r);
+        if (sumTxt) {
+          var sum = document.createElement('span');
+          sum.className = 'ot-acc-summary';
+          sum.textContent = sumTxt;
+          head.appendChild(sum);
+        }
+        item.appendChild(head);
+
+        var panel = document.createElement('div');
+        panel.className = 'ot-acc-panel';
+        panel.id = panelId;
+        panel.setAttribute('data-ot-panel', r.id);
+        panel.hidden = !isOpen;
+        otPopulatePanel(panel, r);
+        item.appendChild(panel);
+
+        listEl.appendChild(item);
+      });
+    }
+    if (focusToggleId) {
+      var btn = focusAct ? otFindActInList(focusAct, focusToggleId) : null;
+      if (!btn) btn = otFindInList('data-ot-toggle', focusToggleId);
+      if (btn && typeof btn.focus === 'function') { try { btn.focus(); } catch (e) {} }
+    }
+    return otFind(otState.activeId);
   }
-  function otRenderDetail(row) {
-    setText('t-ot-name', row.name || '—');
-    var sess = el('t-ot-session');
-    if (sess) sess.setAttribute('href', otSessionUrl(row.id));
-    var badge = el('t-ot-badge');
-    if (badge) {
-      badge.textContent = otStatusOf(row);
-      badge.className = 'badge' + (String(row.status || 'new') === 'new' ? ' warn' : (String(row.status) === 'converted' ? '' : ' muted'));
-    }
-    var host = el('t-ot-fields');
-    if (host) {
-      var phoneRaw = String(row.phone || '');
-      var tel = phoneRaw.replace(/[^0-9+]/g, '');
-      var html = '';
-      html += otField(OT_L.phone, tel ? '<a href="tel:' + esc(tel) + '">' + esc(phoneRaw) + '</a>' : '—');
-      html += otField(OT_L.body, esc(otBodyText(row) || '—'));
-      html += otField(OT_L.goal, esc(otGoalText(row.goal) || '—'));
-      html += otField(OT_L.when, esc(otWhenText(row) || '—'));
-      html += otField(OT_L.memo, esc(row.memo || '—'));
-      html += otField(OT_L.inquired, esc(String(row.created_at || '').slice(0, 10) || '—'));
-      host.innerHTML = html;
-    }
+  function otPopulatePanel(panel, row) {
+    var phoneRaw = String(row.phone || '');
+    var tel = phoneRaw.replace(/[^0-9+]/g, '');
+    var fields = document.createElement('div');
+    fields.className = 'ot-fields';
+    var fHtml = '';
+    fHtml += otField(OT_L.phone, tel ? '<a href="tel:' + esc(tel) + '">' + esc(phoneRaw) + '</a>' : '—');
+    fHtml += otField(OT_L.body, esc(otBodyText(row) || '—'));
+    fHtml += otField(OT_L.goal, esc(otGoalText(row.goal) || '—'));
+    fHtml += otField(OT_L.when, esc(otWhenText(row) || '—'));
+    fHtml += otField(OT_L.memo, esc(row.memo || '—'));
+    fHtml += otField(OT_L.inquired, esc(String(row.created_at || '').slice(0, 10) || '—'));
+    fields.innerHTML = fHtml;
+    panel.appendChild(fields);
+
     var plan = otCalendarPlan(row);
     var hintText = plan.parsed ? '' : (plan.inferred ? OT_L.calInferred : OT_L.calFallback);
-    var cal = el('t-ot-cal');
-    if (cal) {
-      cal.setAttribute('data-url', otCalendarUrl(row));
-      cal.setAttribute('title', hintText);
-    }
-    var calHint = el('t-ot-cal-hint');
-    if (calHint) {
+
+    var row1 = document.createElement('div');
+    row1.className = 'row wrap';
+    row1.style.marginTop = '10px';
+    var cal = document.createElement('button');
+    cal.type = 'button';
+    cal.className = 'sec-btn';
+    cal.setAttribute('data-ot-act', 'cal');
+    cal.setAttribute('data-ot-id', row.id);
+    cal.setAttribute('data-url', otCalendarUrl(row));
+    cal.setAttribute('title', hintText);
+    cal.textContent = OT_L.calBtn;
+    cal.addEventListener('click', function () { otOpenCalendar(row.id); });
+    row1.appendChild(cal);
+
+    var conv = document.createElement('button');
+    conv.type = 'button';
+    conv.className = 'sec-btn';
+    conv.setAttribute('data-ot-act', 'convert');
+    conv.setAttribute('data-ot-id', row.id);
+    conv.disabled = String(row.status) === 'converted' && !!row.converted_client_id;
+    conv.textContent = OT_L.convertBtn;
+    conv.addEventListener('click', function () { otConvert(row.id); });
+    row1.appendChild(conv);
+
+    var sess = document.createElement('a');
+    sess.className = 'sec-btn';
+    sess.setAttribute('data-ot-act', 'session');
+    sess.setAttribute('data-ot-id', row.id);
+    sess.setAttribute('href', otSessionUrl(row.id));
+    sess.textContent = OT_L.sessionBtn;
+    row1.appendChild(sess);
+    panel.appendChild(row1);
+
+    if (hintText) {
+      var calHint = document.createElement('div');
+      calHint.className = 'delta-note';
+      calHint.style.textAlign = 'left';
+      calHint.style.color = '#b45309';
+      calHint.style.fontWeight = '700';
       calHint.textContent = hintText;
-      calHint.hidden = !hintText;
+      panel.appendChild(calHint);
     }
-    var conv = el('t-ot-convert');
-    if (conv) conv.disabled = String(row.status) === 'converted' && !!row.converted_client_id;
-    var done = el('t-ot-done');
-    if (done) done.textContent = (String(row.status) === 'contacted' || String(row.status) === 'done') ? OT_L.undoDone : OT_L.markDone;
-    var del = el('t-ot-delete');
-    if (del) { del.textContent = OT_L.deleteLabel; del.setAttribute('data-armed', '0'); }
-    var aiWrap = el('t-ot-ai-wrap'); if (aiWrap) aiWrap.hidden = true;
-    var aiBox = el('t-ot-ai-box'); if (aiBox) aiBox.value = '';
-    var aiSt = el('t-ot-ai-status'); if (aiSt) aiSt.textContent = '';
-    var note = el('t-ot-note');
-    if (note) note.textContent = row.converted_client_id ? OT_L.convertedNote : OT_L.note;
+
+    var row2 = document.createElement('div');
+    row2.className = 'row wrap';
+    row2.style.marginTop = '8px';
+    var done = document.createElement('button');
+    done.type = 'button';
+    done.className = 'sec-btn';
+    done.setAttribute('data-ot-act', 'done');
+    done.setAttribute('data-ot-id', row.id);
+    done.textContent = (String(row.status) === 'contacted' || String(row.status) === 'done') ? OT_L.undoDone : OT_L.markDone;
+    done.addEventListener('click', function () { otToggleDone(row.id); });
+    row2.appendChild(done);
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'sec-btn danger-ghost';
+    del.setAttribute('data-ot-act', 'delete');
+    del.setAttribute('data-ot-id', row.id);
+    del.setAttribute('data-ot-del-id', row.id);
+    del.setAttribute('data-armed', '0');
+    del.textContent = OT_L.deleteLabel;
+    del.addEventListener('click', function () { otDeleteArmed(row.id); });
+    row2.appendChild(del);
+    panel.appendChild(row2);
+
+    var row3 = document.createElement('div');
+    row3.className = 'row wrap';
+    row3.style.marginTop = '10px';
+    row3.style.alignItems = 'center';
+    var aiBtn = document.createElement('button');
+    aiBtn.type = 'button';
+    aiBtn.className = 'sec-btn';
+    aiBtn.setAttribute('data-ot-act', 'ai');
+    aiBtn.setAttribute('data-ot-id', row.id);
+    aiBtn.textContent = OT_L.aiBtn;
+    aiBtn.addEventListener('click', function () { otRunAiSummary(row.id); });
+    row3.appendChild(aiBtn);
+
+    var aiSt = document.createElement('span');
+    aiSt.className = 'hint';
+    aiSt.setAttribute('data-ot-ai-status', row.id);
+    aiSt.style.fontSize = '11px';
+    aiSt.style.fontWeight = '700';
+    aiSt.style.color = 'var(--muted)';
+    row3.appendChild(aiSt);
+    panel.appendChild(row3);
+
+    var aiWrap = document.createElement('div');
+    aiWrap.setAttribute('data-ot-ai-wrap', row.id);
+    aiWrap.hidden = true;
+    aiWrap.style.marginTop = '8px';
+    var aiBox = document.createElement('textarea');
+    aiBox.className = 'coach-input';
+    aiBox.setAttribute('data-ot-ai-box', row.id);
+    aiBox.maxLength = 2000;
+    aiBox.setAttribute('aria-label', OT_L.aiAria);
+    aiWrap.appendChild(aiBox);
+    var aiSave = document.createElement('button');
+    aiSave.type = 'button';
+    aiSave.className = 'primary-btn sm';
+    aiSave.setAttribute('data-ot-act', 'ai-save');
+    aiSave.setAttribute('data-ot-id', row.id);
+    aiSave.style.marginTop = '6px';
+    aiSave.textContent = OT_L.aiSave;
+    aiSave.addEventListener('click', function () { otSaveAiMemo(row.id); });
+    aiWrap.appendChild(aiSave);
+    panel.appendChild(aiWrap);
+
+    var note = document.createElement('div');
+    note.className = 'delta-note';
+    note.style.textAlign = 'left';
+    note.textContent = row.converted_client_id ? OT_L.convertedNote : OT_L.note;
+    panel.appendChild(note);
+  }
+  function otRenderDetail(row) {
+    if (!row) return;
+    var panel = otFindInList('data-ot-panel', row.id);
+    if (panel) {
+      panel.innerHTML = '';
+      otPopulatePanel(panel, row);
+    }
   }
   function otSelect(id) {
     otState.activeId = id || '';
@@ -10158,9 +10424,14 @@
   }
   function otPatch(id, patch) {
     var row = otFind(id);
+    var activeEl = (typeof document !== 'undefined') ? document.activeElement : null;
+    var prevId = (activeEl && activeEl.getAttribute) ? (activeEl.getAttribute('data-ot-id') || activeEl.getAttribute('data-ot-toggle') || '') : '';
+    var prevAct = (activeEl && activeEl.getAttribute) ? (activeEl.getAttribute('data-ot-act') || '') : '';
+    var restoreId = prevId || id;
+    var restoreAct = prevId ? prevAct : '';
     if (!cloudOn() || typeof authOn !== 'function' || !authOn()) {
       if (row) Object.assign(row, patch);
-      otRender();
+      otRender(restoreId, restoreAct);
       return Promise.resolve({ ok: false, reason: 'signed-out' });
     }
     return otQuery('/rest/v1/' + OT_TABLE + '?id=eq.' + encodeURIComponent(id), {
@@ -10171,11 +10442,11 @@
       var out = Array.isArray(data) ? data[0] : (data && typeof data === 'object' ? data : null);
       // 응답이 일부 컬럼만 와도 우리가 보낸 값은 반드시 남긴다
       if (row) { Object.assign(row, out || {}); Object.assign(row, patch); }
-      otRender();
+      otRender(restoreId, restoreAct);
       return { ok: true, data: data };
     }).catch(function (err) {
       // 실패하면 화면(로컬 행)을 patch 로 덮지 않는다 — 실제 서버 상태와 어긋나지 않게
-      otRender();
+      otRender(restoreId, restoreAct);
       showToast(OT_L.patchFail + ' (' + err.message + ')');
       return { ok: false, reason: err.message };
     });
@@ -10285,7 +10556,7 @@
       headers: { 'Prefer': 'return=minimal' }
     }).then(function () {
       otState.list = (otState.list || []).filter(function (r) { return r.id !== id; });
-      if (otState.activeId === id) otState.activeId = otState.list.length ? otState.list[0].id : '';
+      if (otState.activeId === id) otState.activeId = '';
       otRender();
       showToast(OT_L.deleted);
       return { ok: true };
@@ -10295,7 +10566,7 @@
     });
   }
   function otDeleteArmed(id) {
-    var btn = el('t-ot-delete');
+    var btn = otFindInList('data-ot-del-id', id);
     if (!btn) { return otDelete(id); }
     if (btn.getAttribute('data-armed') === '1') {
       btn.setAttribute('data-armed', '0');
@@ -10339,8 +10610,6 @@
     if (el('t-switch-ot')) el('t-switch-ot').addEventListener('click', function () { setMainView('ot'); });
     if (el('t-switch-setup')) el('t-switch-setup').addEventListener('click', function () { setMainView('setup'); });
     if (el('t-ot-refresh')) el('t-ot-refresh').addEventListener('click', function () { otLoad(true); });
-    if (el('t-ot-cal')) el('t-ot-cal').addEventListener('click', function () { otOpenCalendar(otState.activeId); });
-    if (el('t-ot-convert')) el('t-ot-convert').addEventListener('click', function () { otConvert(otState.activeId); });
     if (el('ot-reconvert-confirm')) el('ot-reconvert-confirm').addEventListener('click', function () {
       var target = otReconvertId;
       closeOtReconvertModal();
@@ -10348,8 +10617,6 @@
     });
     if (el('ot-reconvert-close')) el('ot-reconvert-close').addEventListener('click', closeOtReconvertModal);
     if (el('ot-reconvert-cancel')) el('ot-reconvert-cancel').addEventListener('click', closeOtReconvertModal);
-    if (el('t-ot-done')) el('t-ot-done').addEventListener('click', function () { otToggleDone(otState.activeId); });
-    if (el('t-ot-delete')) el('t-ot-delete').addEventListener('click', function () { otDeleteArmed(otState.activeId); });
     if (el('t-nextgoal-save')) el('t-nextgoal-save').addEventListener('click', function () { saveNextGoal(); });
     if (el('t-nextgoal')) el('t-nextgoal').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); saveNextGoal(); }
@@ -10419,7 +10686,7 @@
     badgeOn: "게시됨 ✓",
     badgeOff: "미게시",
     titleRenewal: (n) => `PT ${n}회 성과 리포트`,
-    titleGraduation: (n) => `PT ${n}회 졸업 리포트`,
+    titleGraduation: (n) => `PT ${n}회 성과 리포트`,
     weeksPill: (w) => `${w}주 완성`,
     daysUnit: (c, t) => `${c}/${t}일`,
     closeRenewal: (name, w) => `${name} 님, ${w}주 동안 정말 고생 많으셨어요! 쌓아 온 흐름을 다음 사이클에서 이어가요.`,
@@ -10988,17 +11255,19 @@
     rptRenderBadge();
     rptSyncAuthUi();
   }
+  function rptSyncMemberState(m) {
+    if (!m || rptState.memberId === m.id) return;
+    rptState.memberId = m.id;
+    rptState.reportId = '';
+    rptState.published = false;
+    rptState.mode = 'renewal';
+    rptState.before = null;
+    rptState.after = null;
+  }
   function rptOpenModal() {
     var m = curMember();
     if (!m) return false;
-    if (rptState.memberId !== m.id) {
-      rptState.memberId = m.id;
-      rptState.reportId = '';
-      rptState.published = false;
-      rptState.mode = 'renewal';
-      rptState.before = null;
-      rptState.after = null;
-    }
+    rptSyncMemberState(m);
     var modal = el('t-report-modal');
     if (modal) modal.hidden = false;
     rptSetStatus('');
@@ -11180,9 +11449,25 @@
       return { ok: false };
     });
   }
+  function rptPrintPdf() {
+    var m = curMember();
+    if (!m) return false;
+    rptSyncMemberState(m);
+    rptRenderPreview();
+    try {
+      if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+    } catch (e) {}
+    return true;
+  }
   function rptBindEvents() {
     var openBtn = el('t-report-open-btn');
     if (openBtn) openBtn.addEventListener('click', rptOpenModal);
+    var printOpenBtn = el('t-report-print-btn');
+    if (printOpenBtn) printOpenBtn.addEventListener('click', rptOpenModal);
+    var cardPdfBtn = el('t-report-card-pdf-btn');
+    if (cardPdfBtn) cardPdfBtn.addEventListener('click', rptPrintPdf);
+    var pdfBtn = el('t-report-pdf-btn');
+    if (pdfBtn) pdfBtn.addEventListener('click', rptPrintPdf);
     var closeBtn = el('t-report-close');
     if (closeBtn) closeBtn.addEventListener('click', rptCloseModal);
     var modal = el('t-report-modal');
@@ -11370,10 +11655,11 @@
     return lines.join('\n');
   }
   function otRunAiSummary(id) {
-    var row = otFind(id || otState.activeId);
-    var st = el('t-ot-ai-status');
-    var wrap = el('t-ot-ai-wrap');
-    var box = el('t-ot-ai-box');
+    var targetId = id || otState.activeId;
+    var row = otFind(targetId);
+    var st = otFindInList('data-ot-ai-status', targetId);
+    var wrap = otFindInList('data-ot-ai-wrap', targetId);
+    var box = otFindInList('data-ot-ai-box', targetId);
     if (!row || aiTrainerBusy) return Promise.resolve({ ok: false, reason: 'busy-or-missing' });
     var inquiry = aiBuildAnonOtInquiry(row);
     aiTrainerBusy = true;
@@ -11392,10 +11678,11 @@
       return { ok: true, text: formatted, inquiry: inquiry };
     });
   }
-  function otSaveAiMemo() {
-    var row = otFind(otState.activeId);
-    var box = el('t-ot-ai-box');
-    var st = el('t-ot-ai-status');
+  function otSaveAiMemo(id) {
+    var targetId = id || otState.activeId;
+    var row = otFind(targetId);
+    var box = otFindInList('data-ot-ai-box', targetId);
+    var st = otFindInList('data-ot-ai-status', targetId);
     if (!row || !box) return Promise.resolve({ ok: false });
     var nextMemo = String(box.value || '').trim().slice(0, 2000);
     return otPatch(row.id, { memo: nextMemo }).then(function (r) {
@@ -11423,8 +11710,6 @@
     });
   }
   function aiBindTrainerButtons() {
-    var otBtn = el('t-ot-ai-btn'); if (otBtn) otBtn.addEventListener('click', function () { otRunAiSummary(otState.activeId); });
-    var otSave = el('t-ot-ai-save'); if (otSave) otSave.addEventListener('click', otSaveAiMemo);
     var cBtn = el('t-coach-ai-btn'); if (cBtn) cBtn.addEventListener('click', coachRunAiDraft);
   }
   aiBindTrainerButtons();
@@ -11514,6 +11799,7 @@
       load: otLoad,
       render: otRender,
       select: otSelect,
+      toggle: otToggleRow,
       calendarUrl: otCalendarUrl,
       calendarPlan: otCalendarPlan,
       reconvertTarget: function () { return otReconvertId; },
@@ -11575,6 +11861,7 @@
       publish: rptPublish,
       unpublish: rptUnpublish,
       remove: rptRemove,
+      printPdf: rptPrintPdf,
       state: function () { return rptState; }
     },
     aiTrainer: {
@@ -11605,5 +11892,6 @@
   }
 })();
 </script>
+<footer class="page-version">MCT PRO · V1.04</footer>
 </body>
 </html>

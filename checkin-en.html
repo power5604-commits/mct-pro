@@ -1051,12 +1051,71 @@
     padding: 6px 0 8px; z-index: 2;
   }
   .m-report-sheet-bar h2 { margin: 0; font-size: 15px; font-weight: 800; color: #111827; }
+  .m-report-sheet-actions { display: flex; align-items: center; gap: 6px; }
+  .m-report-pdf-btn {
+    min-height: 36px; padding: 6px 10px; border-radius: 10px;
+    border: 1px solid #16a34a; background: #dcfce7; color: #14532d;
+    font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .page-version {
+    text-align: center; font-size: 11px; font-weight: 700; color: var(--muted);
+    padding: 14px 12px 24px; letter-spacing: 0.02em;
+  }
   @media (max-width: 380px) {
     .rpt-summary-grid { gap: 5px; }
     .rpt-sum-val { font-size: 12.5px; }
     .rpt-mbar-row { grid-template-columns: 50px 1fr 42px; }
   }
 
+  /* ---------- print / A4 PDF ---------- */
+  @page { size: A4 portrait; margin: 10mm; }
+  @media print {
+    html, body {
+      background: #ffffff !important;
+      color: #111827 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    header, nav, .tabs, button, input, select, textarea, .page-version,
+    .m-report-sheet-bar, #m-report-refresh-photos, .toast, body > :not(#m-report-sheet) {
+      display: none !important;
+    }
+    [hidden] { display: none !important; }
+    #m-report-sheet {
+      display: block !important;
+      position: static !important;
+      inset: auto !important;
+      background: #ffffff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: visible !important;
+    }
+    .m-report-sheet-inner { max-width: none !important; width: 100% !important; margin: 0 !important; }
+    #m-report-sheet-body { display: block !important; }
+    .rpt-shell {
+      display: block !important;
+      max-width: none !important;
+      width: 100% !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      box-shadow: none !important;
+      border: 1px solid #d1d5db !important;
+      margin: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-shell * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rpt-header, .rpt-summary-grid, .rpt-section, .rpt-photos-grid, .rpt-pr-row, .rpt-closing {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .rpt-shell img[data-rpt-photo] { max-width: 100% !important; height: auto !important; }
+  }
 </style>
 </head>
 <body>
@@ -8525,7 +8584,7 @@
     badgeOn: "Published ✓",
     badgeOff: "Draft",
     titleRenewal: (n) => `PT ${n} Sessions Progress Report`,
-    titleGraduation: (n) => `PT ${n} Sessions Graduation Report`,
+    titleGraduation: (n) => `PT ${n} Sessions Progress Report`,
     weeksPill: (w) => `${w}w complete`,
     daysUnit: (c, t) => `${c}/${t}d`,
     closeRenewal: (name, w) => `Great work over the past ${w} weeks, ${name}! Your consistency built a strong base — let's carry this momentum into the next cycle.`,
@@ -9087,6 +9146,8 @@
     if (sheet) sheet.hidden = true;
     var body = el('m-report-sheet-body');
     if (body) body.innerHTML = '';
+    var pbtn = el('m-report-pdf-btn');
+    if (pbtn) pbtn.hidden = true;
   }
   function mRptRenderCard() {
     var card = el('m-report-card');
@@ -9134,6 +9195,16 @@
     });
     var rbtn = el('m-report-refresh-photos');
     if (rbtn) rbtn.addEventListener('click', function () { mRptLoad({ force: true }).then(mRptRenderSheet); });
+    var pbtn = el('m-report-pdf-btn');
+    if (pbtn) pbtn.hidden = false;
+    return true;
+  }
+  function mRptPrintPdf() {
+    if (!memberReportState.report || !memberReportState.report.payload) return false;
+    mRptRenderSheet();
+    try {
+      if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+    } catch (e) {}
     return true;
   }
   function mRptOpenSheet() {
@@ -9209,6 +9280,8 @@
     if (card) card.addEventListener('click', mRptOpenSheet);
     var closeBtn = el('m-report-sheet-close');
     if (closeBtn) closeBtn.addEventListener('click', mRptCloseSheet);
+    var pdfBtn = el('m-report-pdf-btn');
+    if (pdfBtn) pdfBtn.addEventListener('click', mRptPrintPdf);
     var sheet = el('m-report-sheet');
     if (sheet) sheet.addEventListener('click', function (e) { if (e && e.target === sheet) mRptCloseSheet(); });
     document.addEventListener('keydown', function (e) {
@@ -9401,6 +9474,7 @@
       clear: mRptClear,
       renderCard: mRptRenderCard,
       renderSheet: mRptRenderSheet,
+      printPdf: mRptPrintPdf,
       demoReport: mRptDemoData,
       state: function () { return memberReportState; },
       isVisible: function () { var c = el('m-report-card'); return !!c && c.hidden === false; }
@@ -9432,10 +9506,14 @@
   <div class="m-report-sheet-inner">
     <div class="m-report-sheet-bar">
       <h2>📊 My Report</h2>
-      <button class="icon-btn" id="m-report-sheet-close" type="button" aria-label="Close">✕</button>
+      <div class="m-report-sheet-actions">
+        <button class="m-report-pdf-btn" id="m-report-pdf-btn" type="button" hidden>📄 Save as PDF</button>
+        <button class="icon-btn" id="m-report-sheet-close" type="button" aria-label="Close">✕</button>
+      </div>
     </div>
     <div id="m-report-sheet-body"></div>
   </div>
 </div>
+<footer class="page-version">MCT PRO · V1.04</footer>
 </body>
 </html>
