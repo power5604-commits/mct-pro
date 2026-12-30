@@ -37,7 +37,7 @@ function isAllowedReturnUrl(raw: unknown): boolean {
   return false;
 }
 
-// 회원 인증: ai-coach 와 똑같이 get_member_checkin_profile RPC 로 검증한다
+// 회원 인증: 비회전 인증 전용 verify_member_checkin_auth RPC 로 검증한다 (브라우저 세션 무영향)
 //   · anon key 로 호출 (RPC 는 SECURITY DEFINER, 토큰·PIN 이 맞아야만 ok:true)
 //   · 삭제 회원 · 토큰 불일치 · PIN 불일치 · PIN 5회 실패 잠금을 체크인 화면과 동일하게 적용
 type AuthResult =
@@ -58,7 +58,7 @@ async function verifyMemberAuth(clientId: string, token: string, pin: string): P
 
   let res: Response;
   try {
-    res = await fetch(`${supabaseUrl}/rest/v1/rpc/get_member_checkin_profile`, {
+    res = await fetch(`${supabaseUrl}/rest/v1/rpc/verify_member_checkin_auth`, {
       method: "POST",
       headers,
       body: JSON.stringify({ p_cid: clientId, p_token: token, p_pin: pin || null }),
